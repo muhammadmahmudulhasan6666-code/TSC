@@ -21,6 +21,17 @@ const publicPages: [path: string, file: string][] = [
   ["alap-salap", "routes/community.tsx"],
   ["success-stories", "routes/success-stories.tsx"],
   ["support", "routes/support.tsx"],
+  ["pricing", "routes/pricing.tsx"],
+  ["contact", "routes/contact.tsx"],
+  ["how-it-works", "routes/info.tsx"],
+  ["for-students", "routes/info.tsx"],
+  ["for-guardians", "routes/info.tsx"],
+  ["for-teachers", "routes/info.tsx"],
+  ["about", "routes/info.tsx"],
+  ["user-guide", "routes/info.tsx"],
+  ["terms", "routes/info.tsx"],
+  ["privacy-policy", "routes/info.tsx"],
+  ["refund-policy", "routes/info.tsx"],
 ];
 
 /** Logged-in app pages: client-rendered (SPA fallback in public/_redirects), never pre-rendered. */
@@ -45,6 +56,7 @@ const appPages: [path: string, file: string][] = [
   ["dashboard/library", "routes/my-library.tsx"],
   ["dashboard/selling", "routes/my-selling.tsx"],
   ["dashboard/referral", "routes/referral.tsx"],
+  ["dashboard/portfolio", "routes/portfolio-editor.tsx"],
   ["r/:code", "routes/referral-redirect.tsx"],
   ["tuition-posts/new", "routes/tuition-post-new.tsx"],
   ["dashboard/posts", "routes/my-posts.tsx"],
@@ -67,7 +79,10 @@ const appPages: [path: string, file: string][] = [
 ];
 
 /** Pages with a URL parameter: routed in both languages, pre-rendered from live data in react-router.config.ts. */
-const dynamicPages: [path: string, file: string][] = [["teachers/:tscId", "routes/teacher-profile.tsx"]];
+const dynamicPages: [path: string, file: string][] = [
+  ["teachers/:tscId", "routes/teacher-profile.tsx"],
+  ["p/:slug", "routes/portfolio.tsx"],
+];
 
 const localized = (prefix: "" | "en") =>
   layout("routes/_site.tsx", { id: `site-${prefix || "bn"}` }, [

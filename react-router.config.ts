@@ -9,6 +9,12 @@ export default {
     const { listPublicTeacherIds } = await import("./app/lib/api");
     // Every verified teacher gets a real HTML profile page in both languages.
     const ids = await listPublicTeacherIds().catch(() => [] as string[]);
-    return [...PUBLIC_PATHS, ...ids.flatMap((id) => [`/teachers/${id}`, `/en/teachers/${id}`])];
+    const { publicRpc } = await import("./app/lib/api");
+    const slugs = await publicRpc<string[]>("list_portfolio_slugs").catch(() => [] as string[]);
+    return [
+      ...PUBLIC_PATHS,
+      ...ids.flatMap((id) => [`/teachers/${id}`, `/en/teachers/${id}`]),
+      ...slugs.flatMap((s) => [`/p/${s}`, `/en/p/${s}`]),
+    ];
   },
 } satisfies Config;

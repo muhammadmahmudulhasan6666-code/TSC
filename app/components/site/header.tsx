@@ -53,8 +53,17 @@ export function SiteHeader() {
   const links: [string, string][] = [
     ["/teachers", t.nav.findTeachers],
     ["/tuition-posts", t.nav.teacherNeeded],
-    ["/how-it-works", t.nav.howItWorks],
+    ["/mathsprint", "MathSprint"],
+    ["/mynotes", "MyNotes"],
     ["/pricing", t.nav.pricing],
+  ];
+  // Extra destinations shown only in the phone menu (the footer lists them on desktop).
+  const more: [string, string][] = [
+    ["/smart-match", "Smart Match"],
+    ["/free-materials", t.mod.materialsTitle],
+    ["/alap-salap", t.mod.communityTitle],
+    ["/how-it-works", t.nav.howItWorks],
+    ["/support", t.mod.supportTitle],
   ];
 
   return (
@@ -110,9 +119,9 @@ export function SiteHeader() {
             transition={{ type: "spring", stiffness: 300, damping: 26 }}
             className="glass glass-strong mx-auto mt-2 max-w-[1200px] rounded-[26px] p-2 lg:hidden"
           >
-            {links.map(([to, label], i) => (
-              <motion.div key={to} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i }}>
-                <Link to={href(to)} onClick={() => setOpen(false)} className="flex h-12 items-center rounded-2xl px-4 text-lg hover:bg-text/5">
+            {[...links, ...more].map(([to, label], i) => (
+              <motion.div key={to} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i }}>
+                <Link to={href(to)} onClick={() => setOpen(false)} className="flex h-11 items-center rounded-2xl px-4 text-base hover:bg-text/5">
                   {label}
                 </Link>
               </motion.div>

@@ -674,6 +674,11 @@ export default function Account() {
           <Availability slots={data.availability} />
           <Media items={data.media} reload={load} />
           <Boost boost={data.boost} verified={["verified", "active"].includes(tp.verification_status)} prices={prices} />
+          <Card tint="violet">
+            <a href={`${typeof window !== "undefined" && window.location.pathname.startsWith("/en") ? "/en" : ""}/dashboard/portfolio`} className="flex items-center justify-between gap-3 p-5 font-bold">
+              {"Premium Portfolio"} <span aria-hidden>→</span>
+            </a>
+          </Card>
         </>
       ) : sp ? (
         <StudentForm data={data} reload={load} />

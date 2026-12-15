@@ -26,9 +26,11 @@ export const meta: Route.MetaFunction = ({ location }) =>
     jsonLd: { "@context": "https://schema.org", "@type": "Event", name: "TSC MathSprint 3.0", startDate: "2027-04-17T10:00:00+06:00", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", organizer: { "@type": "EducationalOrganization", name: "TSC — Trust · Success · Care" } },
   });
 
+/** Current time, starting only after mount so the pre-rendered HTML and the first client render match. */
 function useNow(ms = 1000) {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), ms);
     return () => clearInterval(id);
   }, [ms]);
@@ -39,7 +41,7 @@ function Countdown({ to }: { to: string }) {
   const { t, locale } = useLocale();
   const x = t.ms;
   const now = useNow();
-  const left = Math.max(0, Date.parse(to) - now);
+  const left = now ? Math.max(0, Date.parse(to) - now) : 0;
   const parts: [number, string][] = [
     [Math.floor(left / 864e5), x.days],
     [Math.floor((left / 36e5) % 24), x.hours],
@@ -50,7 +52,7 @@ function Countdown({ to }: { to: string }) {
     <div className="grid grid-cols-4 gap-2" role="timer">
       {parts.map(([n, l]) => (
         <div key={l} className="glass rounded-2xl p-3 text-center">
-          <div className="tabular text-3xl font-bold sm:text-4xl">{formatNumber(n, locale).padStart(2, locale === "bn" ? "০" : "0")}</div>
+          <div className="tabular text-3xl font-bold sm:text-4xl">{now ? formatNumber(n, locale).padStart(2, locale === "bn" ? "০" : "0") : "–"}</div>
           <div className="text-xs text-muted">{l}</div>
         </div>
       ))}
@@ -64,7 +66,8 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   const { me } = useAuth();
   const navigate = useNavigate();
   const [ov, setOv] = useState<Overview>(loaderData.overview);
-  const now = useNow(5000);
+  const clock = useNow(5000);
+  const now = clock || 0;
   useEffect(() => {
     msOverview(!!me).then(setOv).catch(() => {});
   }, [me]);

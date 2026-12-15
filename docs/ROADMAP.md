@@ -4,15 +4,15 @@
 > **২০২৬-১০-১০ নির্দেশ:** দ্রুত কিন্তু নির্ভুল; প্রতিটা অংশ functional; UI/UX 100/100; mobile responsive; পুরনো DB-র কিছুই বাদ যাবে না; শেষে domain cutover।
 > কাজের ক্রম (launch-এর জন্য যা সবচেয়ে জরুরি আগে): A → B → C → D → E → F → G → H
 
-## 🧭 Launch পর্যন্ত Master List (A–H)
-- **A. সাধারণ** — ✅ Floating WhatsApp "Admin-এর সাথে কথা বলুন" (সব page, admin নম্বর বদলাতে পারবেন) · ✅ Footer · ✅ পুরনো site-এর নতুন user/data delta sync (৩৩৬ user, নতুন MathSprint registration, payment, notification) — cutover-এর দিন আবার চালানো হবে
-- **B. Student/Guardian শেষ অংশ** — ⬜ Dashboard "পরের কাজ" card + phone tab bar · ⬜ Profile editor + settings (password, ছবি) · ⬜ Payment history + প্রিন্টযোগ্য receipt · ⬜ "Welcome back" sheet
-- **C. Teacher portal** — ⬜ Profile editor (sensitive পরিবর্তন admin approval) · ⬜ ছবি upload + Verification document upload (R2, private) · ⬜ Weekly availability · ⬜ Teacher dashboard + performance · ⬜ Profile Boost (৳১০০/৭ দিন, ৳৩০০/৩০ দিন) · ⬜ Teaching-style ছবি ও video intro · ⬜ Premium Portfolio + `/p/:slug`
-- **D. Admin panel** — ⬜ KPI dashboard · ⬜ User management (খোঁজা, বিস্তারিত, suspend, role, reset link) · ⬜ Verification queue (document viewer) · ⬜ Profile change approval · ⬜ দাম ও settings editor · ⬜ Broadcast notification · ⬜ Voucher/gift · ⬜ Audit log viewer + CSV export · ⬜ Admin↔user message ও notice board
-- **E. Module** — ⬜ MathSprint (৩.০ registration + exam engine + leaderboard + certificate; ১.০/২.০-এর ফলাফল ও badge) · ⬜ MyNotes marketplace (কেনা, watermark download, seller earning/payout) · ⬜ Free Materials · ⬜ Tutorials ও Teaching Styles · ⬜ আলাপ-সালাপ community · ⬜ Ambassador/referral · ⬜ 1-click support + জ্ঞান পিপাসা · ⬜ Success stories
-- **F. Public পেজ** — ⬜ কীভাবে কাজ করে, Pricing, For Students/Teachers/Guardians · ⬜ About, Contact form, User Guide/FAQ · ⬜ Terms, Privacy, Refund 👤 approve · ⬜ Students তালিকা, `/r/:code` referral link
-- **G. Platform** — ⬜ PWA · ⬜ Turnstile · ⬜ Media upload worker · ⬜ Cloudflare Web Analytics · ⬜ Speed/Accessibility পাস · ⬜ Playwright + CI · ⬜ Supabase advisor পরিষ্কার
-- **H. Launch** — ⬜ শেষ delta sync · ⬜ Migration report · ⬜ UAT 👤 · ⬜ Cutover: tscmmh.bd + www → নতুন site (Cloudflare-এ আমি করব), Supabase auth URL, robots খোলা, sitemap জমা 👤 Search Console
+## 🧭 Launch পর্যন্ত Master List (A–H) — আপডেট ২০২৬-১২-১৫
+- **A. সাধারণ** — ✅ Floating WhatsApp · ✅ Footer · ✅ পুরনো site-এর delta sync (৩৩৬ user + সব নতুন row; cutover-এর দিন `final-sync` আবার চালানো হবে)
+- **B. Student/Guardian** — ✅ Dashboard "পরের কাজ" card + stats + নোটিশ · ✅ Phone tab bar · ✅ Profile editor + ছবি + settings/password · ✅ Payment history + প্রিন্টযোগ্য receipt · ✅ Welcome-back sheet · ✅ Admin-এর সাথে বার্তা (পুরনো ১,৩১৩টা সহ)
+- **C. Teacher portal** — ✅ Profile editor (নাম/university বদলালে admin approval) · ✅ Verification document upload (R2 private, পুরনো ৯৩টা সহ) · ✅ সাপ্তাহিক সময়সূচি · ✅ Teaching ছবি/video (approval) · ✅ Profile Boost (৳১০০/৳৩০০, search-এ উপরে) · ✅ Profile view count · ✅ Premium Portfolio + `/p/:slug` + course/FAQ/lead
+- **D. Admin panel** — ✅ KPI + "এখন যা দেখতে হবে" · ✅ User management (খোঁজা, বিস্তারিত, suspend/মেয়াদ, role, note, voucher, reset link, বার্তা) · ✅ Verification queue + document viewer + Certified/Featured · ✅ Moderation (profile পরিবর্তন, ছবি/video) · ✅ দাম ও settings editor · ✅ Broadcast + নোটিশ বোর্ড · ✅ Inbox · ✅ Support queue · ✅ Audit log · ✅ CSV export · ✅ MathSprint, MyNotes, Content manager
+- **E. Module** — ✅ MathSprint (৩.০ registration + bKash, server-চালিত exam engine, ৬০ সে/প্রশ্ন, আলাদা paper, fullscreen + ৩ strike, single device, watermark, leaderboard, badge, certificate; ১.০/২.০-এর ১০৪ registration, ৫০ প্রশ্ন, ফলাফল, ৭৮ badge) · ✅ MyNotes (কেনা, প্রতি buyer-এর watermark-সহ PDF, ৭০/৩০ ledger, payout) · ✅ Free Materials · ✅ আলাপ-সালাপ · ✅ Success Stories · ✅ Referral + Ambassador · ✅ 1-click support + জ্ঞান পিপাসা
+- **F. Public পেজ** — ✅ কীভাবে কাজ করে, Pricing (live দাম), For Students/Guardians/Teachers, About, Contact, User Guide/FAQ · 🔄 Terms/Privacy/Refund খসড়া লেখা — 👤 আপনার approve বাকি · ⬜ Public student তালিকা ইচ্ছে করে বাদ (privacy)
+- **G. Platform** — ✅ PWA (install + offline) · ✅ Upload/private-file/watermark API (Cloudflare Functions + R2) · ✅ Supabase advisor: কোনো error নেই, ৩৫টা index যোগ · ✅ Honeypot + rate limit · ⬜ Turnstile 👤 site key · ⬜ Cloudflare Web Analytics 👤 · ⬜ Leaked-password protection (Supabase Pro) 👤 · ⬜ Playwright + CI
+- **H. Launch** — ✅ `scripts/rescue/final-sync.mjs` (sync + migration report + ২০ জনের spot check) · ✅ `scripts/cutover.mjs` (dry-run তৈরি) · ⬜ UAT 👤 · ⬜ Cutover চালানো 👤 সময় ঠিক করবেন (রাত ২–৫টা)
 
 ---
 

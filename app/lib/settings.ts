@@ -10,9 +10,9 @@ const FALLBACK: PublicSettings = { contact: { email: "tsc.mmh.bd@gmail.com", wha
 let cache: Promise<PublicSettings> | null = null;
 
 export function loadPublicSettings(): Promise<PublicSettings> {
-  cache ??= fetch(`${SUPABASE_URL}/rest/v1/platform_settings?select=key,value&is_public=eq.true`, { headers: { apikey: SUPABASE_KEY } })
-    .then((r) => (r.ok ? r.json() : []))
-    .then((rows: { key: string; value: unknown }[]) => ({ ...FALLBACK, ...Object.fromEntries(rows.map((r) => [r.key, r.value])) }) as PublicSettings)
+  cache ??= fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_settings`, { method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" }, body: "{}" })
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((obj: Record<string, unknown>) => ({ ...FALLBACK, ...obj }) as PublicSettings)
     .catch(() => FALLBACK);
   return cache;
 }
