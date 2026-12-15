@@ -110,6 +110,20 @@ export const DAYS: (L & { code: string })[] = [
   { code: "fri", bn: "শুক্র", en: "Fri" },
 ];
 
+/** Levels a teacher teaches (stored comma-joined in teacher_profiles.teaching_level, same text as the old site). */
+export const TEACHER_LEVELS: (L & { code: string })[] = [
+  { code: "Primary (Class 1-5)", bn: "প্রাথমিক (১ম–৫ম)", en: "Primary (Class 1–5)" },
+  { code: "Junior Secondary (Class 6-8)", bn: "নিম্ন মাধ্যমিক (৬ষ্ঠ–৮ম)", en: "Junior Secondary (6–8)" },
+  { code: "Secondary (Class 9-10)", bn: "মাধ্যমিক (৯ম–১০ম)", en: "Secondary (9–10)" },
+  { code: "Higher Secondary (Class 11-12)", bn: "উচ্চ মাধ্যমিক (একাদশ–দ্বাদশ)", en: "Higher Secondary (11–12)" },
+  { code: "O Level / IGCSE", bn: "O Level / IGCSE", en: "O Level / IGCSE" },
+  { code: "A Level", bn: "A Level", en: "A Level" },
+  { code: "Engineering Admission", bn: "Engineering Admission", en: "Engineering Admission" },
+  { code: "Medical Admission", bn: "Medical Admission", en: "Medical Admission" },
+  { code: "Varsity Admission", bn: "Varsity Admission", en: "Varsity Admission" },
+  { code: "University/Honors", bn: "University / Honours", en: "University / Honours" },
+];
+
 export const TIME_SLOTS: (L & { code: string })[] = [
   { code: "morning", bn: "সকাল (৭–১১)", en: "Morning (7–11)" },
   { code: "noon", bn: "দুপুর (১১–৩)", en: "Midday (11–3)" },

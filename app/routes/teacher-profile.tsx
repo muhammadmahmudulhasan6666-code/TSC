@@ -16,6 +16,8 @@ import { Avatar, TrustRing, rateLabel } from "~/components/teachers/teacher-card
 import { useAuth } from "~/lib/auth";
 import { moneyErrorKey, requestContactUnlock } from "~/lib/money";
 import { getTeacherReviews, type PublicReview } from "~/lib/trials";
+import { SUPABASE_KEY, SUPABASE_URL } from "~/lib/supabase";
+import { DAYS } from "~/data/education";
 import { SaveButton } from "~/components/teachers/save-button";
 import { cn } from "~/lib/cn";
 
@@ -86,6 +88,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   const navigate = useNavigate();
   const [unlocking, setUnlocking] = useState(false);
   const [reviews, setReviews] = useState<PublicReview[]>(loaderData.reviews ?? []);
+  const [extras, setExtras] = useState<{ media: { id: string; kind: string; url: string; caption: string | null }[]; availability: { day: number; start: string; end: string }[] }>({ media: [], availability: [] });
 
   // Unlock: logged-out → log in and come back; otherwise create/reuse the unlock and go to payment or the list.
   async function unlock() {
@@ -108,6 +111,14 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   useEffect(() => {
     getPublicTeacher(tscId).then(setP).catch(() => {});
     getTeacherReviews(tscId).then(setReviews).catch(() => {});
+    const call = (fn: string, body: object) =>
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" }, body: JSON.stringify(body) });
+    call("get_teacher_extras", { _tsc_id: tscId })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((e) => e && setExtras(e))
+      .catch(() => {});
+    // Count the view as the signed-in visitor when there is one (dedupes repeat views).
+    import("~/lib/supabase").then(({ supabase }) => supabase().rpc("log_profile_view", { _tsc_id: tscId, _source: document.referrer ? "link" : "direct" }));
   }, [tscId]);
 
   if (!p) return <ErrorState code="404" title={x.notFoundTitle} body={x.notFoundBody} action={x.back} homeHref={href("/teachers")} />;
@@ -206,6 +217,42 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
                         ))}
                       </ul>
                     </>
+                  )}
+                </CardBody>
+              </Card>
+            </Reveal>
+          )}
+          {(extras.media.length > 0 || extras.availability.length > 0) && (
+            <Reveal from="orbitLeft" delay={0.1}>
+              <Card>
+                <CardBody className="grid gap-5">
+                  {extras.media.length > 0 && (
+                    <div>
+                      <h2 className="text-xl">{t.account.media}</h2>
+                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        {extras.media.map((m) =>
+                          m.kind === "video" ? (
+                            <video key={m.id} src={m.url} controls preload="metadata" className="col-span-2 aspect-video w-full rounded-2xl bg-black sm:col-span-3" />
+                          ) : (
+                            <a key={m.id} href={m.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-2xl">
+                              <img src={m.url} alt={m.caption ?? ""} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 hover:scale-105" />
+                            </a>
+                          ),
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {extras.availability.length > 0 && (
+                    <div>
+                      <h2 className="text-xl">{t.account.availability}</h2>
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {extras.availability.map((a, i) => (
+                          <li key={i} className="tabular rounded-full border border-border-strong bg-surface/70 px-3 py-1.5 text-sm">
+                            {DAYS.find((d) => ({ sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 })[d.code as "sun"] === a.day)?.[locale]} · {a.start.slice(0, 5)}–{a.end.slice(0, 5)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </CardBody>
               </Card>

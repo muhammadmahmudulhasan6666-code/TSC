@@ -23,6 +23,15 @@ const appPages: [path: string, file: string][] = [
   ["dashboard/unlocks", "routes/my-unlocks.tsx"],
   ["dashboard/requests", "routes/teacher-requests.tsx"],
   ["admin/payments", "routes/admin-payments.tsx"],
+  ["admin", "routes/admin-home.tsx"],
+  ["admin/users", "routes/admin-users.tsx"],
+  ["admin/verification", "routes/admin-verification.tsx"],
+  ["admin/moderation", "routes/admin-moderation.tsx"],
+  ["admin/settings", "routes/admin-settings.tsx"],
+  ["admin/broadcast", "routes/admin-broadcast.tsx"],
+  ["admin/messages", "routes/admin-messages.tsx"],
+  ["admin/support", "routes/admin-support.tsx"],
+  ["admin/audit", "routes/admin-audit.tsx"],
   ["tuition-posts/new", "routes/tuition-post-new.tsx"],
   ["dashboard/posts", "routes/my-posts.tsx"],
   ["smart-match/new", "routes/smart-match-new.tsx"],
@@ -34,6 +43,9 @@ const appPages: [path: string, file: string][] = [
   ["review/:tscId", "routes/review-new.tsx"],
   ["dashboard/trials", "routes/my-trials.tsx"],
   ["dashboard/saved", "routes/saved-teachers.tsx"],
+  ["dashboard/profile", "routes/account.tsx"],
+  ["dashboard/payments", "routes/my-payments.tsx"],
+  ["dashboard/messages", "routes/my-messages.tsx"],
 ];
 
 /** Pages with a URL parameter: routed in both languages, pre-rendered from live data in react-router.config.ts. */

@@ -1,0 +1,278 @@
+import { Ban, Gift, KeyRound, Loader2, MessageCircle, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
+import { useLocale } from "~/i18n";
+import { formatDate, formatTaka } from "~/lib/format";
+import { supabase } from "~/lib/supabase";
+import { privateFileUrl } from "~/lib/upload";
+import { cn } from "~/lib/cn";
+import { Button } from "~/components/ui/button";
+import { Card, CardBody } from "~/components/ui/card";
+import { Avatar } from "~/components/teachers/teacher-card";
+import { AdminPage, CsvButton, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
+
+export const meta = () => [{ title: "Users — TSC Admin" }, { name: "robots", content: "noindex" }];
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type U = Record<string, any>;
+const ROLES = ["student", "teacher", "admin", "super_admin"] as const;
+
+function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const { t, locale, href } = useLocale();
+  const x = t.admin;
+  const [d, setD] = useState<U | null>(null);
+  const [note, setNote] = useState("");
+  const [msg, setMsg] = useState("");
+  const load = useCallback(() => rpc<U>("admin_user_detail", { _user: id }).then(setD), [id]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const done = async (fn: () => Promise<unknown>) => (await act(fn, x.done)) && (load(), onChanged());
+  if (!d) return <Spinner />;
+  const prof = d.teacher ?? d.student ?? {};
+  const priv = d.teacher_private ?? d.student_private ?? {};
+  const status = d.account?.user_status ?? "active";
+
+  return (
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/40 backdrop-blur-sm" onClick={onClose}>
+      <aside className="glass glass-strong h-full w-full max-w-xl overflow-y-auto p-5 sm:p-7" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-4">
+          <Avatar name={prof.full_name ?? null} url={prof.profile_photo_url ?? null} size={64} />
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-2xl">{prof.full_name || d.auth?.email}</h2>
+            <p className="text-sm text-muted [overflow-wrap:anywhere]">
+              {[prof.tsc_id, d.auth?.email, d.account?.phone_number].filter(Boolean).join(" · ")}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {x.joined}: {formatDate(d.auth?.created_at, locale, { dateStyle: "medium" })} · {x.lastSeen}:{" "}
+              {d.auth?.last_sign_in_at ? formatDate(d.auth.last_sign_in_at, locale, { dateStyle: "medium" }) : x.never}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="close" className="grid size-10 place-items-center rounded-full hover:bg-text/8">
+            <X className="size-5" aria-hidden />
+          </button>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {prof.tsc_id?.startsWith("T") && (
+            <Button asChild size="sm" variant="secondary">
+              <Link to={href(`/teachers/${prof.tsc_id}`)} target="_blank">
+                Profile ↗
+              </Link>
+            </Button>
+          )}
+          <Button size="sm" variant="secondary" onClick={() => done(() => supabase().auth.resetPasswordForEmail(d.auth.email, { redirectTo: `${location.origin}/reset-password` }).then((r) => r.error && Promise.reject(r.error)))}>
+            <KeyRound aria-hidden />
+            {x.resetLink}
+          </Button>
+          {status === "active" ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const reason = window.prompt(x.suspendReason);
+                if (!reason) return;
+                const days = Number(window.prompt(x.suspendDays) || 0);
+                done(() => rpc("admin_set_user_status", { _user: id, _status: "suspended", _reason: reason, _until: days > 0 ? new Date(Date.now() + days * 864e5).toISOString() : null }));
+              }}
+            >
+              <Ban aria-hidden />
+              {x.suspend}
+            </Button>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => done(() => rpc("admin_set_user_status", { _user: id, _status: "active" }))}>
+              <RotateCcw aria-hidden />
+              {x.reactivate}
+            </Button>
+          )}
+          {status !== "deleted" && (
+            <Button size="sm" variant="ghost" onClick={() => window.confirm(x.confirm) && done(() => rpc("admin_set_user_status", { _user: id, _status: "deleted", _reason: "admin" }))}>
+              <Trash2 aria-hidden />
+              {x.softDelete}
+            </Button>
+          )}
+        </div>
+        {status !== "active" && (
+          <p className="mt-3 rounded-2xl bg-danger/10 p-3 text-sm text-danger">
+            {x.statuses[status as keyof typeof x.statuses]} — {d.account?.suspension_reason}
+            {d.account?.suspended_until && ` (→ ${formatDate(d.account.suspended_until, locale, { dateStyle: "medium" })})`}
+          </p>
+        )}
+
+        <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.role}</h3>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {ROLES.map((r) => {
+            const has = d.roles.includes(r);
+            return (
+              <button
+                key={r}
+                type="button"
+                onClick={() => window.confirm(`${has ? x.removeRole : x.grantRole}: ${r}?`) && done(() => rpc("admin_set_role", { _user: id, _role: r, _grant: !has }))}
+                className={cn("rounded-full border px-3 py-1.5 text-sm font-bold", has ? "border-primary bg-primary/10 text-primary" : "border-border-strong text-muted")}
+              >
+                {has ? "✓ " : "+ "}
+                {t.dash.role[r]}
+              </button>
+            );
+          })}
+        </div>
+
+        <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.detail}</h3>
+        <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+          {Object.entries({ ...prof, ...priv })
+            .filter(([k, v]) => v !== null && v !== "" && !["id", "user_id", "profile_photo_url", "profile_photo_key", "created_at"].includes(k) && !(Array.isArray(v) && !v.length))
+            .map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="truncate text-muted">{k}</dt>
+                <dd className="min-w-0 [overflow-wrap:anywhere]">{Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
+              </div>
+            ))}
+        </dl>
+
+        {d.documents.length > 0 && (
+          <>
+            <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.docs}</h3>
+            <ul className="mt-2 grid gap-2">
+              {d.documents.map((doc: U) => (
+                <li key={doc.id} className="flex items-center justify-between gap-2 rounded-xl bg-surface/70 px-3 py-2 text-sm">
+                  <span>
+                    {doc.doc_type} · {doc.status}
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={() => privateFileUrl(doc.file_key).then((u) => window.open(u, "_blank"))}>
+                    {t.account.view}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {d.payments.length > 0 && (
+          <>
+            <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{t.admin.sections.payments}</h3>
+            <ul className="mt-2 grid gap-1.5 text-sm">
+              {d.payments.map((p: U) => (
+                <li key={p.id} className="flex justify-between gap-2 rounded-xl bg-surface/70 px-3 py-2">
+                  <span>
+                    {p.service_code} · {p.status}
+                  </span>
+                  <span className="tabular">{formatTaka(p.amount_bdt, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.voucher}</h3>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-2"
+          onClick={() => {
+            const n = Number(window.prompt(x.voucherAmount, "50"));
+            if (n > 0) done(() => rpc("admin_grant_voucher", { _user: id, _amount: Math.round(n), _reason: "admin_gift" }));
+          }}
+        >
+          <Gift aria-hidden />
+          {x.voucher}
+        </Button>
+
+        <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.message}</h3>
+        <div className="mt-2 flex gap-2">
+          <input value={msg} onChange={(e) => setMsg(e.target.value)} className="h-11 min-w-0 flex-1 rounded-[14px] border border-border-strong bg-surface/80 px-3" />
+          <Button size="sm" disabled={!msg.trim()} onClick={() => done(() => rpc("send_message", { _body: msg, _to: id })).then(() => setMsg(""))}>
+            <MessageCircle aria-hidden />
+          </Button>
+        </div>
+
+        <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.note}</h3>
+        <div className="mt-2 flex gap-2">
+          <input value={note} onChange={(e) => setNote(e.target.value)} className="h-11 min-w-0 flex-1 rounded-[14px] border border-border-strong bg-surface/80 px-3" />
+          <Button size="sm" variant="secondary" disabled={!note.trim()} onClick={() => done(() => rpc("admin_add_user_note", { _user: id, _note: note })).then(() => setNote(""))}>
+            <StickyNote aria-hidden />
+          </Button>
+        </div>
+        <ul className="mt-2 grid gap-1.5 text-sm">
+          {d.notes.map((n: U) => (
+            <li key={n.id} className="rounded-xl bg-surface/70 px-3 py-2">
+              {n.note}
+              <span className="block text-xs text-muted">
+                {n.admin?.full_name ?? ""} · {formatDate(n.created_at, locale, { dateStyle: "medium" })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>
+  );
+}
+
+export default function AdminUsers() {
+  const { t, locale } = useLocale();
+  const x = t.admin;
+  const [q, setQ] = useState("");
+  const [role, setRole] = useState<string>("all");
+  const [data, setData] = useState<{ total: number; items: U[] } | null>(null);
+  const [limit, setLimit] = useState(50);
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    setBusy(true);
+    rpc<{ total: number; items: U[] }>("admin_search_users", { _q: q || null, _role: role === "all" ? null : role, _limit: limit })
+      .then(setData)
+      .finally(() => setBusy(false));
+  }, [q, role, limit]);
+  useEffect(() => {
+    const id = setTimeout(load, 250);
+    return () => clearTimeout(id);
+  }, [load]);
+
+  return (
+    <AdminPage title={x.sections.users} actions={<CsvButton name="tsc-users" rows={data?.items ?? null} />}>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={x.search} className="h-12 w-full rounded-full border border-border-strong bg-surface/80 pl-12 pr-4 focus:border-primary focus:outline-none" />
+      </div>
+      <Tabs value={role} onChange={setRole} items={[["all", x.all], ...ROLES.map((r) => [r, t.dash.role[r]] as [string, string])]} />
+      {!data ? (
+        <Spinner />
+      ) : (
+        <>
+          <p className="text-sm text-muted">
+            {data.total} {busy && <Loader2 className="inline size-4 animate-spin" aria-hidden />}
+          </p>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            {data.items.map((u) => (
+              <Card key={u.id}>
+                <button type="button" onClick={() => setOpen(u.id)} className="flex w-full items-center gap-3 p-3 text-left">
+                  <Avatar name={u.full_name} url={u.photo_url} size={44} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{u.full_name || u.email}</span>
+                    <span className="block truncate text-xs text-muted">{[u.tsc_id, u.email, u.phone_number].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  <span className="grid shrink-0 justify-items-end gap-1 text-xs">
+                    <span className="font-bold">{(u.roles ?? []).map((r: string) => t.dash.role[r as keyof typeof t.dash.role]).join(", ")}</span>
+                    {u.user_status !== "active" ? (
+                      <span className="rounded-full bg-danger/10 px-2 font-bold text-danger">{x.statuses[u.user_status as keyof typeof x.statuses]}</span>
+                    ) : u.verification_status ? (
+                      <span className="text-muted">{t.account.verification[u.verification_status as keyof typeof t.account.verification]}</span>
+                    ) : (
+                      <span className="text-muted">{formatDate(u.created_at, locale, { dateStyle: "medium" })}</span>
+                    )}
+                  </span>
+                </button>
+              </Card>
+            ))}
+          </div>
+          {data.items.length < data.total && (
+            <Button variant="secondary" className="justify-self-center" onClick={() => setLimit((l) => l + 50)}>
+              {x.loadMore}
+            </Button>
+          )}
+        </>
+      )}
+      {open && <Detail id={open} onClose={() => setOpen(null)} onChanged={load} />}
+    </AdminPage>
+  );
+}
