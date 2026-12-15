@@ -1,0 +1,108 @@
+import { CreditCard, Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { useLocale } from "~/i18n";
+import { LEVELS } from "~/data/education";
+import { useRequireAuth } from "~/lib/auth";
+import { formatTaka } from "~/lib/format";
+import { TIERS, msOverview, msRegister, type Overview, type Tier } from "~/lib/mathsprint";
+import { supabase } from "~/lib/supabase";
+import { Button } from "~/components/ui/button";
+import { Card, CardBody } from "~/components/ui/card";
+import { Chips } from "~/components/ui/chips";
+import { FormError, TextField } from "~/components/auth/parts";
+import { Field, useOptions } from "~/components/posts/requirement-steps";
+import { Reveal } from "~/components/fx/reveal";
+
+export const meta = () => [{ title: "MathSprint registration — TSC" }, { name: "robots", content: "noindex" }];
+
+export default function MathSprintRegister() {
+  const { t, href, locale } = useLocale();
+  const x = t.ms;
+  const L = useOptions();
+  const { me } = useRequireAuth();
+  const { edition = "" } = useParams();
+  const navigate = useNavigate();
+  const [ov, setOv] = useState<Overview | null>(null);
+  const [tier, setTier] = useState<Tier>();
+  const [p, setP] = useState({ full_name: "", current_class: "", institution_name: "", guardian_phone: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!me) return;
+    msOverview(true).then(setOv);
+    // Prefill from the student's profile.
+    supabase()
+      .rpc("get_my_profile")
+      .then(({ data }) => {
+        const s = (data as { student?: Record<string, string>; student_private?: Record<string, string>; phone?: string } | null) ?? {};
+        setP((c) => ({
+          full_name: c.full_name || s.student?.full_name || me.fullName || "",
+          current_class: c.current_class || s.student?.current_class || "",
+          institution_name: c.institution_name || s.student?.institution_name || "",
+          guardian_phone: c.guardian_phone || s.student_private?.guardian_phone || s.phone || "",
+        }));
+      });
+  }, [me]);
+
+  const e = ov?.editions.find((x) => x.code === edition);
+  const set = (k: keyof typeof p, v: string) => setP((c) => ({ ...c, [k]: v }));
+
+  async function submit() {
+    if (!tier || !p.full_name.trim()) return setError(x.chooseTier);
+    if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(p.guardian_phone.replace(/[\s-]/g, ""))) return setError(x.errPhone);
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await msRegister(edition, { ...p, tier });
+      navigate(href(r.payment_request_id ? `/pay/${r.payment_request_id}` : "/mathsprint"));
+    } catch (err) {
+      const c = (err as { code?: string }).code;
+      setError(c === "TS409" ? x.errPhoneUsed : c === "TS423" ? x.errClosed : c === "TS422" ? x.errPhone : t.auth.genericError);
+      setBusy(false);
+    }
+  }
+
+  if (!ov) {
+    return (
+      <div className="grid min-h-[60svh] place-items-center text-primary">
+        <Loader2 className="size-8 animate-spin" aria-hidden />
+      </div>
+    );
+  }
+  const classes = [...(LEVELS.bangla_version ?? []), ...(LEVELS.english_medium ?? [])].filter((l, i, a) => a.findIndex((z) => z.code === l.code) === i);
+
+  return (
+    <div className="container-page grid max-w-2xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
+      <Reveal from="blur">
+        <h1 className="text-3xl sm:text-4xl">{x.regTitle}</h1>
+        <p className="mt-2 text-muted">{e?.label}</p>
+      </Reveal>
+      <Card>
+        <CardBody className="grid gap-6">
+          <Field label={x.chooseTier}>
+            <Chips
+              options={TIERS.map((k) => ({ code: k, label: e?.tiers[k]?.[locale] ?? k, hint: ov.prices[k] != null ? formatTaka(ov.prices[k]!, locale) : undefined }))}
+              value={tier}
+              onChange={setTier}
+            />
+          </Field>
+          <TextField label={x.fullName} value={p.full_name} onChange={(ev) => set("full_name", ev.target.value)} />
+          <Field label={x.class}>
+            <Chips options={L(classes)} value={p.current_class || undefined} onChange={(v) => set("current_class", v ?? "")} />
+          </Field>
+          <TextField label={x.institution} value={p.institution_name} onChange={(ev) => set("institution_name", ev.target.value)} />
+          <TextField label={x.guardianPhone} inputMode="tel" value={p.guardian_phone} onChange={(ev) => set("guardian_phone", ev.target.value)} placeholder="01XXXXXXXXX" />
+          <p className="text-sm text-muted">{x.feeNote}</p>
+          <FormError>{error}</FormError>
+          <Button size="lg" onClick={submit} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <CreditCard aria-hidden />}
+            {x.continuePay}
+            {tier && ov.prices[tier] != null && ` — ${formatTaka(ov.prices[tier]!, locale)}`}
+          </Button>
+        </CardBody>
+      </Card>
+    </div>
+  );
+}

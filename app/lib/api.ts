@@ -2,7 +2,7 @@
 // (pre-rendering) where there is no browser session.
 import { SUPABASE_KEY, SUPABASE_URL } from "./supabase";
 
-async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function publicRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
@@ -11,6 +11,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   if (!res.ok) throw new Error(`${fn}: ${res.status}`);
   return res.json() as Promise<T>;
 }
+const rpc = publicRpc;
 
 export interface HomeStats {
   verified_teachers: number;

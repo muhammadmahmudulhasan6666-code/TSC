@@ -20,6 +20,8 @@
 /en/tuition-posts/new /__spa-fallback  200
 /smart-match/new      /__spa-fallback  200
 /trial/*              /__spa-fallback  200
+/mathsprint/*         /__spa-fallback  200
+/en/mathsprint/*      /__spa-fallback  200
 /en/trial/*           /__spa-fallback  200
 /review/*             /__spa-fallback  200
 /en/review/*          /__spa-fallback  200

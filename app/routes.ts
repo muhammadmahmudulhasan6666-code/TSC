@@ -15,6 +15,7 @@ const publicPages: [path: string, file: string][] = [
   ["tuition-posts", "routes/tuition-posts.tsx"],
   ["smart-match", "routes/smart-match.tsx"],
   ["compare", "routes/compare.tsx"],
+  ["mathsprint", "routes/mathsprint.tsx"],
 ];
 
 /** Logged-in app pages: client-rendered (SPA fallback in public/_redirects), never pre-rendered. */
@@ -32,6 +33,7 @@ const appPages: [path: string, file: string][] = [
   ["admin/messages", "routes/admin-messages.tsx"],
   ["admin/support", "routes/admin-support.tsx"],
   ["admin/audit", "routes/admin-audit.tsx"],
+  ["admin/mathsprint", "routes/admin-mathsprint.tsx"],
   ["tuition-posts/new", "routes/tuition-post-new.tsx"],
   ["dashboard/posts", "routes/my-posts.tsx"],
   ["smart-match/new", "routes/smart-match-new.tsx"],
@@ -44,6 +46,10 @@ const appPages: [path: string, file: string][] = [
   ["dashboard/trials", "routes/my-trials.tsx"],
   ["dashboard/saved", "routes/saved-teachers.tsx"],
   ["dashboard/profile", "routes/account.tsx"],
+  ["mathsprint/register/:edition", "routes/mathsprint-register.tsx"],
+  ["mathsprint/exam/:edition", "routes/mathsprint-exam.tsx"],
+  ["mathsprint/certificate/:id", "routes/mathsprint-certificate.tsx"],
+  ["mathsprint/leaderboard/:edition", "routes/mathsprint-leaderboard.tsx"],
   ["dashboard/payments", "routes/my-payments.tsx"],
   ["dashboard/messages", "routes/my-messages.tsx"],
 ];
