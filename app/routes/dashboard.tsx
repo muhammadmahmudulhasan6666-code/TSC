@@ -182,6 +182,11 @@ export default function Dashboard() {
     { to: "/dashboard/matches", icon: Zap, label: isTeacher ? t.match.teacherTitle : t.match.myTitle, tint: "violet" as const },
     { to: "/dashboard/payments", icon: CreditCard, label: x.payments, tint: "gold" as const },
     { to: "/dashboard/messages", icon: MessageCircle, label: x.messagesTitle, tint: "mint" as const },
+    { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
+    { to: "/dashboard/library", icon: Heart, label: t.mod.library, tint: "violet" as const },
+    { to: "/dashboard/selling", icon: CreditCard, label: t.mod.sell, tint: "mint" as const },
+    { to: "/dashboard/referral", icon: Gift, label: t.mod.referTitle, tint: "rose" as const },
+    { to: "/support", icon: Inbox, label: t.mod.supportTitle, tint: "violet" as const },
   ].filter(Boolean) as { to: string; icon: typeof Bell; label: string; tint: "rose" | "violet" | "gold" | "mint" }[];
 
   return (

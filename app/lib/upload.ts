@@ -43,3 +43,10 @@ export async function privateFileUrl(key: string): Promise<string> {
 }
 
 export const publicMediaUrl = (key: string) => `https://media.tscmmh.bd/${key}`;
+
+/** MyNotes: fetches the buyer-watermarked PDF and returns a temporary object URL. */
+export async function noteFileUrl(code: string): Promise<string> {
+  const res = await fetch(`/api/note?code=${encodeURIComponent(code)}`, { headers: { authorization: `Bearer ${await token()}` } });
+  if (!res.ok) throw new Error(`note ${res.status}`);
+  return URL.createObjectURL(await res.blob());
+}

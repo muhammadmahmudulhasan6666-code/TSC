@@ -16,6 +16,11 @@ const publicPages: [path: string, file: string][] = [
   ["smart-match", "routes/smart-match.tsx"],
   ["compare", "routes/compare.tsx"],
   ["mathsprint", "routes/mathsprint.tsx"],
+  ["mynotes", "routes/mynotes.tsx"],
+  ["free-materials", "routes/free-materials.tsx"],
+  ["alap-salap", "routes/community.tsx"],
+  ["success-stories", "routes/success-stories.tsx"],
+  ["support", "routes/support.tsx"],
 ];
 
 /** Logged-in app pages: client-rendered (SPA fallback in public/_redirects), never pre-rendered. */
@@ -34,6 +39,13 @@ const appPages: [path: string, file: string][] = [
   ["admin/support", "routes/admin-support.tsx"],
   ["admin/audit", "routes/admin-audit.tsx"],
   ["admin/mathsprint", "routes/admin-mathsprint.tsx"],
+  ["admin/mynotes", "routes/admin-mynotes.tsx"],
+  ["admin/content", "routes/admin-content.tsx"],
+  ["mynotes/:code", "routes/note-detail.tsx"],
+  ["dashboard/library", "routes/my-library.tsx"],
+  ["dashboard/selling", "routes/my-selling.tsx"],
+  ["dashboard/referral", "routes/referral.tsx"],
+  ["r/:code", "routes/referral-redirect.tsx"],
   ["tuition-posts/new", "routes/tuition-post-new.tsx"],
   ["dashboard/posts", "routes/my-posts.tsx"],
   ["smart-match/new", "routes/smart-match-new.tsx"],

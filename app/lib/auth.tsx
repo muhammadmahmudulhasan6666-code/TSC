@@ -63,6 +63,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const sync = useCallback(async (s: Session | null) => {
     setSession(s);
     setMe(s ? await loadMe(s).catch(() => null) : null);
+    if (s) {
+      // A visitor who arrived through /r/:code gets linked to their inviter right after signing up.
+      import("~/routes/referral-redirect").then(({ claimStoredReferral }) => claimStoredReferral((fn, args) => supabase().rpc(fn, args)));
+    }
     setReady(true);
   }, []);
 

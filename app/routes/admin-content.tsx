@@ -1,0 +1,112 @@
+import { Check, Pin, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useLocale } from "~/i18n";
+import { formatDate } from "~/lib/format";
+import { Button } from "~/components/ui/button";
+import { Card, CardBody } from "~/components/ui/card";
+import { AdminPage, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
+
+export const meta = () => [{ title: "Content — TSC Admin" }, { name: "robots", content: "noindex" }];
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type R = Record<string, any>;
+
+export default function AdminContent() {
+  const { t, locale } = useLocale();
+  const x = t.admin;
+  const m = t.mod;
+  const [d, setD] = useState<R | null>(null);
+  const [amb, setAmb] = useState<R[]>([]);
+  const [tab, setTab] = useState<"posts" | "materials" | "stories" | "ambassadors">("posts");
+  const load = useCallback(() => {
+    rpc<R>("admin_content_queue").then(setD);
+    rpc<R[]>("admin_list_ambassadors").then((r) => setAmb(r ?? []));
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  const run = (fn: () => Promise<unknown>) => act(fn, x.done).then(load);
+
+  return (
+    <AdminPage title={x.sections.content}>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          ["posts", m.communityTitle, d?.posts.filter((p: R) => p.status === "pending").length],
+          ["materials", m.materialsTitle, d?.materials.length],
+          ["stories", m.storiesTitle, d?.stories.length],
+          ["ambassadors", "Ambassador", amb.filter((a) => a.status === "applied").length],
+        ]}
+      />
+      {!d ? (
+        <Spinner />
+      ) : (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {tab === "posts" &&
+            d.posts.map((p: R) => (
+              <Card key={p.id}>
+                <CardBody className="grid gap-2">
+                  <p className="text-sm text-muted">
+                    {p.author?.full_name} ({p.author?.tsc_id}) · {m.categories[p.category as keyof typeof m.categories]} · {formatDate(p.created_at, locale, { dateStyle: "medium" })}
+                  </p>
+                  <p className="whitespace-pre-line [overflow-wrap:anywhere]">{p.body}</p>
+                  {p.image_url && <img src={p.image_url} alt="" className="max-h-60 rounded-xl object-contain" />}
+                  <div className="flex flex-wrap gap-2">
+                    {p.status === "pending" && (
+                      <>
+                        <Button size="sm" onClick={() => run(() => rpc("admin_moderate_post", { _id: p.id, _status: "approved" }))}><Check aria-hidden />{x.approveTeacher}</Button>
+                        <Button size="sm" variant="secondary" onClick={() => run(() => rpc("admin_moderate_post", { _id: p.id, _status: "rejected", _reason: window.prompt(x.suspendReason) }))}><X aria-hidden /></Button>
+                      </>
+                    )}
+                    <Button size="sm" variant={p.pinned ? "primary" : "ghost"} onClick={() => run(() => rpc("admin_moderate_post", { _id: p.id, _status: null, _pinned: !p.pinned }))}><Pin aria-hidden />{x.pinned}</Button>
+                  </div>
+                </CardBody>
+              </Card>
+            ))}
+          {tab === "materials" &&
+            d.materials.map((f: R) => (
+              <Card key={f.id}>
+                <CardBody className="grid gap-2">
+                  <b>{f.title}</b>
+                  <p className="text-sm text-muted">{f.uploader?.full_name} ({f.uploader?.tsc_id}) · {f.subject}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild size="sm" variant="secondary"><a href={f.file_url} target="_blank" rel="noreferrer">{m.open}</a></Button>
+                    <Button size="sm" onClick={() => run(() => rpc("admin_review_material", { _id: f.id, _approve: true }))}><Check aria-hidden /></Button>
+                    <Button size="sm" variant="secondary" onClick={() => run(() => rpc("admin_review_material", { _id: f.id, _approve: false, _reason: window.prompt(x.suspendReason) }))}><X aria-hidden /></Button>
+                  </div>
+                </CardBody>
+              </Card>
+            ))}
+          {tab === "stories" &&
+            d.stories.map((s: R) => (
+              <Card key={s.id}>
+                <CardBody className="grid gap-2">
+                  <b>{s.student_name} — {s.achievement}</b>
+                  <p className="text-sm text-muted">{s.institution} · {s.teacher?.full_name} ({s.teacher?.tsc_id})</p>
+                  {s.story && <p className="text-sm">{s.story}</p>}
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => run(() => rpc("admin_review_story", { _id: s.id, _approve: true }))}><Check aria-hidden /></Button>
+                    <Button size="sm" variant="secondary" onClick={() => run(() => rpc("admin_review_story", { _id: s.id, _approve: false }))}><X aria-hidden /></Button>
+                  </div>
+                </CardBody>
+              </Card>
+            ))}
+          {tab === "ambassadors" &&
+            amb.map((a) => (
+              <Card key={a.user_id}>
+                <CardBody className="grid gap-2">
+                  <b>{a.person?.full_name} ({a.person?.tsc_id})</b>
+                  <p className="text-sm text-muted">{a.institution} · {a.status} · referrals {a.referrals}</p>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => run(() => rpc("admin_set_ambassador", { _user: a.user_id, _status: "active" }))}><Check aria-hidden /></Button>
+                    <Button size="sm" variant="secondary" onClick={() => run(() => rpc("admin_set_ambassador", { _user: a.user_id, _status: "rejected" }))}><X aria-hidden /></Button>
+                  </div>
+                </CardBody>
+              </Card>
+            ))}
+        </div>
+      )}
+    </AdminPage>
+  );
+}

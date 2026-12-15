@@ -96,11 +96,49 @@ async function file(req: Request, env: Env, url: URL) {
   return new Response(obj.body, { headers });
 }
 
+/** MyNotes: stamps every page with the buyer's TSC ID / email and the date, so shared copies are traceable. */
+async function note(req: Request, env: Env, url: URL) {
+  const code = url.searchParams.get("code") ?? "";
+  const token = bearer(req) ?? url.searchParams.get("token");
+  if (!code || !token) return json({ error: "login required" }, 401);
+  const info = await rpc(env, token, "note_download_info", { _code: code });
+  const d = info.body as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null } | null;
+  if (!info.ok || !d?.key) return json({ error: "forbidden" }, 403);
+  const obj = await env.PRIVATE_BUCKET.get(d.key);
+  if (!obj) return json({ error: "not found" }, 404);
+  const { PDFDocument, StandardFonts, rgb, degrees } = await import("pdf-lib");
+  const pdf = await PDFDocument.load(await obj.arrayBuffer(), { ignoreEncryption: true });
+  const font = await pdf.embedFont(StandardFonts.HelveticaBold);
+  // Standard PDF fonts are Latin-only: stamp ASCII identity (TSC ID + email), never a Bangla name.
+  const ascii = (s?: string | null) => (s ?? "").replace(/[^\x20-\x7E]/g, "").trim();
+  const who = [ascii(d.tsc_id), ascii(d.email)].filter(Boolean).join(" · ");
+  const stamp = `${who} · ${new Date().toISOString().slice(0, 10)} · TSC MyNotes ${ascii(d.code)}`;
+  for (const page of pdf.getPages()) {
+    const { width, height } = page.getSize();
+    const size = Math.max(10, Math.min(width, height) / 32);
+    page.drawText(stamp, { x: width * 0.12, y: height * 0.3, size, font, color: rgb(0.8, 0.1, 0.2), opacity: 0.12, rotate: degrees(35) });
+    page.drawText(`Licensed to ${who} — sharing is not allowed`, { x: 24, y: 14, size: 7, font, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
+  }
+  pdf.setTitle(d.title ? ascii(d.title) || "TSC MyNotes" : "TSC MyNotes");
+  pdf.setAuthor("TSC — tscmmh.bd");
+  pdf.setSubject(`Licensed to ${who}`);
+  const bytes = await pdf.save();
+  return new Response(bytes, {
+    headers: {
+      "content-type": "application/pdf",
+      "cache-control": "private, no-store",
+      "content-disposition": `inline; filename="TSC-${ascii(d.code)}.pdf"`,
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
   try {
     if (url.pathname === "/api/upload" && request.method === "POST") return await upload(request, env, url);
     if (url.pathname === "/api/file" && request.method === "GET") return await file(request, env, url);
+    if (url.pathname === "/api/note" && request.method === "GET") return await note(request, env, url);
     return json({ error: "not found" }, 404);
   } catch (e) {
     return json({ error: "server error", detail: String(e).slice(0, 200) }, 500);
