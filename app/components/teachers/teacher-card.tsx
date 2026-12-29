@@ -69,6 +69,11 @@ export function TeacherCard({ teacher: t, compact }: { teacher: T; compact?: boo
                 </span>
               )}
               <span className="rounded-full bg-text/6 px-2 py-0.5 text-xs font-bold text-muted">{t.tsc_id}</span>
+              {t.boosted && (
+                <span title={x.promotedHint} className="rounded-full bg-violet/10 px-2 py-0.5 text-xs font-bold text-violet">
+                  {x.promoted}
+                </span>
+              )}
             </div>
           </div>
           {/* Until a first review exists the score only reflects verification, so nothing is shown. */}

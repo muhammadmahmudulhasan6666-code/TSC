@@ -1,4 +1,4 @@
-import { BadgeCheck, BookOpen, GraduationCap, Headset, Percent, Search, ShieldCheck, Star, UserPlus, Wallet, Zap } from "lucide-react";
+import { BadgeCheck, BookOpen, GraduationCap, HeartHandshake, Headset, Percent, Search, ShieldCheck, Star, UserPlus, Wallet, Zap } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
@@ -57,7 +57,7 @@ export function Hero() {
           <Chip icon={Wallet} label={h.chipCommission} tone="gold" className="relative" />
         </div>
         <div className="rise float-c absolute bottom-[20%] left-[8%]" style={d(1.2)}>
-          <Chip icon={Percent} label={h.chipTrial} tone="rose" className="relative" />
+          <Chip icon={HeartHandshake} label={h.chipTrial} tone="rose" className="relative" />
         </div>
         <div className="rise float-a absolute bottom-[24%] right-[7%]" style={d(1.35)}>
           <Chip icon={Zap} label={h.chipMatch} tone="violet" className="relative" />

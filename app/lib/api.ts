@@ -45,6 +45,8 @@ export interface TeacherCard {
   average_rating: number;
   total_reviews: number;
   trust_score: number;
+  /** Paid Profile Boost is active — shown on the card so the placement is never mistaken for a ranking. */
+  boosted?: boolean;
 }
 
 export interface TeacherProfile extends TeacherCard {
