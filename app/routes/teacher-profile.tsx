@@ -1,10 +1,10 @@
 import { ArrowLeft, BadgeCheck, CalendarCheck, CalendarDays, GraduationCap, Layers, MapPin, MonitorSmartphone, Phone, Share2, ShieldCheck, Star, Wallet, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, redirect, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/teacher-profile";
 import { useLocale } from "~/i18n";
-import { getPublicTeacher, type TeacherProfile } from "~/lib/api";
+import { getPublicTeacher, publicRpc, type TeacherProfile } from "~/lib/api";
 import { formatDate, formatNumber } from "~/lib/format";
 import { pageMeta, SITE_URL } from "~/lib/seo";
 import { Button } from "~/components/ui/button";
@@ -27,7 +27,14 @@ export async function loader({ params }: Route.LoaderArgs) {
 }
 
 // Teachers verified after the last build have no pre-rendered data file: fetch live in the browser instead.
-export async function clientLoader({ params, serverLoader }: Route.ClientLoaderArgs) {
+export async function clientLoader({ params, serverLoader, request }: Route.ClientLoaderArgs) {
+  // Old-site links: /teachers/<uuid> or /teachers/<portfolio-slug> → the new TSC ID page or /p/<slug>.
+  if (!/^T\d+$/i.test(params.tscId)) {
+    const ref = await publicRpc<{ tsc_id?: string; slug?: string } | null>("resolve_teacher_ref", { _ref: params.tscId }).catch(() => null);
+    const en = new URL(request.url).pathname.startsWith("/en/");
+    if (ref?.tsc_id) throw redirect(`${en ? "/en" : ""}/teachers/${ref.tsc_id}`);
+    if (ref?.slug) throw redirect(`${en ? "/en" : ""}/p/${ref.slug}`);
+  }
   try {
     return await serverLoader();
   } catch {

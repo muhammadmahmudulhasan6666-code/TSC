@@ -76,6 +76,7 @@ const appPages: [path: string, file: string][] = [
   ["mathsprint/leaderboard/:edition", "routes/mathsprint-leaderboard.tsx"],
   ["dashboard/payments", "routes/my-payments.tsx"],
   ["dashboard/messages", "routes/my-messages.tsx"],
+  ["teachers/:tscId/portfolio", "routes/teacher-portfolio-redirect.tsx"],
 ];
 
 /** Pages with a URL parameter: routed in both languages, pre-rendered from live data in react-router.config.ts. */
