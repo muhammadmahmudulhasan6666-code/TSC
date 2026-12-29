@@ -1065,6 +1065,8 @@ export const en: Dict = {
     poweredBy: "A TSC verified teacher",
   },
   errors: {
+    searchPlaceholder: "Search teachers, subjects or areas…",
+    popular: "Popular pages",
     notFoundTitle: "This page wandered off",
     notFoundBody: "The link may be wrong, or the page has moved. Let's get you home.",
     genericTitle: "Well, that didn't go to plan",

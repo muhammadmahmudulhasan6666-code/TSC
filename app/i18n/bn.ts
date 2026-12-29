@@ -1066,6 +1066,8 @@ export const bn = {
     poweredBy: "TSC-র verified teacher",
   },
   errors: {
+    searchPlaceholder: "Teacher, subject বা এলাকা খুঁজুন…",
+    popular: "জনপ্রিয় পেজ",
     notFoundTitle: "এই পেজটা হারিয়ে গেছে",
     notFoundBody: "Link-টা হয়তো ভুল, অথবা পেজটা সরিয়ে নেওয়া হয়েছে। চলুন, হোমে ফিরে যাই।",
     genericTitle: "উফ, কিছু একটা গড়বড় হয়েছে",
