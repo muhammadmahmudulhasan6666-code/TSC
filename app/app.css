@@ -411,3 +411,8 @@
   }
   .lift:active { transform: scale(0.985); }
 }
+
+/* Keep the WhatsApp button clear of a page's sticky buy bar on phones. */
+@media (max-width: 639px) {
+  body:has(.sticky-buy) .wa-fab { bottom: calc(5.5rem + env(safe-area-inset-bottom) + var(--tabbar-h, 0px)); }
+}

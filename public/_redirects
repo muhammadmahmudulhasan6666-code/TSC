@@ -41,8 +41,6 @@
 /en/mynotes/submit                 /en/dashboard/selling      301
 /mynotes/note/*                    /mynotes                   301
 /en/mynotes/note/*                 /en/mynotes                301
-/mynotes/seller/*                  /mynotes                   301
-/en/mynotes/seller/*               /en/mynotes                301
 /student                           /dashboard                 301
 /en/student                        /en/dashboard              301
 /student/dashboard                 /dashboard                 301

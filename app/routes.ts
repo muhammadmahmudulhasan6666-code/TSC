@@ -52,6 +52,7 @@ const appPages: [path: string, file: string][] = [
   ["admin/mathsprint", "routes/admin-mathsprint.tsx"],
   ["admin/mynotes", "routes/admin-mynotes.tsx"],
   ["admin/content", "routes/admin-content.tsx"],
+  ["mynotes/seller/:tscId", "routes/note-seller.tsx"],
   ["mynotes/:code", "routes/note-detail.tsx"],
   ["dashboard/library", "routes/my-library.tsx"],
   ["dashboard/selling", "routes/my-selling.tsx"],
