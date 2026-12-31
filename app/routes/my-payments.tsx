@@ -10,7 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "Payments — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Payments | TSC" }, { name: "robots", content: "noindex" }];
 
 interface Pay {
   id: string;

@@ -9,7 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "MyNotes — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "MyNotes: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;

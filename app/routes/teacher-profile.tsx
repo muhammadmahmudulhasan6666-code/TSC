@@ -19,6 +19,7 @@ import { moneyErrorKey, requestContactUnlock } from "~/lib/money";
 import { getTeacherReviews, type PublicReview } from "~/lib/trials";
 import { DAYS } from "~/data/education";
 import { SaveButton } from "~/components/teachers/save-button";
+import { hueStyle } from "~/lib/hue";
 import { cn } from "~/lib/cn";
 import { call } from "~/lib/backend";
 
@@ -47,15 +48,15 @@ clientLoader.hydrate = true as const;
 
 export const meta: Route.MetaFunction = ({ loaderData, location }) => {
   const p = loaderData?.teacher;
-  if (!p) return [{ title: "Teacher — TSC" }, { name: "robots", content: "noindex" }];
+  if (!p) return [{ title: "Teacher | TSC" }, { name: "robots", content: "noindex" }];
   const name = p.full_name?.trim() || p.tsc_id;
   const where = [p.institution ?? p.university_name?.trim(), p.department].filter(Boolean).join(" · ");
   const subjects = p.subjects.slice(0, 4).join(", ");
   return pageMeta({
     path: location.pathname,
     image: p.photo_url ?? undefined,
-    bn: { title: `${name} — Verified Teacher${where ? ` (${where})` : ""} | TSC`, description: `${name}${where ? `, ${where}` : ""}। ${subjects} পড়ান${p.district ? ` — ${p.district}` : ""}। NID ও University ID-তে যাচাই করা TSC teacher (${p.tsc_id})।` },
-    en: { title: `${name} — Verified teacher${where ? ` (${where})` : ""} | TSC`, description: `${name}${where ? `, ${where}` : ""}. Teaches ${subjects}${p.district ? ` in ${p.district}` : ""}. NID- and university-ID-verified TSC teacher (${p.tsc_id}).` },
+    bn: { title: `${name}: Verified Teacher${where ? ` (${where})` : ""} | TSC`, description: `${name}${where ? `, ${where}` : ""}। ${subjects} পড়ান${p.district ? `, ${p.district}` : ""}। TSC-র যাচাই করা TSC teacher (${p.tsc_id})।` },
+    en: { title: `${name}: Verified teacher${where ? ` (${where})` : ""} | TSC`, description: `${name}${where ? `, ${where}` : ""}. Teaches ${subjects}${p.district ? ` in ${p.district}` : ""}. TSC-verified TSC teacher (${p.tsc_id}).` },
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "Person",
@@ -131,7 +132,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   async function share() {
     const url = `${window.location.origin}${href(`/teachers/${p!.tsc_id}`)}`;
     if (navigator.share) {
-      await navigator.share({ title: `${name} — TSC`, url }).catch(() => {});
+      await navigator.share({ title: `${name} | TSC`, url }).catch(() => {});
     } else {
       await navigator.clipboard.writeText(url);
       toast.success(x.copied);
@@ -149,7 +150,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
 
       {/* Identity */}
       <Reveal from="blur">
-        <Card tint={p.is_tsc_certified ? "gold" : "rose"}>
+        <Card tint="own" style={hueStyle(p.tsc_id)}>
           <CardBody className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="logo-ring w-fit self-center sm:self-auto">
               <Avatar name={p.full_name} url={p.photo_url} size={120} className="rounded-[26px]" />

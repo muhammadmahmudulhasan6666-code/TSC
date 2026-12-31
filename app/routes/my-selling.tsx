@@ -17,7 +17,7 @@ import { FormError, TextField } from "~/components/auth/parts";
 import { Field, useOptions } from "~/components/posts/requirement-steps";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "Sell notes — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Sell notes | TSC" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;

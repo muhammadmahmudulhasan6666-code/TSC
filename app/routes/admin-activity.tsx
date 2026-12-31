@@ -6,7 +6,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { ActivityList, type Ev, KINDS } from "~/components/admin/activity";
 import { AdminPage, CsvButton, Spinner, Tabs, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Activity — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Activity: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 
 export default function AdminActivity() {

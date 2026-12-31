@@ -13,7 +13,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { TeacherCard } from "~/components/teachers/teacher-card";
 
-export const meta = () => [{ title: "Saved teachers — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Saved teachers | TSC" }, { name: "robots", content: "noindex" }];
 
 export default function SavedTeachers() {
   const { t, href, locale } = useLocale();

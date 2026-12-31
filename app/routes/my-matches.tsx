@@ -16,7 +16,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { Avatar } from "~/components/teachers/teacher-card";
 
-export const meta = () => [{ title: "Smart Match — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Smart Match | TSC" }, { name: "robots", content: "noindex" }];
 
 export const matchTone: Record<MatchStatus, string> = {
   awaiting_payment: "bg-gold-soft text-gold",

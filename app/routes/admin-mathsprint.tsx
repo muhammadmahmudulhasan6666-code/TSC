@@ -10,7 +10,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { TextField } from "~/components/auth/parts";
 import { AdminPage, CsvButton, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "MathSprint — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "MathSprint: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type D = Record<string, any>;

@@ -13,7 +13,7 @@ import { useAuth } from "~/lib/auth";
 import { onLive } from "~/lib/backend";
 import { useKpis } from "~/components/admin/shell";
 
-export const meta = () => [{ title: "Admin — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Admin | TSC" }, { name: "robots", content: "noindex" }];
 
 type K = Record<string, number> & { signups_by_day: { day: string; n: number }[]; revenue_by_service: { service: string; bdt: number }[] };
 
@@ -172,7 +172,7 @@ export default function AdminHome() {
       {k && k.signups_by_day.length > 0 && (
         <Card>
           <CardBody>
-            <h2 className="text-lg">{bn ? "গত ৩০ দিনে নতুন signup" : "Signups — last 30 days"}</h2>
+            <h2 className="text-lg">{bn ? "গত ৩০ দিনে নতুন signup" : "Signups: last 30 days"}</h2>
             <div className="mt-4 flex h-28 items-end gap-1" role="img" aria-label="signups per day">
               {k.signups_by_day.map((d) => (
                 <div key={d.day} className="flex-1 rounded-t-md bg-[image:var(--grad-primary)]" style={{ height: `${(d.n / maxDay) * 100}%` }} title={`${d.day}: ${d.n}`} />

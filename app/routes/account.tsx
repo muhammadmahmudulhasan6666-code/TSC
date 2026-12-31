@@ -20,7 +20,7 @@ import { Reveal } from "~/components/fx/reveal";
 import { auth, call as rpc } from "~/lib/backend";
 import { getPrices } from "~/lib/api";
 
-export const meta = () => [{ title: "My profile — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "My profile | TSC" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;

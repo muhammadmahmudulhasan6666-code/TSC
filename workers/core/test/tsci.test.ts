@@ -27,3 +27,7 @@ test("levels and subjects match exactly", () => {
   expect(teaches("Mathematics", ["Higher Mathematics"])).toBe(false);
   expect(teaches("Finance", ["Accounting", "Finance & Banking, Management"])).toBe(true);
 });
+test("a teacher gets the teacher's steps, someone looking for one does not", () => {
+  for (const q of ["আমি teacher, কীভাবে শুরু করব?", "আমি একজন শিক্ষক", "teacher হতে চাই", "I am a teacher"]) expect(readyAnswer(q, "en", f)).toContain("/register");
+  for (const q of ["আমি শিক্ষক খুঁজছি", "আমি teacher চাই", "শিক্ষক কীভাবে খুঁজব?"]) expect(readyAnswer(q, "en", f)).not.toContain("/register");
+});

@@ -14,7 +14,7 @@ import { DISTRICTS } from "~/data/geo";
 import { auth } from "~/lib/backend";
 import { useAuth } from "~/lib/auth";
 
-export const meta = () => [{ title: "Users — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Users: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type U = Record<string, any>;

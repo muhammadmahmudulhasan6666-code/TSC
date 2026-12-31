@@ -1,3 +1,4 @@
+import { lightPhoto } from "~/lib/hue";
 import {
   ArrowRight,
   BadgeCheck,
@@ -39,7 +40,7 @@ import { CountUp } from "~/components/fx/count-up";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { rpc } from "~/lib/backend";
 
-export const meta = () => [{ title: "Dashboard — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Dashboard | TSC" }, { name: "robots", content: "noindex" }];
 
 interface Summary {
   student: { tsc_id: string; completion: number; open_posts: number; hand_raises: number } | null;
@@ -199,7 +200,7 @@ export default function Dashboard() {
         <Card>
           <CardBody className="flex items-center gap-4">
             <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-[20px] bg-[image:var(--grad-primary)] text-2xl font-bold text-white shadow-[var(--glow-primary)]">
-              {me.photoUrl ? <img src={me.photoUrl} alt="" className="size-full object-cover" /> : (me.fullName ?? me.email).slice(0, 1).toUpperCase()}
+              {me.photoUrl ? <img src={lightPhoto(me.photoUrl)} alt="" className="size-full object-cover" /> : (me.fullName ?? me.email).slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm text-muted">{d.hello}</p>

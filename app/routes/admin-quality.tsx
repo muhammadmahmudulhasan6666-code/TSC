@@ -21,7 +21,7 @@ import { AdminPage, CsvButton, Tabs } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
-export const meta = () => [{ title: "Reviews & trials — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Reviews & trials. TSC Admin" }, { name: "robots", content: "noindex" }];
 
 type Tab = "reviews" | "trials" | "outcomes";
 const who = (p: PersonCard) => `${p.full_name?.trim() || p.tsc_id} (${p.tsc_id})`;

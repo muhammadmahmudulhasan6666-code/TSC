@@ -7,7 +7,7 @@ import { Chips } from "~/components/ui/chips";
 import { TextField } from "~/components/auth/parts";
 import { AdminPage, Spinner, act, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Tutorials — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Tutorials: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface T { id: string; audience: string; title_bn: string; title_en: string; video_id: string; sort_order: number; is_active: boolean }
 const empty = { id: "", title_bn: "", title_en: "", url: "", audience: "all", sort_order: 0, is_active: true };

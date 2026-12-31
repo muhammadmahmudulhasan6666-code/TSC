@@ -23,8 +23,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "MyNotes — Topper-দের নোট কিনুন, নিজের নোট বিক্রি করুন | TSC", description: "SSC, HSC, O/A Level আর Admission-এর জন্য বাছাই করা নোট ও গাইড। কেনার আগে পাতা দেখে নিন, প্রতিটা কপিতে আপনার ID-র watermark, bKash-এ সহজে কেনা।" },
-    en: { title: "MyNotes — buy toppers' notes, sell your own | TSC", description: "Curated notes and guides for SSC, HSC, O/A Level and admission. Preview pages before buying, every copy watermarked to you; pay easily with bKash." },
+    bn: { title: "MyNotes: Topper-দের নোট কিনুন, নিজের নোট বিক্রি করুন | TSC", description: "SSC, HSC, O/A Level আর Admission-এর জন্য বাছাই করা নোট ও গাইড। কেনার আগে পাতা দেখে নিন, প্রতিটা কপিতে আপনার ID-র watermark, bKash-এ সহজে কেনা।" },
+    en: { title: "MyNotes: buy toppers' notes, sell your own | TSC", description: "Curated notes and guides for SSC, HSC, O/A Level and admission. Preview pages before buying, every copy watermarked to you; pay easily with bKash." },
   });
 
 const SORTS: NoteSort[] = ["popular", "new", "rating", "price_low", "price_high"];

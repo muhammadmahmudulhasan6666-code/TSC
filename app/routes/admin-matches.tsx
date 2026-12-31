@@ -14,7 +14,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { matchTone } from "./my-matches";
 
-export const meta = () => [{ title: "Smart Match — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Smart Match: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
   const { t, locale } = useLocale();

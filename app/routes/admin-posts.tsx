@@ -14,7 +14,7 @@ import { AdminPage, CsvButton } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
-export const meta = () => [{ title: "Tuition posts — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Tuition posts: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 const TABS = ["pending_review", "open", "rejected", "all"] as const;
 

@@ -13,7 +13,7 @@ import { FormError, TextField } from "~/components/auth/parts";
 import { Field, useOptions } from "~/components/posts/requirement-steps";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "MathSprint registration — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "MathSprint registration | TSC" }, { name: "robots", content: "noindex" }];
 
 export default function MathSprintRegister() {
   const { t, href, locale } = useLocale();

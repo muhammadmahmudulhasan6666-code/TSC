@@ -11,7 +11,7 @@ import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
-export const meta = () => [{ title: "MathSprint exam — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "MathSprint exam | TSC" }, { name: "robots", content: "noindex" }];
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 

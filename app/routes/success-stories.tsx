@@ -34,8 +34,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Success Stories — TSC teacher-দের student-দের সাফল্য | TSC", description: "BUET, CUET, মেডিকেল, GPA 5 — TSC-র verified teacher-দের student-দের বাস্তব সাফল্যের গল্প।" },
-    en: { title: "Success stories — results of TSC teachers' students | TSC", description: "BUET, CUET, medical, GPA 5 — real success stories of students taught by TSC's verified teachers." },
+    bn: { title: "Success Stories: TSC teacher-দের student-দের সাফল্য | TSC", description: "BUET, CUET, মেডিকেল, GPA 5, TSC-র verified teacher-দের student-দের বাস্তব সাফল্যের গল্প।" },
+    en: { title: "Success stories: results of TSC teachers' students | TSC", description: "BUET, CUET, medical, GPA 5. Real success stories of students taught by TSC's verified teachers." },
   });
 
 export default function SuccessStories({ loaderData }: Route.ComponentProps) {

@@ -281,7 +281,7 @@ export const teachers: Record<string, (c: Ctx, a: any) => any> = {
     if (!BD_PHONE.test(phone)) fail("invalid phone", "TS422");
     if (c.db.count("portfolio_leads", ["phone = ? AND created_at > ?", phone.slice(-11), ago(c, DAY)]) >= 3) fail("too many", "TS429");
     c.db.insert("portfolio_leads", { teacher_id: t, name: left(nt(p.name), 80), phone: phone.slice(-11), class_level: left(p.class_level, 60), message: left(p.message, 1000) });
-    notify(c, t, "portfolio", "Portfolio থেকে নতুন lead", `${left(nt(p.name), 40)} — ${p.class_level ?? ""}`);
+    notify(c, t, "portfolio", "Portfolio থেকে নতুন lead", `${left(nt(p.name), 40)}, ${p.class_level ?? ""}`);
   },
   update_lead: (c, a) => void c.db.update("portfolio_leads", { status: a._status }, { id: a._id, teacher_id: mustLogin(c) }),
   admin_set_portfolio(c, a) {

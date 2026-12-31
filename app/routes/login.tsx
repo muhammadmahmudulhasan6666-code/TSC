@@ -9,7 +9,7 @@ import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField, TextField } from "~/components/auth/parts";
 import { auth } from "~/lib/backend";
 
-export const meta = () => [{ title: "Log in — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Log in | TSC" }, { name: "robots", content: "noindex" }];
 
 export default function Login() {
   const { t, href, locale } = useLocale();

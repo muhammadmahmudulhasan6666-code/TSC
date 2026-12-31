@@ -14,8 +14,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Pricing — স্বচ্ছ, হালাল মূল্য | TSC", description: "খোঁজা, Tuition Post আর Trial free। নম্বর Unlock, Smart Match, MathSprint, Boost আর Portfolio-র নির্দিষ্ট ফি — ফেরতের নিশ্চয়তাসহ।" },
-    en: { title: "Pricing — clear, halal pricing | TSC", description: "Searching, tuition posts and trials are free. Fixed fees for unlocks, Smart Match, MathSprint, Boost and Portfolio — with refund guarantees." },
+    bn: { title: "Pricing: স্বচ্ছ, হালাল মূল্য | TSC", description: "খোঁজা, Tuition Post আর Trial free। নম্বর Unlock, Smart Match, MathSprint, Boost আর Portfolio-র নির্দিষ্ট ফি, ফেরতের নিশ্চয়তাসহ।" },
+    en: { title: "Pricing: clear, halal pricing | TSC", description: "Searching, tuition posts and trials are free. Fixed fees for unlocks, Smart Match, MathSprint, Boost and Portfolio, with refund guarantees." },
   });
 
 export default function Pricing({ loaderData }: Route.ComponentProps) {
@@ -35,7 +35,7 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
         [bn ? "নম্বর Unlock" : "Number unlock", price("contact_unlock"), bn ? "Reject বা ৭২ ঘণ্টায় উত্তর না দিলে পুরো টাকা ফেরত" : "Full refund if declined or no reply in 72 h"],
         ["Smart Match", price("smart_match"), bn ? "১ জন dedicated teacher + ১ বার replacement; কাউকে না পেলে ফেরত" : "1 dedicated teacher + 1 replacement; refund if none found"],
         [bn ? "MathSprint পরীক্ষা, certificate ও rank" : "MathSprint exam, certificate and rank", free],
-        [bn ? "MathSprint Preparation Companion (ঐচ্ছিক বই)" : "MathSprint Preparation Companion (optional book)", `${price("mathsprint_junior")} / ${price("mathsprint_mid")} / ${price("mathsprint_senior")}`, bn ? "Junior / Mid / Senior — না কিনলেও পরীক্ষা বা ফলে কোনো পার্থক্য নেই" : "Junior / Mid / Senior — not buying it changes nothing in the exam or results"],
+        [bn ? "MathSprint Preparation Companion (ঐচ্ছিক বই)" : "MathSprint Preparation Companion (optional book)", `${price("mathsprint_junior")} / ${price("mathsprint_mid")} / ${price("mathsprint_senior")}`, bn ? "Junior / Mid / Senior, না কিনলেও পরীক্ষা বা ফলে কোনো পার্থক্য নেই" : "Junior / Mid / Senior, not buying it changes nothing in the exam or results"],
       ],
     },
     {
@@ -44,8 +44,8 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
       rows: [
         [bn ? "Signup, verification, profile, hand raise" : "Sign-up, verification, profile, hand-raises", free],
         [bn ? "টিউশনির বেতনে commission" : "Commission on tuition fees", "০%"],
-        [bn ? "Profile Boost — ৭ দিন" : "Profile Boost — 7 days", price("boost_7d")],
-        [bn ? "Profile Boost — ৩০ দিন" : "Profile Boost — 30 days", price("boost_30d")],
+        [bn ? "Profile Boost: ৭ দিন" : "Profile Boost: 7 days", price("boost_7d")],
+        [bn ? "Profile Boost: ৩০ দিন" : "Profile Boost: 30 days", price("boost_30d")],
         [bn ? "Premium Portfolio (Founders, ১ বছর)" : "Premium Portfolio (founders, 1 year)", price("portfolio_founders")],
         [bn ? "Premium Portfolio (১ বছর)" : "Premium Portfolio (1 year)", price("portfolio_year")],
         [bn ? "MyNotes-এ নোট বিক্রি" : "Selling notes on MyNotes", bn ? "আপনি ৭০%" : "You keep 70%"],

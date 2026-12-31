@@ -16,8 +16,8 @@ import { call } from "~/lib/backend";
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "1-Click Support ও জ্ঞান পিপাসা — TSC", description: "কী দরকার জানান — TSC team নিজে call করবে। নির্দিষ্ট topic-এর নোট দরকার হলে জ্ঞান পিপাসায় request করুন।" },
-    en: { title: "1-Click Support & knowledge requests — TSC", description: "Tell us what you need and the TSC team will call you. Need notes on a topic? Send a knowledge request." },
+    bn: { title: "1-Click Support ও জ্ঞান পিপাসা | TSC", description: "কী দরকার জানান। TSC team নিজে call করবে। নির্দিষ্ট topic-এর নোট দরকার হলে জ্ঞান পিপাসায় request করুন।" },
+    en: { title: "1-Click Support & knowledge requests | TSC", description: "Tell us what you need and the TSC team will call you. Need notes on a topic? Send a knowledge request." },
   });
 
 export const submitSupport = (kind: "callback" | "contact" | "knowledge", p: Record<string, unknown>) => call<string>("submit_support_request", { _kind: kind, _p: p });
@@ -87,7 +87,7 @@ export default function Support() {
               <Chips multi options={L(x.supportNeedList)} value={needs} onChange={setNeeds} />
             </Field>
           ) : (
-            <TextField label={x.topic} value={p.subject} onChange={(e) => setP({ ...p, subject: e.target.value })} placeholder="HSC Physics — Vector" />
+            <TextField label={x.topic} value={p.subject} onChange={(e) => setP({ ...p, subject: e.target.value })} placeholder="HSC Physics: Vector" />
           )}
           <Field label={x.details}>
             <textarea rows={3} maxLength={3000} value={p.message} onChange={(e) => setP({ ...p, message: e.target.value })} className="w-full rounded-[14px] border border-border-strong bg-surface/80 p-3" />

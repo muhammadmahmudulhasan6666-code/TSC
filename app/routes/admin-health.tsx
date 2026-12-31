@@ -8,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, Spinner, Stats, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "System health — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "System health: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface D { sessions: number; push: number; files: number; mail: { today: number; limit: number; failed: number }; checks: [string, number][]; live: boolean; size: number; sockets: number; backup: string | null }
 const CHECK: Record<string, [bn: string, en: string, to: string]> = {

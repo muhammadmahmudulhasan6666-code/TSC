@@ -77,7 +77,7 @@ export function Hero() {
               const I = Icon as typeof Star;
               return (
                 <span key={i} className="sat" style={{ "--a": a } as React.CSSProperties}>
-                  <span className="glass glass-strong grid size-9 place-items-center rounded-full shadow-[var(--shadow-card)] sm:size-10">
+                  <span className="glass grid size-9 place-items-center rounded-full shadow-[var(--shadow-card)] sm:size-10">
                     <I className={cn("relative size-4 sm:size-[18px]", color as string)} />
                   </span>
                 </span>

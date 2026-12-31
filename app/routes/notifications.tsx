@@ -12,7 +12,7 @@ import type { Note } from "~/components/site/notifications";
 import { AppSetup } from "~/components/site/app-setup";
 import { NotificationSettings } from "~/components/site/notification-settings";
 
-export const meta = () => [{ title: "Notifications — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Notifications | TSC" }, { name: "robots", content: "noindex" }];
 
 export default function Notifications() {
   const { t, locale, href } = useLocale();

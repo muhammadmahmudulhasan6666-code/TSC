@@ -7,7 +7,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, CsvButton, Person, Spinner, Stats, act, rpc, type Who } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Portfolios — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Portfolios: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface P { user_id: string; enabled: boolean; expires_at: string | null; vanity_slug: string | null; view_count: number; leads: number; person: Who }
 

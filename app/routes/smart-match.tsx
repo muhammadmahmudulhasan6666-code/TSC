@@ -19,13 +19,13 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location, loaderData }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Smart Match — TSC নিজে বেছে দেবে আপনার Teacher | TSC", description: "চাহিদা জানান, TSC-র team নিজে হাতে বেছে দেবে একজন verified, dedicated teacher। না মিললে ১ বার replacement, কাউকে না পেলে পুরো টাকা ফেরত।" },
-    en: { title: "Smart Match — TSC hand-picks your teacher | TSC", description: "Tell us what you need and the TSC team hand-picks one verified, dedicated teacher. One free replacement; full refund if we can't propose anyone." },
+    bn: { title: "Smart Match: TSC নিজে বেছে দেবে আপনার Teacher | TSC", description: "চাহিদা জানান, TSC-র team নিজে হাতে বেছে দেবে একজন verified, dedicated teacher। না মিললে ১ বার replacement, কাউকে না পেলে পুরো টাকা ফেরত।" },
+    en: { title: "Smart Match: TSC hand-picks your teacher | TSC", description: "Tell us what you need and the TSC team hand-picks one verified, dedicated teacher. One free replacement; full refund if we can't propose anyone." },
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "Service",
       name: "TSC Smart Match",
-      provider: { "@type": "EducationalOrganization", name: "TSC — Trust · Success · Care" },
+      provider: { "@type": "EducationalOrganization", name: "TSC: Trust · Success · Care" },
       areaServed: "BD",
       offers: { "@type": "Offer", price: String(loaderData?.price ?? 300), priceCurrency: "BDT" },
     },

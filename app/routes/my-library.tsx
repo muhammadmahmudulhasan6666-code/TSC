@@ -11,7 +11,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "My library — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "My library | TSC" }, { name: "robots", content: "noindex" }];
 
 interface Item {
   code: string;

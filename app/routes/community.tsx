@@ -40,8 +40,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "আলাপ-সালাপ — TSC পরিবারের আড্ডা | TSC", description: "চিন্তা, অনুপ্রেরণা, সাফল্যের গল্প আর অভিজ্ঞতা — student, অভিভাবক আর teacher-দের moderated community।" },
-    en: { title: "Alap-Salap — the TSC community | TSC", description: "Thoughts, inspiration, success stories and experiences — a moderated community of students, guardians and teachers." },
+    bn: { title: "আলাপ-সালাপ: TSC পরিবারের আড্ডা | TSC", description: "চিন্তা, অনুপ্রেরণা, সাফল্যের গল্প আর অভিজ্ঞতা, student, অভিভাবক আর teacher-দের moderated community।" },
+    en: { title: "Alap-Salap: the TSC community | TSC", description: "Thoughts, inspiration, success stories and experiences, a moderated community of students, guardians and teachers." },
   });
 
 const CATS = ["thought", "inspiration", "success_story", "experience", "question"] as const;

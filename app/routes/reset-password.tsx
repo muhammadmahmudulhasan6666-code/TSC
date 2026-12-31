@@ -8,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField } from "~/components/auth/parts";
 import { auth } from "~/lib/backend";
 
-export const meta = () => [{ title: "New password — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "New password | TSC" }, { name: "robots", content: "noindex" }];
 
 type Stage = "checking" | "ready" | "expired";
 

@@ -7,7 +7,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, CsvButton, Person, Spinner, Stats, Tabs, act, rpc, type Who } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "E-mail & push — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "E-mail & push. TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface M { id: string; to_addr: string; kind: string; title: string; status: string; error: string | null; created_at: string; send_after: string; sent_at: string | null; person: Who }
 interface D { stats: Record<"queued" | "sent" | "failed" | "skipped" | "today" | "limit" | "push" | "off", number>; rows: M[] }

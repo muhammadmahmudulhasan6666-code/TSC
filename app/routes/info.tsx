@@ -32,7 +32,7 @@ export default function Info() {
     <div className="container-page grid max-w-3xl grid-cols-1 gap-8 pb-24 pt-10 sm:pt-16 [&>*]:min-w-0">
       <Reveal from="blur">
         <span className="rounded-full bg-primary/10 px-3 py-1.5 text-sm font-bold text-primary">{page.eyebrow}</span>
-        <h1 className="mt-5 text-4xl leading-tight sm:text-5xl">{page.title.replace(/ — TSC$/, "")}</h1>
+        <h1 className="mt-5 text-4xl leading-tight sm:text-5xl">{page.title.replace(/ [—|] TSC$/, "")}</h1>
         <p className="mt-4 text-lg text-muted">{page.lead}</p>
         {page.updated && <p className="mt-2 text-xs text-muted">Updated: {page.updated}</p>}
       </Reveal>

@@ -5,7 +5,7 @@ import { cn } from "~/lib/cn";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, CsvButton, Spinner, Tabs, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Analytics — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Analytics: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface A {
   days: number;
@@ -25,8 +25,8 @@ const SERVICE: Record<string, [string, string]> = {
   contact_unlock: ["নম্বর Unlock", "Number unlock"], smart_match: ["Smart Match", "Smart Match"],
   boost_7d: ["Boost ৭ দিন", "Boost 7 days"], boost_30d: ["Boost ৩০ দিন", "Boost 30 days"],
   portfolio_founders: ["Portfolio (Founders)", "Portfolio (founders)"], portfolio_year: ["Portfolio (১ বছর)", "Portfolio (1 year)"],
-  mathsprint_junior: ["Companion — Junior", "Companion — Junior"], mathsprint_mid: ["Companion — Mid", "Companion — Mid"],
-  mathsprint_senior: ["Companion — Senior", "Companion — Senior"], note_purchase: ["MyNotes বিক্রি", "MyNotes sales"],
+  mathsprint_junior: ["Companion: Junior", "Companion: Junior"], mathsprint_mid: ["Companion: Mid", "Companion: Mid"],
+  mathsprint_senior: ["Companion: Senior", "Companion: Senior"], note_purchase: ["MyNotes বিক্রি", "MyNotes sales"],
 };
 
 function Bars({ rows, value, label, money }: { rows: { key: string; v: number; sub?: number }[]; value: string; label: (k: string) => string; money?: boolean }) {

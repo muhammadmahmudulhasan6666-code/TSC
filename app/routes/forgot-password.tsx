@@ -8,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, TextField, maskEmail } from "~/components/auth/parts";
 import { auth } from "~/lib/backend";
 
-export const meta = () => [{ title: "Reset password — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Reset password | TSC" }, { name: "robots", content: "noindex" }];
 
 const COOLDOWN = 60;
 

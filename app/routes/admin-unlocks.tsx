@@ -6,7 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, CsvButton, Person, Spinner, Stats, Tabs, act, rpc, type Who } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Contact unlocks — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Contact unlocks: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface U { id: string; status: string; created_at: string; expires_at: string | null; responded_at: string | null; amount_bdt: number | null; payment_status: string | null; report_result: string | null; requester: Who; requester_phone: string | null; target: Who; target_phone: string | null }
 interface D { counts: Record<string, number>; week: number; week_before: number; rows: U[] }

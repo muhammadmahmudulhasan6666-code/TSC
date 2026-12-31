@@ -42,7 +42,7 @@ export function TabBar() {
             <NavLink
               to={href(to)}
               end={end}
-              className={({ isActive }) => cn("relative flex h-full flex-col items-center justify-center gap-0.5 text-[0.7rem] font-bold", isActive ? "text-primary" : "text-muted")}
+              className={({ isActive }) => cn("relative isolate flex h-full flex-col items-center justify-center gap-0.5 text-[0.7rem] font-bold", isActive ? "text-primary" : "text-muted")}
             >
               {({ isActive }) => (
                 <>

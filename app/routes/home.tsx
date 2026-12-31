@@ -24,8 +24,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "TSC — Verified Teacher খুঁজুন | Trust · Success · Care", description: "NID ও University ID-তে যাচাই করা teacher, Trial class ঠিক করতে TSC-র কোনো fee নেই, teacher-দের জন্য zero commission। বাংলাদেশের verified tutor platform।" },
-    en: { title: "TSC — Find verified teachers in Bangladesh | Trust · Success · Care", description: "Teachers verified with national and university ID, no TSC fee to arrange a trial class and zero commission for teachers." },
+    bn: { title: "TSC: Verified Teacher খুঁজুন | Trust · Success · Care", description: "TSC-র যাচাই করা teacher, Trial class ঠিক করতে TSC-র কোনো fee নেই, teacher-দের জন্য zero commission। বাংলাদেশের verified tutor platform।" },
+    en: { title: "TSC: Find verified teachers in Bangladesh | Trust · Success · Care", description: "Teachers checked by TSC, no TSC fee to arrange a trial class and zero commission for teachers." },
     jsonLd: organizationLd,
   });
 

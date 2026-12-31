@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
 import { LayoutDashboard, LogIn, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { localizePath, stripLocale, useLocale } from "~/i18n";
 import { Button } from "~/components/ui/button";
@@ -8,6 +8,7 @@ import { isAdminRole, useAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { BrandLink } from "./brand";
 import { NotificationBell } from "./notifications";
+import { Scrim, useOverlay } from "./overlay";
 import { ThemeToggle } from "./theme";
 
 /** Segmented "বাং | EN" switch with a sliding thumb. */
@@ -47,6 +48,9 @@ export function SiteHeader() {
     : { to: href("/login"), label: t.nav.login, Icon: LogIn };
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  useOverlay(open, () => setOpen(false));
+  const { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 12));
 
@@ -109,6 +113,7 @@ export function SiteHeader() {
         </div>
       </div>
 
+      <AnimatePresence>{open && <Scrim onClose={() => setOpen(false)} className="lg:hidden" />}</AnimatePresence>
       <AnimatePresence>
         {open && (
           <motion.nav
@@ -117,7 +122,7 @@ export function SiteHeader() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ type: "spring", stiffness: 300, damping: 26 }}
-            className="glass glass-strong mx-auto mt-2 max-w-[1200px] rounded-[26px] p-2 lg:hidden"
+            className="absolute inset-x-3 top-full mt-2 max-h-[calc(100dvh-6.25rem-var(--tabbar-h,0px)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain rounded-[26px] border border-border-strong bg-surface p-2 shadow-[var(--shadow-lift)] sm:inset-x-4 lg:hidden"
           >
             {[...links, ...more].map(([to, label], i) => (
               <motion.div key={to} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i }}>

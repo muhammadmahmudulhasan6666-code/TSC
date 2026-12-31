@@ -1,3 +1,4 @@
+import { Scrim, useOverlay } from "./overlay";
 import { AnimatePresence, motion } from "motion/react";
 import { Bell, BellOff, BellRing, BookOpen, CalendarCheck, CreditCard, KeyRound, Megaphone, MessageCircle, Trophy, UserRound, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -43,6 +44,7 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [push, setPush] = useState<PushState>("unsupported");
   const box = useRef<HTMLDivElement>(null);
+  useOverlay(open, () => setOpen(false), 640);
 
   useEffect(() => {
     if (open) pushState().then(setPush).catch(() => {});
@@ -90,6 +92,7 @@ export function NotificationBell() {
   if (!me) return null;
   return (
     <div ref={box} className="relative">
+      <AnimatePresence>{open && <Scrim onClose={() => setOpen(false)} className="sm:hidden" />}</AnimatePresence>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -121,7 +124,7 @@ export function NotificationBell() {
                 </button>
               )}
             </div>
-            <ul className="relative max-h-[calc(70svh-176px)] overflow-y-auto">
+            <ul className="relative max-h-[calc(70svh-176px)] overflow-y-auto overscroll-contain">
               {items.length === 0 && <li className="px-4 py-10 text-center text-muted">{t.notif.empty}</li>}
               {items.map((n) => (
                 <li key={n.id} className={cn("border-b border-border last:border-0", !n.is_read && "bg-primary/5")}>

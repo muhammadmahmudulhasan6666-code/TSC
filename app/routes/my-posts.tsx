@@ -12,7 +12,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { Avatar } from "~/components/teachers/teacher-card";
 
-export const meta = () => [{ title: "My tuition posts — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "My tuition posts | TSC" }, { name: "robots", content: "noindex" }];
 
 const tone: Record<PostStatus, string> = {
   pending_review: "bg-gold-soft text-gold",

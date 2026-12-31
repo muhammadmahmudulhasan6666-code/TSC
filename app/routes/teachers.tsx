@@ -21,8 +21,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Verified Teacher খুঁজুন — CUET, BUET, DU | TSC", description: "NID ও University ID-তে যাচাই করা teacher খুঁজুন — Physics, Math, Chemistry, English সহ সব subject। এলাকা, budget আর Trust Score মিলিয়ে নিন।" },
-    en: { title: "Find verified teachers — CUET, BUET, DU | TSC", description: "Search teachers verified with national and university ID — Physics, Maths, Chemistry, English and more. Match on area, budget and Trust Score." },
+    bn: { title: "Verified Teacher খুঁজুন, CUET, BUET, DU | TSC", description: "TSC-র যাচাই করা teacher খুঁজুন, Physics, Math, Chemistry, English সহ সব subject। এলাকা, budget আর Trust Score মিলিয়ে নিন।" },
+    en: { title: "Find verified teachers, CUET, BUET, DU | TSC", description: "Search teachers checked by TSC, Physics, Maths, Chemistry, English and more. Match on area, budget and Trust Score." },
   });
 
 const KEYS = ["q", "subject", "district", "institution", "mode", "gender", "sort"] as const;
@@ -114,7 +114,7 @@ export default function Teachers({ loaderData }: Route.ComponentProps) {
 
   const instName = (code: string) => {
     const i = filters.institutions.find((v) => v.code === code);
-    return i ? `${code} — ${locale === "bn" ? i.name_bn : i.name_en}` : code;
+    return i ? `${code}: ${locale === "bn" ? i.name_bn : i.name_en}` : code;
   };
 
   return (

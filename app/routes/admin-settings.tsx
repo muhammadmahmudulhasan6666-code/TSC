@@ -6,7 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, Spinner, act, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Settings — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Settings: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface Price {
   code: string;

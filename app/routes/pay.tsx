@@ -12,7 +12,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { FormError, TextField } from "~/components/auth/parts";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "bKash Payment — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "bKash Payment | TSC" }, { name: "robots", content: "noindex" }];
 
 function CopyRow({ label, value, big }: { label: string; value: string; big?: boolean }) {
   const { t } = useLocale();

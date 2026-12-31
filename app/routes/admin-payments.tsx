@@ -10,7 +10,7 @@ import { AdminPage, CsvButton, rpc } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
-export const meta = () => [{ title: "Payments — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Payments: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 const TABS = ["pending", "refund_due", "reported", "approved", "rejected", "refunded", "all"] as const;
 type Tab = (typeof TABS)[number];

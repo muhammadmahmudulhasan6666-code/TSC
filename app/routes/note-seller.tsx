@@ -11,7 +11,7 @@ import { Stagger } from "~/components/fx/reveal";
 import { NoteCard } from "~/components/notes/note-card";
 import { Avatar } from "~/components/teachers/teacher-card";
 
-export const meta = () => [{ title: "MyNotes — TSC" }];
+export const meta = () => [{ title: "MyNotes | TSC" }];
 
 interface Seller { tsc_id: string; name: string | null; photo_url: string | null; institution: string | null; notes: number; sales: number }
 

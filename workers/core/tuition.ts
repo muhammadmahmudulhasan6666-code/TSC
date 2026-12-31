@@ -23,7 +23,7 @@ function alertTeachers(c: Ctx, p: Row) {
   t.filter((x) => x.subjects_offered.some((s: string) => p.subjects.includes(s)) &&
       (p.mode === "online" || (x.district !== null && x.district === p.district) || (p.mode === "both" && ["online", "both"].includes(x.teaching_mode_offered))))
     .slice(0, 200)
-    .forEach((x) => notify(c, x.user_id, "tuition_post", `নতুন Tuition Post — ${p.code}`, `${p.subjects.slice(0, 3).join(", ")} · ${p.district ?? "Online"} — আগ্রহ থাকলে Hand Raise করুন।`, { post_id: p.id, code: p.code }));
+    .forEach((x) => notify(c, x.user_id, "tuition_post", `নতুন Tuition Post: ${p.code}`, `${p.subjects.slice(0, 3).join(", ")} · ${p.district ?? "Online"}, আগ্রহ থাকলে Hand Raise করুন।`, { post_id: p.id, code: p.code }));
 }
 
 /** Decides a trial once both sides have answered. */
@@ -34,7 +34,7 @@ function settle(c: Ctx, b: Row): string {
   else if (s && t) to = s === t ? (s === "happened" ? "completed" : "no_show") : "disputed";
   else return b.status;
   c.db.update("trial_bookings", { status: to, completed_at: to === "completed" ? c.db.now : null }, { id: b.id });
-  if (to === "completed") notify(c, b.student_id, "review", "Trial কেমন হলো?", "এক মিনিটে review দিন — অন্য অভিভাবকদের সঠিক teacher বেছে নিতে সাহায্য করবে।", { trial_id: b.id });
+  if (to === "completed") notify(c, b.student_id, "review", "Trial কেমন হলো?", "এক মিনিটে review দিন। অন্য অভিভাবকদের সঠিক teacher বেছে নিতে সাহায্য করবে।", { trial_id: b.id });
   recalcStats(c, b.teacher_id);
   return to;
 }
@@ -42,7 +42,7 @@ export function trialTick(c: Ctx) {
   const D = c.db;
   D.update("trial_bookings", { status: "expired" }, ["status = 'requested' AND scheduled_at < ?", D.now]);
   for (const b of D.update("trial_bookings", { status: "awaiting_confirmation" }, ["status = 'accepted' AND ends_at < ?", D.now])) {
-    notify(c, b.student_id, "trial", "ক্লাস হয়েছে?", `${b.subject}-এর Trial Class কেমন গেল — এক tap-এ জানান।`, { trial_id: b.id });
+    notify(c, b.student_id, "trial", "ক্লাস হয়েছে?", `${b.subject}-এর Trial Class কেমন গেল, এক tap-এ জানান।`, { trial_id: b.id });
     notify(c, b.teacher_id, "trial", "ক্লাস হয়েছে?", `${b.subject}-এর Trial Class হয়েছে কিনা এক tap-এ জানান।`, { trial_id: b.id });
   }
   // 72 hours without a complaint counts as "it happened".
@@ -174,7 +174,7 @@ export const tuition: Record<string, (c: Ctx, a: any) => any> = {
     if (m!.status !== "searching" && t === m!.teacher_1) fail("pick a different teacher for the replacement");
     c.db.update("smart_match_requests", { [m!.status === "searching" ? "teacher_1" : "teacher_2"]: t, status: "proposed", assigned_at: c.db.now, admin_note: str(a._note) ?? m!.admin_note }, { id: m!.id });
     notify(c, m!.requester_id, "smart_match", "আপনার Smart Match Teacher তৈরি", "TSC আপনার জন্য একজন dedicated teacher বেছে দিয়েছে। নম্বর দেখে আজই যোগাযোগ করুন।", { match_id: m!.id });
-    notify(c, t, "smart_match", "Smart Match — নতুন student", "TSC আপনাকে একজন student-এর জন্য recommend করেছে। Dashboard-এ বিস্তারিত ও নম্বর দেখুন।", { match_id: m!.id });
+    notify(c, t, "smart_match", "Smart Match: নতুন student", "TSC আপনাকে একজন student-এর জন্য recommend করেছে। Dashboard-এ বিস্তারিত ও নম্বর দেখুন।", { match_id: m!.id });
     audit(c, "match_assigned", "smart_match_requests", m!.id, { teacher: a._teacher_tsc });
   },
   admin_unfulfill_match(c, a) {
@@ -182,7 +182,7 @@ export const tuition: Record<string, (c: Ctx, a: any) => any> = {
     const m = c.db.update("smart_match_requests", { status: "unfulfilled", admin_note: str(a._note) ?? undefined }, { id: a._match, status: ["searching", "replacement_requested"], teacher_1: null })[0] ??
       fail("only matches with no teacher proposed can be refunded");
     refund(c, m.payment_request_id);
-    notify(c, m.requester_id, "smart_match", "দুঃখিত — এবার মানানসই teacher পাইনি", "আপনার Smart Match-এর পুরো টাকা ফেরত দেওয়া হবে। চাইলে Tuition Post দিন বা Teacher খুঁজুন।", { match_id: m.id });
+    notify(c, m.requester_id, "smart_match", "এবার মানানসই teacher মেলেনি, টাকা ফেরত পাবেন", "আপনার Smart Match-এর পুরো টাকা ফেরত দেওয়া হবে। চাইলে Tuition Post দিন বা Teacher খুঁজুন।", { match_id: m.id });
     audit(c, "match_unfulfilled", "smart_match_requests", m.id, { note: str(a._note) });
   },
 
@@ -199,13 +199,13 @@ export const tuition: Record<string, (c: Ctx, a: any) => any> = {
     const b = D.insert("trial_bookings", {
       student_id: me, teacher_id: t, subject: str(p.subject), level: ne(p.level), topic: nt(p.topic), mode: str(p.mode), scheduled_at: at, duration_min: min, ends_at: new Date(Date.parse(at!) + min * 6e4).toISOString(), note: nt(p.note),
     })!;
-    notify(c, t, "trial", "নতুন Trial Class request", `${b.subject} — ${dayTime(at!)}। Accept বা Reject করুন।`, { trial_id: b.id });
+    notify(c, t, "trial", "নতুন Trial Class request", `${b.subject}, ${dayTime(at!)}। Accept বা Reject করুন।`, { trial_id: b.id });
     return { id: b.id, code: b.code };
   },
   respond_trial(c, a) {
     const b = c.db.update("trial_bookings", { status: a._accept ? "accepted" : "rejected", reject_reason: a._accept ? null : left(a._reason, 200) }, ["id = ? AND teacher_id = ? AND status = 'requested' AND scheduled_at > ?", a._trial, mustLogin(c), c.db.now])[0] ?? fail("not possible now");
     notify(c, b.student_id, "trial", a._accept ? "Trial Class নিশ্চিত" : "Trial Class হচ্ছে না",
-      a._accept ? `${b.subject} — ${dayTime(b.scheduled_at)}। সময়মতো তৈরি থাকুন।` : `${reason(a._reason)}অন্য সময় চেয়ে আবার request করতে পারেন।`, { trial_id: b.id });
+      a._accept ? `${b.subject}, ${dayTime(b.scheduled_at)}। সময়মতো তৈরি থাকুন।` : `${reason(a._reason)}অন্য সময় চেয়ে আবার request করতে পারেন।`, { trial_id: b.id });
   },
   cancel_trial(c, a) {
     const me = mustLogin(c);

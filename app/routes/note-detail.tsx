@@ -14,7 +14,7 @@ import { Reveal } from "~/components/fx/reveal";
 import { StarInput } from "./review-new";
 import { NoteCover } from "~/components/notes/note-card";
 
-export const meta = () => [{ title: "MyNotes — TSC" }];
+export const meta = () => [{ title: "MyNotes | TSC" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type N = Record<string, any>;

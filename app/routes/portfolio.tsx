@@ -37,9 +37,9 @@ clientLoader.hydrate = true as const;
 
 export const meta: Route.MetaFunction = ({ loaderData, location }) => {
   const p = loaderData?.p;
-  if (!p) return [{ title: "Portfolio — TSC" }, { name: "robots", content: "noindex" }];
+  if (!p) return [{ title: "Portfolio | TSC" }, { name: "robots", content: "noindex" }];
   const name = p.portfolio.brand_name || p.teacher.full_name || p.teacher.tsc_id;
-  const desc = p.portfolio.tagline ?? `${p.teacher.full_name} — ${p.teacher.subjects.join(", ")}`;
+  const desc = p.portfolio.tagline ?? `${p.teacher.full_name}: ${p.teacher.subjects.join(", ")}`;
   return pageMeta({
     path: location.pathname,
     image: p.teacher.photo_url ?? undefined,

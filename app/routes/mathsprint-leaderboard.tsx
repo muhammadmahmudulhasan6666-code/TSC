@@ -14,8 +14,8 @@ import { Tabs } from "~/components/admin/kit";
 export const meta: Route.MetaFunction = ({ location, params }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: `MathSprint ${params.edition} Leaderboard — TSC`, description: `MathSprint ${params.edition}-এর Junior, Mid, Senior বিভাগের ফলাফল।` },
-    en: { title: `MathSprint ${params.edition} leaderboard — TSC`, description: `Results of MathSprint ${params.edition} — Junior, Mid and Senior.` },
+    bn: { title: `MathSprint ${params.edition} Leaderboard | TSC`, description: `MathSprint ${params.edition}-এর Junior, Mid, Senior বিভাগের ফলাফল।` },
+    en: { title: `MathSprint ${params.edition} leaderboard | TSC`, description: `Results of MathSprint ${params.edition}, Junior, Mid and Senior.` },
   });
 
 export default function Leaderboard() {

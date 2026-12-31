@@ -46,8 +46,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Free Materials — বিনামূল্যে নোট, শিট ও সমাধান | TSC", description: "SSC, HSC, O/A Level-এর জন্য verified teacher-দের শেয়ার করা free নোট, formula sheet আর past paper সমাধান।" },
-    en: { title: "Free materials — free notes, sheets & solutions | TSC", description: "Free notes, formula sheets and past-paper solutions for SSC, HSC and O/A Level, shared by verified teachers." },
+    bn: { title: "Free Materials: বিনামূল্যে নোট, শিট ও সমাধান | TSC", description: "SSC, HSC, O/A Level-এর জন্য verified teacher-দের শেয়ার করা free নোট, formula sheet আর past paper সমাধান।" },
+    en: { title: "Free materials: free notes, sheets & solutions | TSC", description: "Free notes, formula sheets and past-paper solutions for SSC, HSC and O/A Level, shared by verified teachers." },
   });
 
 /** How-to videos chosen by the admin; a video loads from YouTube only when someone plays it. */

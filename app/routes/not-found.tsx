@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { getDict, localeFromPath, localizePath } from "~/i18n";
 import { Logo } from "~/components/site/brand";
 
-export const meta = () => [{ title: "404 — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "404 | TSC" }, { name: "robots", content: "noindex" }];
 
 /** 404 that still helps: a teacher search box and the most-used pages, so nobody hits a dead end. */
 export default function NotFound() {

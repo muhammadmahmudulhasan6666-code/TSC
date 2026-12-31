@@ -21,9 +21,9 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "MathSprint — বাংলাদেশের দ্রুততম গণিত প্রতিযোগিতা | TSC", description: "MathSprint 3.0: Junior, Mid, Senior — ১০টা প্রশ্ন, প্রতিটায় ৬০ সেকেন্ড। অংশ নেওয়া free, সাথে TSC certificate, rank আর leaderboard।" },
-    en: { title: "MathSprint — Bangladesh's fastest maths contest | TSC", description: "MathSprint 3.0: 10 questions, 60 seconds each. Free to enter, with a TSC certificate, rank and leaderboard." },
-    jsonLd: { "@context": "https://schema.org", "@type": "Event", name: "TSC MathSprint 3.0", startDate: "2027-04-17T10:00:00+06:00", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", organizer: { "@type": "EducationalOrganization", name: "TSC — Trust · Success · Care" } },
+    bn: { title: "MathSprint: বাংলাদেশের দ্রুততম গণিত প্রতিযোগিতা | TSC", description: "MathSprint 3.0: Junior, Mid, Senior, ১০টা প্রশ্ন, প্রতিটায় ৬০ সেকেন্ড। অংশ নেওয়া free, সাথে TSC certificate, rank আর leaderboard।" },
+    en: { title: "MathSprint: Bangladesh's fastest maths contest | TSC", description: "MathSprint 3.0: 10 questions, 60 seconds each. Free to enter, with a TSC certificate, rank and leaderboard." },
+    jsonLd: { "@context": "https://schema.org", "@type": "Event", name: "TSC MathSprint 3.0", startDate: "2027-04-17T10:00:00+06:00", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", organizer: { "@type": "EducationalOrganization", name: "TSC: Trust · Success · Care" } },
   });
 
 /** Current time, starting only after mount so the pre-rendered HTML and the first client render match. */

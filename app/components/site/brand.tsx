@@ -23,7 +23,7 @@ export function Logo({ size = 40, className, priority }: { size?: number; classN
 export function BrandLink() {
   const { t, href } = useLocale();
   return (
-    <Link to={href("/")} className="group flex items-center gap-2.5 rounded-full" aria-label={`${t.meta.siteName} — ${t.meta.pillars}`}>
+    <Link to={href("/")} className="group flex items-center gap-2.5 rounded-full" aria-label={`${t.meta.siteName}: ${t.meta.pillars}`}>
       <Logo size={38} priority className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6 group-hover:scale-105" />
       <span className="leading-none">
         <span className="block text-xl font-bold tracking-tight">TSC</span>

@@ -10,7 +10,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { AdminPage, CsvButton, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Verification — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Verification: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type T = Record<string, any>;

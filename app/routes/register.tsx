@@ -8,7 +8,7 @@ import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField, TextField } from "~/components/auth/parts";
 import { auth } from "~/lib/backend";
 
-export const meta = () => [{ title: "Sign up — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Sign up | TSC" }, { name: "robots", content: "noindex" }];
 
 type Role = "student" | "teacher";
 

@@ -43,7 +43,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     if (proof) D.update("smart_match_requests", review, { payment_request_id: id, ...waiting });
     if (ok) {
       D.update("smart_match_requests", { status: "searching" }, { id: now.ref_id });
-      notify(c, now.user_id, "smart_match", "Smart Match শুরু হয়েছে", `৳${now.amount_bdt} পেয়েছি। আপনার চাহিদা মিলিয়ে TSC এখন একজন dedicated teacher খুঁজছে — সাধারণত ২৪–৪৮ ঘণ্টা লাগে।`, { match_id: now.ref_id });
+      notify(c, now.user_id, "smart_match", "Smart Match শুরু হয়েছে", `৳${now.amount_bdt} পেয়েছি। আপনার চাহিদা মিলিয়ে TSC এখন একজন dedicated teacher খুঁজছে, সাধারণত ২৪–৪৮ ঘণ্টা লাগে।`, { match_id: now.ref_id });
     } else if (no) {
       D.update("smart_match_requests", waiting, { id: now.ref_id });
       sorry(now.user_id, { match_id: now.ref_id });
@@ -76,7 +76,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
         // The seller's share is on the list price; a voucher discount is TSC's cost, never the seller's.
         D.insert("note_ledger", { seller_id: n.seller_id, entry_type: "sale", amount_bdt: p.seller_share_bdt, purchase_id: p.id, note: n.code });
         notify(c, p.buyer_id, "mynotes", "নোট আপনার library-তে", `${n.title} এখন download করা যাবে।`, { note: n.code });
-        notify(c, n.seller_id, "mynotes", `আপনার নোট বিক্রি হয়েছে — +৳${p.seller_share_bdt}`, n.title, { note: n.code });
+        notify(c, n.seller_id, "mynotes", `আপনার নোট বিক্রি হয়েছে: +৳${p.seller_share_bdt}`, n.title, { note: n.code });
       } else D.update("note_purchases", no ? waiting : { status: "refunded" }, { id: p.id });
     }
   }
@@ -159,7 +159,7 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
     if (u.status !== "pending_teacher") fail("request is no longer open");
     if (a._accept && !phoneOf(c, u.target_id)) fail("add your mobile number to your profile first", "TS422"); // the other side pays for this number
     c.db.update("contact_unlocks", { status: a._accept ? "accepted" : "rejected", responded_at: c.db.now, response_note: left(a._note, 200) }, { id: u.id });
-    if (a._accept) notify(c, u.requester_id, "contact_unlocked", "নম্বর Unlock হয়েছে", "আপনার request গ্রহণ করা হয়েছে। এখন নম্বর দেখতে পারবেন — আজই যোগাযোগ করুন।", { unlock_id: u.id });
+    if (a._accept) notify(c, u.requester_id, "contact_unlocked", "নম্বর Unlock হয়েছে", "আপনার request গ্রহণ করা হয়েছে। এখন নম্বর দেখতে পারবেন, আজই যোগাযোগ করুন।", { unlock_id: u.id });
     else {
       refund(c, u.payment_request_id);
       notify(c, u.requester_id, "contact_rejected", "এই মুহূর্তে রাজি হননি", "আপনার ৳১০০ পুরোটা ফেরত দেওয়া হবে (যে bKash নম্বর থেকে পাঠিয়েছিলেন)।", { unlock_id: u.id });
@@ -242,8 +242,8 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
       if (ok) {
         const t = card(c, u.target_id);
         D.update("contact_unlocks", { status: "pending_teacher", paid_at: D.now, expires_at: later(c, 72 * H) }, { id: u.id });
-        notify(c, u.target_id, "contact_request", "নতুন Contact Request", "একজন আপনার নম্বর চেয়েছেন। ৭২ ঘণ্টার মধ্যে Accept বা Reject করুন — Accept করলে দুজনের নম্বরই খুলবে।", meta);
-        notify(c, p!.user_id, "payment", "Payment যাচাই হয়েছে", `৳${p!.amount_bdt} পেয়েছি। ${nt(t.full_name) ?? t.tsc_id}-এর কাছে request পাঠানো হয়েছে — ৭২ ঘণ্টার মধ্যে উত্তর আসবে।`, meta);
+        notify(c, u.target_id, "contact_request", "নতুন Contact Request", "একজন আপনার নম্বর চেয়েছেন। ৭২ ঘণ্টার মধ্যে Accept বা Reject করুন। Accept করলে দুজনের নম্বরই খুলবে।", meta);
+        notify(c, p!.user_id, "payment", "Payment যাচাই হয়েছে", `৳${p!.amount_bdt} পেয়েছি। ${nt(t.full_name) ?? t.tsc_id}-এর কাছে request পাঠানো হয়েছে। ৭২ ঘণ্টার মধ্যে উত্তর আসবে।`, meta);
       } else {
         D.update("contact_unlocks", { status: "awaiting_payment" }, { id: u.id });
         notify(c, p!.user_id, "payment", "Payment যাচাই করা যায়নি", reason(a._note) + RETRY, meta);

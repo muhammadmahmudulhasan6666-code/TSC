@@ -12,7 +12,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { statusTone } from "./my-unlocks";
 
-export const meta = () => [{ title: "Contact requests — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Contact requests | TSC" }, { name: "robots", content: "noindex" }];
 
 /** Incoming contact requests — for teachers and students alike (whoever was asked). */
 export default function IncomingRequests() {

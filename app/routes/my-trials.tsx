@@ -13,7 +13,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { Avatar } from "~/components/teachers/teacher-card";
 
-export const meta = () => [{ title: "Trial classes — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Trial classes | TSC" }, { name: "robots", content: "noindex" }];
 
 export const trialTone: Record<TrialStatus, string> = {
   requested: "bg-violet/10 text-violet",

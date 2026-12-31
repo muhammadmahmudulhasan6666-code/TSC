@@ -15,8 +15,8 @@ import { submitSupport } from "./support";
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "যোগাযোগ — TSC", description: "TSC-র সাথে যোগাযোগ করুন — WhatsApp, email বা নিচের form।" },
-    en: { title: "Contact — TSC", description: "Get in touch with TSC — WhatsApp, email or the form below." },
+    bn: { title: "যোগাযোগ | TSC", description: "TSC-র সাথে যোগাযোগ করুন। WhatsApp, email বা নিচের form।" },
+    en: { title: "Contact | TSC", description: "Get in touch with TSC, WhatsApp, email or the form below." },
   });
 
 export default function Contact() {
@@ -47,7 +47,7 @@ export default function Contact() {
     <div className="container-page grid max-w-3xl grid-cols-1 gap-6 pb-24 pt-10 sm:pt-16 [&>*]:min-w-0">
       <Reveal from="blur">
         <h1 className="text-4xl sm:text-5xl">{t.site.contact}</h1>
-        <p className="mt-3 text-lg text-muted">{locale === "bn" ? "প্রশ্ন, পরামর্শ বা অভিযোগ — আমরা শুনছি।" : "Questions, ideas or complaints — we're listening."}</p>
+        <p className="mt-3 text-lg text-muted">{locale === "bn" ? "প্রশ্ন, পরামর্শ বা অভিযোগ, আমরা শুনছি।" : "Questions, ideas or complaints, we're listening."}</p>
       </Reveal>
       <div className="grid gap-3 sm:grid-cols-2">
         <a href={adminWhatsApp(contact.whatsapp, t.site.whatsappGreeting)} target="_blank" rel="noreferrer" className="glass flex items-center gap-3 rounded-[22px] p-5 hover:bg-surface">

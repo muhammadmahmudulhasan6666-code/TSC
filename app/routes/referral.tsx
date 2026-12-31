@@ -10,7 +10,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { TextField } from "~/components/auth/parts";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "Invite friends — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Invite friends | TSC" }, { name: "robots", content: "noindex" }];
 
 interface R {
   code: string;
@@ -53,7 +53,7 @@ export default function Referral() {
               <Copy aria-hidden />
               {x.copy}
             </Button>
-            <Button variant="secondary" onClick={() => navigator.share?.({ title: "TSC", text: "TSC-তে যোগ দিন — verified teacher খুঁজুন!", url: link })}>
+            <Button variant="secondary" onClick={() => navigator.share?.({ title: "TSC", text: "TSC-তে যোগ দিন। verified teacher খুঁজুন!", url: link })}>
               <Share2 aria-hidden />
               Share
             </Button>

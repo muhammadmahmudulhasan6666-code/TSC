@@ -15,7 +15,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { GuardedText, RequirementStep, cleanRequirement, useRequirementValidator } from "~/components/posts/requirement-steps";
 import { FormError, TextField } from "~/components/auth/parts";
 
-export const meta = () => [{ title: "Post a tuition need — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Post a tuition need | TSC" }, { name: "robots", content: "noindex" }];
 
 const DRAFT_KEY = "tsc-post-draft";
 const empty: NewPost = { curriculum: "bangla_version", level: "", subjects: [], mode: "offline", days: [], negotiable: true, teacher_gender: "any", preferred_institutions: [] };

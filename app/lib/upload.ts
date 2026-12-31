@@ -2,7 +2,7 @@
 
 export type UploadKind = "avatar" | "teaching" | "video" | "community" | "material" | "brand" | "document" | "payment" | "note" | "question";
 
-const MAX_DIM: Partial<Record<UploadKind, number>> = { avatar: 720, teaching: 1600, community: 1600, payment: 1600, document: 2200, brand: 800 };
+const MAX_DIM: Partial<Record<UploadKind, number>> = { avatar: 480, teaching: 1600, community: 1600, payment: 1600, document: 2200, brand: 800 };
 
 /** Downscale a photo to fit `max` px and re-encode as WebP (keeps PNG/SVG logos untouched). */
 async function shrink(file: File, max: number): Promise<Blob> {

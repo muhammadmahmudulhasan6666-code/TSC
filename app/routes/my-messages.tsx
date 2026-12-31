@@ -10,7 +10,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
 import { onLive, rpc } from "~/lib/backend";
 
-export const meta = () => [{ title: "Messages — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Messages | TSC" }, { name: "robots", content: "noindex" }];
 
 export interface Msg {
   id: string;

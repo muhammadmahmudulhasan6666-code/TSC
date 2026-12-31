@@ -10,7 +10,7 @@ import { TextField } from "~/components/auth/parts";
 import { Field, selectCls } from "~/components/posts/requirement-steps";
 import { AdminPage, act, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Broadcast — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Broadcast: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface Notice {
   id: string;

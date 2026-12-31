@@ -17,7 +17,7 @@ import { Chips } from "~/components/ui/chips";
 import { FormError } from "~/components/auth/parts";
 import { Field, GuardedText, RequirementStep, cleanRequirement, useOptions, useRequirementValidator } from "~/components/posts/requirement-steps";
 
-export const meta = () => [{ title: "Smart Match — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Smart Match | TSC" }, { name: "robots", content: "noindex" }];
 
 const DRAFT_KEY = "tsc-match-draft";
 const LAST = 5;

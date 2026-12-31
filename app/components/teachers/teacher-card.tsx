@@ -4,13 +4,14 @@ import type { TeacherCard as T } from "~/lib/api";
 import { useLocale } from "~/i18n";
 import { formatNumber, formatTaka } from "~/lib/format";
 import { cn } from "~/lib/cn";
+import { hueStyle, lightPhoto } from "~/lib/hue";
 import { TiltCard } from "~/components/fx/tilt-card";
 
 /** Initials on a brand gradient when a teacher has no photo (never a broken image). */
 export function Avatar({ name, url, size = 64, className }: { name: string | null; url: string | null; size?: number; className?: string }) {
   const initials = (name ?? "T").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   return url ? (
-    <img src={url} alt="" width={size} height={size} loading="lazy" decoding="async" className={cn("shrink-0 rounded-[22px] object-cover", className)} style={{ width: size, height: size }} />
+    <img src={lightPhoto(url)} alt="" width={size} height={size} loading="lazy" decoding="async" className={cn("shrink-0 rounded-[22px] object-cover", className)} style={{ width: size, height: size }} />
   ) : (
     <span className={cn("grid shrink-0 place-items-center rounded-[22px] bg-[image:var(--grad-primary)] font-bold text-white", className)} style={{ width: size, height: size, fontSize: size * 0.36 }}>
       {initials}
@@ -44,13 +45,12 @@ export function TeacherCard({ teacher: t, compact }: { teacher: T; compact?: boo
   const { t: tr, href, locale } = useLocale();
   const x = tr.teachers;
   const modeLabel = t.mode === "both" ? x.both : t.mode === "online" ? x.online : t.mode === "offline" ? x.offline : null;
-  const tint = t.is_featured || t.is_tsc_certified ? "gold" : "rose";
 
   return (
-    <TiltCard tint={tint} intensity={6} className="h-full">
+    <TiltCard tint="own" style={hueStyle(t.tsc_id)} intensity={6} className="h-full">
       <Link to={href(`/teachers/${t.tsc_id}`)} className="flex h-full flex-col p-5">
         <div className="flex items-start gap-4">
-          <Avatar name={t.full_name} url={t.photo_url} size={compact ? 56 : 64} />
+          <Avatar name={t.full_name} url={t.photo_url} size={compact ? 56 : 64} className="own-ring" />
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-lg leading-tight">{t.full_name?.trim() || t.tsc_id}</h3>
             <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
@@ -82,7 +82,7 @@ export function TeacherCard({ teacher: t, compact }: { teacher: T; compact?: boo
         {!compact && t.subjects.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5">
             {t.subjects.slice(0, 4).map((s) => (
-              <li key={s} className="rounded-full border border-border-strong bg-surface/70 px-2.5 py-1 text-xs">
+              <li key={s} className="rounded-full bg-[var(--chip)] px-2.5 py-1 text-xs font-bold text-[var(--accent)]">
                 {s}
               </li>
             ))}

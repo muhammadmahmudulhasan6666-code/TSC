@@ -15,8 +15,8 @@ export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
     noindex: true,
-    bn: { title: "Teacher তুলনা — TSC", description: "৩ জন পর্যন্ত verified teacher পাশাপাশি তুলনা করুন।" },
-    en: { title: "Compare teachers — TSC", description: "Compare up to 3 verified teachers side by side." },
+    bn: { title: "Teacher তুলনা | TSC", description: "৩ জন পর্যন্ত verified teacher পাশাপাশি তুলনা করুন।" },
+    en: { title: "Compare teachers | TSC", description: "Compare up to 3 verified teachers side by side." },
   });
 
 export default function Compare() {

@@ -17,8 +17,8 @@ import { PostCard } from "~/components/posts/post-card";
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Tuition Post — অভিভাবকেরা যেমন Teacher খুঁজছেন | TSC", description: "চট্টগ্রাম, ঢাকা সহ সারা দেশের tuition চাহিদা — class, subject, এলাকা আর বাজেট সহ। Verified teacher হিসেবে আগ্রহ জানান, কোনো commission নেই।" },
-    en: { title: "Tuition posts — what guardians are looking for | TSC", description: "Live tuition needs across Bangladesh with class, subject, area and budget. Raise your hand as a verified teacher — zero commission." },
+    bn: { title: "Tuition Post: অভিভাবকেরা যেমন Teacher খুঁজছেন | TSC", description: "চট্টগ্রাম, ঢাকা সহ সারা দেশের tuition চাহিদা, class, subject, এলাকা আর বাজেট সহ। Verified teacher হিসেবে আগ্রহ জানান, কোনো commission নেই।" },
+    en: { title: "Tuition posts: what guardians are looking for | TSC", description: "Live tuition needs across Bangladesh with class, subject, area and budget. Raise your hand as a verified teacher, zero commission." },
   });
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {

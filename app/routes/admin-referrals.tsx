@@ -4,7 +4,7 @@ import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { Card, CardBody } from "~/components/ui/card";
 import { AdminPage, CsvButton, Person, Spinner, Stats, rpc, type Who } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Referrals — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Referrals: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface D { counts: Record<string, number>; top: { n: number; person: Who }[]; rows: { id: string; status: string; code: string; created_at: string; referrer: Who; referee: Who }[]; vouchers: { n: number; bdt: number; used: number } }
 const ST: Record<string, [string, string]> = { joined: ["যোগ দিয়েছেন", "Joined"], qualified: ["যোগ্য", "Qualified"], rewarded: ["উপহার পেয়েছেন", "Rewarded"] };

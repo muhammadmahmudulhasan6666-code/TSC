@@ -255,7 +255,7 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
     if (st && st !== old.verification_status)
       notify(c, user, "verification",
         st === "verified" ? "অভিনন্দন! আপনি এখন Verified Teacher" : st === "rejected" ? "Verification সম্পন্ন হয়নি" : "Verification status বদলেছে",
-        st === "verified" ? "আপনার profile এখন সবাই খুঁজে পাবে। Profile সম্পূর্ণ রাখুন — বেশি request আসবে।" : st === "rejected" ? `${why === null ? "" : `কারণ: ${why}। `}ঠিক document আবার upload করুন।` : st,
+        st === "verified" ? "আপনার profile এখন সবাই খুঁজে পাবে। Profile সম্পূর্ণ রাখুন। বেশি request আসবে।" : st === "rejected" ? `${why === null ? "" : `কারণ: ${why}। `}ঠিক document আবার upload করুন।` : st,
         { status: st });
     audit(c, "teacher_status", "teacher_profiles", old.id, { from: old.verification_status, to: str(a._status), reason: why, certified: a._certified ?? null, featured: a._featured ?? null });
   },

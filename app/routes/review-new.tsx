@@ -16,7 +16,7 @@ import { Field, GuardedText, useOptions } from "~/components/posts/requirement-s
 import { Avatar } from "~/components/teachers/teacher-card";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "Review — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Review | TSC" }, { name: "robots", content: "noindex" }];
 
 export function StarInput({ value, onChange, size = 36, label }: { value: number; onChange: (n: number) => void; size?: number; label: string }) {
   const [hover, setHover] = useState(0);

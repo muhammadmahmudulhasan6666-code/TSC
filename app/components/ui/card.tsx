@@ -1,6 +1,6 @@
 import { cn } from "~/lib/cn";
 
-export function Card({ className, tint, ...props }: React.ComponentProps<"div"> & { tint?: "rose" | "mint" | "gold" | "violet" }) {
+export function Card({ className, tint, ...props }: React.ComponentProps<"div"> & { tint?: "rose" | "mint" | "gold" | "violet" | "own" }) {
   return <div className={cn("glass overflow-hidden rounded-[22px]", tint && `tint-${tint}`, className)} {...props} />;
 }
 

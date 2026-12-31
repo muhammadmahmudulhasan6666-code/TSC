@@ -7,6 +7,7 @@ export function Backdrop() {
       <div className="tsc-blob tsc-blob-1" />
       <div className="tsc-blob tsc-blob-2" />
       <div className="tsc-blob tsc-blob-3" />
+      <div className="tsc-blob tsc-blob-4" />
     </div>
   );
 }

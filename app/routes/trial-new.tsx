@@ -15,7 +15,7 @@ import { Field, GuardedText } from "~/components/posts/requirement-steps";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "Trial class — TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Trial class | TSC" }, { name: "robots", content: "noindex" }];
 
 const TZ = "Asia/Dhaka";
 const HOURS = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];

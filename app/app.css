@@ -56,17 +56,18 @@
   --ring: #d0103a;
 
   /* Glass */
-  --glass: rgb(255 255 255 / 0.62);
-  --glass-strong: rgb(255 255 255 / 0.78);
+  --glass: linear-gradient(150deg, rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.56));
+  --glass-strong: rgb(255 255 255 / 0.74);
+  --glass-solid: rgb(255 255 255 / 0.96);
   --glass-border: rgb(255 255 255 / 0.85);
   --glass-edge: rgb(30 20 24 / 0.07);
   --glass-shine: linear-gradient(135deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0) 42%);
 
   /* Tints for feature cards (bg wash, icon chip, accent) */
-  --tint-rose: linear-gradient(150deg, #ffe4ea 0%, #fff6f7 55%, #ffffff 100%);
-  --tint-mint: linear-gradient(150deg, #dcf5ea 0%, #f1fbf6 55%, #ffffff 100%);
-  --tint-gold: linear-gradient(150deg, #fcefcf 0%, #fffaf0 55%, #ffffff 100%);
-  --tint-violet: linear-gradient(150deg, #ebe4ff 0%, #f7f4ff 55%, #ffffff 100%);
+  --tint-rose: linear-gradient(150deg, #ffd3dd 0%, #ffeef2 48%, rgb(255 255 255 / 0.72) 100%);
+  --tint-mint: linear-gradient(150deg, #c6f0dd 0%, #e9faf2 48%, rgb(255 255 255 / 0.72) 100%);
+  --tint-gold: linear-gradient(150deg, #fbe4ad 0%, #fff6e0 48%, rgb(255 255 255 / 0.72) 100%);
+  --tint-violet: linear-gradient(150deg, #dccfff 0%, #f2ecff 48%, rgb(255 255 255 / 0.72) 100%);
 
   --grad-primary: linear-gradient(135deg, #ff4d6d 0%, #d0103a 55%, #a0072b 100%);
   --grad-text: linear-gradient(100deg, #d0103a 0%, #ff4d6d 45%, #00a676 100%);
@@ -76,9 +77,10 @@
   --shadow-lift: 0 2px 4px rgb(30 20 24 / 0.05), 0 28px 60px -20px rgb(90 20 45 / 0.28);
 
   /* Aurora background blobs */
-  --aurora-1: rgb(255 170 190 / 0.55);
-  --aurora-2: rgb(150 225 195 / 0.5);
-  --aurora-3: rgb(255 214 170 / 0.35);
+  --aurora-1: rgb(255 140 168 / 0.62);
+  --aurora-2: rgb(110 222 178 / 0.56);
+  --aurora-3: rgb(255 196 130 / 0.45);
+  --aurora-4: rgb(176 150 255 / 0.36);
   --grid-line: rgb(30 20 24 / 0.045);
 }
 :root[data-theme="dark"] {
@@ -105,16 +107,17 @@
   --danger: #f87171;
   --ring: #ff6b85;
 
-  --glass: rgb(16 30 22 / 0.55);
-  --glass-strong: rgb(14 26 19 / 0.78);
+  --glass: linear-gradient(150deg, rgb(40 62 50 / 0.62), rgb(14 27 20 / 0.6));
+  --glass-strong: rgb(14 26 19 / 0.72);
+  --glass-solid: rgb(11 21 16 / 0.97);
   --glass-border: rgb(255 255 255 / 0.1);
   --glass-edge: rgb(255 255 255 / 0.06);
   --glass-shine: linear-gradient(135deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0) 40%);
 
-  --tint-rose: linear-gradient(150deg, rgb(255 45 85 / 0.16) 0%, rgb(255 45 85 / 0.04) 60%, transparent 100%);
-  --tint-mint: linear-gradient(150deg, rgb(46 212 154 / 0.16) 0%, rgb(46 212 154 / 0.04) 60%, transparent 100%);
-  --tint-gold: linear-gradient(150deg, rgb(227 185 85 / 0.16) 0%, rgb(227 185 85 / 0.04) 60%, transparent 100%);
-  --tint-violet: linear-gradient(150deg, rgb(163 133 255 / 0.18) 0%, rgb(163 133 255 / 0.05) 60%, transparent 100%);
+  --tint-rose: linear-gradient(150deg, rgb(255 45 85 / 0.3) 0%, rgb(255 45 85 / 0.08) 60%, transparent 100%);
+  --tint-mint: linear-gradient(150deg, rgb(46 212 154 / 0.27) 0%, rgb(46 212 154 / 0.07) 60%, transparent 100%);
+  --tint-gold: linear-gradient(150deg, rgb(227 185 85 / 0.28) 0%, rgb(227 185 85 / 0.07) 60%, transparent 100%);
+  --tint-violet: linear-gradient(150deg, rgb(163 133 255 / 0.3) 0%, rgb(163 133 255 / 0.08) 60%, transparent 100%);
 
   --grad-primary: linear-gradient(135deg, #ff6b85 0%, #ff2d55 50%, #c4123b 100%);
   --grad-text: linear-gradient(100deg, #ff6b85 0%, #ff2d55 40%, #2ed49a 100%);
@@ -122,9 +125,10 @@
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 18px 40px -18px rgb(0 0 0 / 0.7);
   --shadow-lift: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 30px 70px -20px rgb(0 0 0 / 0.85), 0 0 40px -10px rgb(255 45 85 / 0.25);
 
-  --aurora-1: rgb(255 45 85 / 0.22);
-  --aurora-2: rgb(46 212 154 / 0.2);
-  --aurora-3: rgb(16 120 80 / 0.25);
+  --aurora-1: rgb(255 45 85 / 0.34);
+  --aurora-2: rgb(46 212 154 / 0.28);
+  --aurora-3: rgb(20 140 96 / 0.32);
+  --aurora-4: rgb(130 90 255 / 0.2);
   --grid-line: rgb(255 255 255 / 0.035);
 }
 
@@ -214,22 +218,50 @@
     background: var(--glass);
     border: 1px solid var(--glass-edge);
     box-shadow: inset 0 1px 0 var(--glass-border), var(--shadow-card);
-    backdrop-filter: blur(18px) saturate(170%);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
   }
   .glass::before {
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: var(--glass-shine); opacity: 0.7;
   }
-  .glass-strong { background: var(--glass-strong); }
-  @media (max-width: 767px) {
-    .glass { backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%); }
+  /* Real frosted glass, only for surfaces that float above content (header, tab bar, menus, sticky
+     bars). The blur sits on a pseudo-element, so position: fixed children keep the viewport. */
+  .glass-strong { isolation: isolate; }
+  .glass-strong:not([class*="tint-"]) { background: transparent; }
+  .glass-strong:not([class*="tint-"])::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--glass-solid);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass-strong:not([class*="tint-"])::after {
+      background: var(--glass-strong);
+      -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%);
+    }
   }
 
-  .tint-rose { background: var(--tint-rose); --accent: var(--primary); --chip: rgb(208 16 58 / 0.12); }
-  .tint-mint { background: var(--tint-mint); --accent: var(--brand); --chip: rgb(0 128 92 / 0.12); }
-  .tint-gold { background: var(--tint-gold); --accent: var(--gold); --chip: rgb(176 132 31 / 0.14); }
-  .tint-violet { background: var(--tint-violet); --accent: var(--violet); --chip: rgb(124 77 255 / 0.13); }
+  .tint-rose { background: var(--tint-rose), var(--tint-base); --accent: var(--primary); --chip: rgb(208 16 58 / 0.12); }
+  .tint-mint { background: var(--tint-mint), var(--tint-base); --accent: var(--brand); --chip: rgb(0 128 92 / 0.12); }
+  .tint-gold { background: var(--tint-gold), var(--tint-base); --accent: var(--gold); --chip: rgb(176 132 31 / 0.14); }
+  .tint-violet { background: var(--tint-violet), var(--tint-base); --accent: var(--violet); --chip: rgb(124 77 255 / 0.13); }
+  :root { --tint-base: linear-gradient(transparent, transparent); }
+  :root[data-theme="dark"] { --tint-base: linear-gradient(rgb(12 24 18 / 0.72), rgb(12 24 18 / 0.72)); }
+
+  /* A teacher's own colour: --h is a hue made from the TSC ID (see lib/hue.ts). */
+  .tint-own {
+    --accent: oklch(0.47 0.16 var(--h)); --chip: oklch(0.62 0.16 var(--h) / 0.14); --own: oklch(0.66 0.18 var(--h));
+    background:
+      radial-gradient(120% 90% at 100% 0%, oklch(0.82 0.12 calc(var(--h) + 45) / 0.4), transparent 55%),
+      linear-gradient(150deg, oklch(0.9 0.075 var(--h)) 0%, oklch(0.965 0.027 var(--h)) 50%, rgb(255 255 255 / 0.75) 100%);
+    border-color: oklch(0.62 0.14 var(--h) / 0.26);
+  }
+  :root[data-theme="dark"] .tint-own {
+    --accent: oklch(0.83 0.12 var(--h)); --chip: oklch(0.75 0.14 var(--h) / 0.17); --own: oklch(0.72 0.17 var(--h));
+    background:
+      radial-gradient(120% 90% at 100% 0%, oklch(0.62 0.17 calc(var(--h) + 45) / 0.24), transparent 55%),
+      linear-gradient(150deg, oklch(0.6 0.18 var(--h) / 0.36) 0%, oklch(0.6 0.18 var(--h) / 0.09) 60%, transparent 100%),
+      var(--tint-base);
+    border-color: oklch(0.7 0.14 var(--h) / 0.32);
+  }
+  .own-ring { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--own, var(--primary)), 0 12px 26px -12px var(--own, var(--primary)); }
 
   .text-gradient { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .text-gradient-gold { background: var(--grad-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -241,7 +273,7 @@
     background: conic-gradient(from 0deg, transparent 0 8%, var(--primary-2) 18%, var(--gold-2) 30%, var(--brand-2) 44%, transparent 56% 64%, var(--primary) 80%, transparent 92%);
     transform: translate(-50%, -50%); animation: tsc-spin 6s linear infinite;
   }
-  .glow-frame > * { border-radius: 26px; background: var(--glass-strong); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .glow-frame > * { border-radius: 26px; background: var(--glass-solid); }
   @keyframes tsc-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 
   /* Light sweep across primary buttons. */
@@ -365,23 +397,22 @@
   .orbit.reverse > .sat > * { animation-direction: normal; }
 }
 
-/* ── Performance pass (2026-12-30): same look, far less work per frame ─────────────────────────
-   The aurora blobs used to drift forever under a 70px blur, so every glass card had to re-blur its
-   backdrop on every frame. Blobs are now static soft gradients (no filter), glass skips the costly
-   backdrop blur on touch/small screens, and entrance reveals are CSS scroll-driven (content is
-   visible in the server HTML, so nothing waits for JavaScript). */
+/* ── Light and motion, kept cheap ──────────────────────────────────────────────────────────────
+   The aurora is soft gradients moved only by transform (the GPU does it, no filter, no repaint).
+   Cards are painted glass; only floating bars blur what is behind them. Entrance reveals are CSS
+   scroll-driven (content is visible in the server HTML, so nothing waits for JavaScript). */
 @layer components {
-  .tsc-blob { filter: none; animation: none; will-change: auto; }
+  .tsc-blob { filter: none; }
+  .tsc-blob-4 { width: 42vmax; height: 42vmax; right: -14vmax; bottom: -12vmax; background: radial-gradient(circle, var(--aurora-4), transparent 70%); animation: tsc-drift-2 30s ease-in-out infinite alternate; }
   .tsc-blob-1 { background: radial-gradient(circle, var(--aurora-1), transparent 70%); }
   .tsc-blob-2 { background: radial-gradient(circle, var(--aurora-2), transparent 70%); }
   .tsc-blob-3 { background: radial-gradient(circle, var(--aurora-3), transparent 70%); }
 
   @media (pointer: coarse), (max-width: 767px) {
-    .glass, .glow-frame > * { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--glass-strong); }
-    .hero-beam { animation: none; filter: blur(48px); }
+    /* The beam is already a soft gradient: without the blur filter it can turn on a phone too. */
+    .hero-beam { filter: none; opacity: 0.4; }
     .hero-cursor { animation: none; }
     .logo-ring::after { filter: none; opacity: 0.35; }
-    .float-a, .float-b, .float-c { animation: none; }
   }
 
   @keyframes tsc-rise { from { opacity: 0; transform: translateY(18px); } }

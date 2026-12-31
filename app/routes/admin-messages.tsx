@@ -9,7 +9,7 @@ import { AdminPage, Spinner, rpc } from "~/components/admin/kit";
 import { Thread, type Msg } from "./my-messages";
 import { onLive } from "~/lib/backend";
 
-export const meta = () => [{ title: "Messages — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Messages: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface ThreadRow {
   user_id: string;

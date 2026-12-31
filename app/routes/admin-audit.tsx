@@ -6,7 +6,7 @@ import { Button } from "~/components/ui/button";
 import { Card } from "~/components/ui/card";
 import { AdminPage, CsvButton, Spinner, rpc } from "~/components/admin/kit";
 
-export const meta = () => [{ title: "Audit log — TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Audit log: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type A = Record<string, any>;
