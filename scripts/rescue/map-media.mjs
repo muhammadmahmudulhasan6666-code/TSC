@@ -7,7 +7,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const REF = "ijfjncsdkhnqpjdgjupo";
-const map = JSON.parse(fs.readFileSync("C:/TSC Local/data-backup/2026-10-01/media-map.json", "utf8"));
+const map = JSON.parse(fs.readFileSync(process.env.MEDIA_MAP || "C:/TSC Local/data-backup/2026-10-01/media-map.json", "utf8"));
 const MEDIA = "https://media.tscmmh.bd";
 
 const sql = (q) => {

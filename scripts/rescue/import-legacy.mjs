@@ -59,7 +59,14 @@ const run = (sql) => {
   const tmp = path.join(os.tmpdir(), "tsc-legacy.sql");
   fs.writeFileSync(tmp, sql);
   try {
-    return JSON.parse(execFileSync("node", ["scripts/sql.mjs", REF, tmp, "--write"], { maxBuffer: 1 << 28 }).toString() || "[]");
+    // Every statement is an idempotent upsert, so a transient gateway error (5xx) is safe to retry.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return JSON.parse(execFileSync("node", ["scripts/sql.mjs", REF, tmp, "--write"], { maxBuffer: 1 << 28, stdio: "pipe" }).toString() || "[]");
+      } catch (e) {
+        if (attempt >= 4 || !/^\s*(5\d\d|429)\b|fetch failed/m.test(String(e.stderr))) throw e;
+      }
+    }
   } finally {
     fs.rmSync(tmp, { force: true });
   }
@@ -79,6 +86,9 @@ const insert = (target, rows, cols, pk) => {
 
 const report = {};
 for (const t of [...TO_PUBLIC, ...tables]) {
+  // PREV_DUMP_DIR = the dump imported last time: tables that are byte-identical need no work.
+  const prev = process.env.PREV_DUMP_DIR && path.join(process.env.PREV_DUMP_DIR, `public/${t}.json`);
+  if (prev && fs.existsSync(prev) && fs.readFileSync(prev).equals(fs.readFileSync(path.join(DUMP, `public/${t}.json`)))) continue;
   const rows = load(`public/${t}.json`);
   if (!rows.length) continue;
   const target = TO_PUBLIC.has(t) ? `public.${t}` : `legacy."${t}"`;
