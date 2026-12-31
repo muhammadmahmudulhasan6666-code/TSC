@@ -31,6 +31,18 @@ export function Tsci() {
   const [talk, setTalk] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  // On a phone the button steps aside while someone reads down the page, and returns on the way up.
+  const [aside, setAside] = useState(false);
+  useEffect(() => {
+    let last = scrollY;
+    const on = () => {
+      if (Math.abs(scrollY - last) < 12) return;
+      setAside(scrollY > last && scrollY > 160);
+      last = scrollY;
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [talk, busy, open]);
@@ -69,7 +81,7 @@ export function Tsci() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={bn ? "TSCI-কে জিজ্ঞেস করুন" : "Ask TSCI"}
-          className={cn("fixed right-4 z-40 flex h-13 items-center gap-2 rounded-full bg-[linear-gradient(130deg,#120a0c,#8d0c2c)] px-3.5 font-bold text-white shadow-[var(--shadow-lift)] transition-transform hover:scale-105 sm:right-6 print:hidden", admin ? "bottom-[calc(1rem+env(safe-area-inset-bottom)+var(--tabbar-h,0px))] sm:bottom-6" : "bottom-[calc(5.25rem+env(safe-area-inset-bottom)+var(--tabbar-h,0px))] sm:bottom-[5.75rem]")}
+          className={cn("fixed right-4 z-40 flex h-13 items-center gap-2 rounded-full bg-[linear-gradient(130deg,#120a0c,#8d0c2c)] px-3.5 font-bold text-white shadow-[var(--shadow-lift)] transition-[translate,opacity,scale] duration-300 hover:scale-105 sm:right-6 print:hidden", aside && "max-sm:translate-x-24 max-sm:opacity-0", admin ? "bottom-[calc(1rem+env(safe-area-inset-bottom)+var(--tabbar-h,0px))] sm:bottom-6" : "bottom-[calc(5.25rem+env(safe-area-inset-bottom)+var(--tabbar-h,0px))] sm:bottom-[5.75rem]")}
         >
           <Bot className="size-6" aria-hidden />
           <span className="hidden text-sm sm:inline">TSCI</span>

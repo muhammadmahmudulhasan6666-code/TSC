@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { levelRule, teaches } from "../suggest.ts";
-import { PAGES, QUICK, prompt, readyAnswer, type TsciFacts } from "../tsci.ts";
+import { PAGES, QUICK, prompt, readyAnswer, tidy, type TsciFacts } from "../tsci.ts";
 
 const f: TsciFacts = { prices: [{ code: "contact_unlock", name: "Unlock", bdt: 100 }], teachers: 51, districts: 9, signedIn: false, role: null, admin: null };
 test("every quick question has its own ready answer, and its links exist", () => {
@@ -12,7 +12,13 @@ test("every quick question has its own ready answer, and its links exist", () =>
 });
 test("only an admin's question carries the totals and admin pages", () => {
   expect(prompt(f, "bn")).not.toContain("/admin");
-  expect(prompt({ ...f, admin: { users: 359 } }, "bn")).toContain('"users":359');
+  expect(prompt({ ...f, admin: { users: 359 } }, "bn")).toContain("users 359");
+});
+test("a bare address becomes a readable name", () => {
+  expect(tidy("দেখুন [/teachers](/teachers) বা [smart-match](/smart-match), [নিয়ম](/terms)", "bn")).toBe("দেখুন [Teacher দেখুন](/teachers) বা [Smart Match](/smart-match), [নিয়ম](/terms)");
+});
+test("an address in the middle of a sentence becomes a link", () => {
+  expect(tidy("আগে /admin/support থেকে, পরে [Payment](/admin/payments)", "bn")).toBe("আগে [Support](/admin/support) থেকে, পরে [Payment](/admin/payments)");
 });
 test("levels and subjects match exactly", () => {
   expect(levelRule("class_10")!.test("Higher Secondary (Class 11-12)")).toBe(false);

@@ -1,7 +1,7 @@
 // POST /api/tsci {messages, locale, admin} → {text}. TSCI's answers; the rules and facts stand in workers/core/tsci.ts.
 import { type Env as Base, core, foreign, json, session } from "../_lib/core";
 import { noEmoji } from "../../workers/core/plain";
-import { QUICK, type Turn, prompt, readyAnswer } from "../../workers/core/tsci";
+import { QUICK, type Turn, prompt, readyAnswer, tidy } from "../../workers/core/tsci";
 
 type Env = Base & { AI?: { run(model: string, input: unknown): Promise<any> } };
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -29,7 +29,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         new Promise<never>((_, no) => setTimeout(() => no(new Error("too slow")), 25e3)),
       ]);
       const text = noEmoji(String(out?.choices?.[0]?.message?.content ?? out?.response ?? "")).trim();
-      if (text) return json({ text: text.slice(0, 3000), by: "ai" });
+      if (text) return json({ text: tidy(text, locale).slice(0, 3000), by: "ai" });
       console.error("tsci empty", JSON.stringify(out).slice(0, 300));
     } catch (e) {
       console.error("tsci", String(e));

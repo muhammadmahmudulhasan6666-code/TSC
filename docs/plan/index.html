@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<title>TSC পরিকল্পনা ও মতামত</title>
+<meta name="claude:search" content="TSC-র পরবর্তী ধাপের পরিকল্পনা পাতা: site-এর নিজের দেওয়া score, অন্য edtech-এর সাথে তুলনা, আর ১২টা প্রশ্ন যেখানে মালিক উত্তর বেছে নেন বা নিজের কথা লেখেন। লাল, কালো ও সবুজ রঙের একটা decision form বা questionnaire.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Bangla&family=Noto+Serif+Bengali:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8f5,#120b0d);--ink:light-dark(#1d1114,#f6ebe8);--soft:light-dark(#6a565a,#bfaaa9);--card:light-dark(#ffffff,#1e1316);--line:light-dark(#ecd6d1,#3b272b);--red:light-dark(#b80d36,#ff7d95);--green:light-dark(#0b5a43,#67d3ac);--tint:light-dark(#fdeaea,#331720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Serif Bengali","Times New Roman",serif;overflow-x:clip}
+h1,h2,h3{font-family:"Tiro Bangla","Times New Roman",serif;font-weight:400;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(27px,4vw,36px)}h3{font-size:22px}
+p{margin:0;max-width:68ch}.in{max-width:1080px;margin:auto;padding:0 18px}
+header{background:linear-gradient(130deg,#120a0c,#6d0a24 55%,#0b4a38);color:#fff;padding:52px 0}
+header .in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:center}
+header p{margin-top:16px;color:#f4dedb}
+.score{text-align:center}.score b{display:block;font:400 clamp(80px,15vw,140px)/1 "Tiro Bangla",serif}.score span{color:#f4dedb}
+section{padding:46px 0}section+section{border-top:1px solid var(--line)}
+section>.in{display:grid;gap:22px}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px}
+.bar p{display:flex;justify-content:space-between;gap:12px;font-weight:700}.bar small{color:var(--soft);font-size:15px}
+.bar i{display:block;height:9px;border-radius:9px;background:var(--line);margin:5px 0;overflow:hidden}.bar i i{margin:0;background:var(--green);height:100%}
+table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:16px}th{color:var(--soft)}a{color:var(--red)}
+fieldset{margin:0;border:1px solid var(--line);border-radius:20px;background:var(--card);padding:22px;display:grid;gap:12px}
+legend{float:left;padding:0;width:100%}fieldset>p{color:var(--soft)}
+label.o{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:13px;border:1px solid var(--line);border-radius:14px;cursor:pointer}
+label.o:has(:checked){border-color:var(--red);background:var(--tint)}label.o input{width:20px;height:20px;margin:4px 0;accent-color:var(--red)}
+label.o small{display:block;color:var(--soft);font-size:15px}label.o em{font-style:normal;font-size:14px;color:var(--green);font-weight:700}
+textarea{width:100%;min-height:58px;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px}
+#qs{display:grid;gap:18px}
+.save{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 0}.save .in{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:46px;padding:0 22px;border:0;border-radius:99px;background:#b80d36;color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}ul{margin:0;padding-left:22px}
+@media(max-width:700px){header .in,.bars{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-weight:700}}
+</style></head><body>
+<header><div class="in"><div><h1>TSC-কে এক নম্বর বানানোর পরিকল্পনা</h1><p>নিচের ১২টা প্রশ্নের উত্তর দিন। প্রতিটায় আমার পরামর্শ আর কারণ লেখা আছে, নিজের কথাও লিখতে পারবেন। উত্তর নিজে থেকেই জমা হয়। শেষ হলে chat-এ লিখুন “plan done”।</p></div><div class="score"><b id="total"></b><span>আমার নিজের দেওয়া score, ১০০-তে</span></div></div></header>
+<section><div class="in"><h2>কোথায় শক্ত, কোথায় কাজ বাকি</h2><div class="bars" id="bars"></div></div></section>
+<section><div class="in"><h2>অন্যদের পাশে TSC</h2><table class="stack"><thead><tr><th>Platform</th><th>যা ভালো করে</th><th>TSC কী নেবে</th></tr></thead><tbody>
+<tr><td>Chorcha</td><td>বিশাল প্রশ্ন bank, AI দিয়ে প্রশ্নের সমাধান, model test আর leaderboard। সীমাহীন পরীক্ষা premium-এ।</td><td>প্রতিদিনের MCQ, ভুলের ব্যাখ্যা, leaderboard। দাম কম রাখা, কারণ সেখানে user দাম বেশি বলে অভিযোগ করেছেন।</td></tr>
+<tr><td>Live MCQ</td><td>BCS আর চাকরির জন্য একসাথে সময় ধরে live পরীক্ষা।</td><td>নির্দিষ্ট সময়ের live পরীক্ষা। MathSprint-এর engine দিয়ে এটা সম্ভব।</td></tr>
+<tr><td>Shikho ও 10 Minute School</td><td>সাজানো course, free AI course।</td><td>Teacher-দের নিজের course, ছোট batch।</td></tr>
+<tr><td>Tuition media site</td><td>অনেক tuition post।</td><td>তারা প্রথম মাসের বেতনের ৩০–৬০% নেয়। TSC নেয় শুধু ৳১০০। এটাই সবচেয়ে বড় প্রচার।</td></tr></tbody></table>
+<p>TSC-র বিশেষত্ব: যাচাই করা teacher, খোলা Trust Score আর practice, তিনটাই এক জায়গায়। উৎস: <a href="https://play.google.com/store/apps/details?id=com.chorcha.main">Chorcha</a>, <a href="https://apps.apple.com/app/id1644524044">Live MCQ</a>, <a href="https://tuitionport.com/">Tuition Port</a>, <a href="https://www.buetian-tutors.com/terms">Buetian Tutors</a>, <a href="https://www.tuitionify.com/">Tuitionify</a>, <a href="https://shikho.com/en/academic-program/thinkai-learning-module">Shikho</a>।</p></div></section>
+<section><div class="in"><h2>আপনার সিদ্ধান্ত</h2><div id="qs"></div></div></section>
+<div class="save"><div class="in"><span id="st" role="status">উত্তর আনছি</span><button id="copy" type="button">সব উত্তর copy করুন</button></div></div>
+<script>{
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const S=[['Login, data ও security',93,'সব data মিলিয়ে তোলা, login ছাড়া private কিছু দেখা যায় না'],
+['Teacher খোঁজা ও Trust Score',92,'Search, তুলনা, Trial, score-এর পুরো হিসাব'],
+['Admin panel',90,'২৫টা পাতা, আজকের কাজ, TSCI-র পরামর্শ'],
+['Design ও mobile',90,'Phone আর computer দুই মাপেই দেখা'],
+['Payment ও Unlock',85,'চলে, তবে bKash যাচাই এখনো হাতে করতে হয়'],
+['SEO',85,'১৫০টা পাতা Google-এর জন্য সাজানো, ফল আসতে সময় লাগবে'],
+['App, notification ও email',82,'চলে, তবে আসল inbox-এ পৌঁছানো এখনো মেলাতে হবে'],
+['MyNotes ও MathSprint',78,'চলে, নোট কম, MathSprint-এর নতুন plan দরকার'],
+['TSCI ও Smart Match',75,'নতুন, আসল ব্যবহারে আরও শিখিয়ে নিতে হবে'],
+['Course ও MCQ',10,'শুধু পরিকল্পনা আছে, বানানো বাকি']];
+const Q=[
+['ms','MathSprint-এ আপনার খরচ শূন্য রাখতে কোন plan?','নগদ ৳৯,০০০ পুরস্কার আর থাকছে না। Entry fee থেকে পুরস্কারও না, ওটা জুয়ার মতো হয়ে যায়।',['School বনাম School লিগ|পরীক্ষা free। পুরস্কার certificate, rank, badge আর বিজয়ী school-এর নাম site-এ। বন্ধুরা নিজের school জেতাতে একে অন্যকে আনবে, তাই ad-এর খরচও কমবে।','শুধু মাসে একটা free পরীক্ষা|Certificate আর leaderboard থাকবে, লিগ না।','আপাতত বন্ধ|Course আর MCQ আগে।']],
+['mcq','MCQ-র প্রশ্ন কোথা থেকে আসবে?','অন্য app বা website থেকে প্রশ্ন তুলে আনা যাবে না। ওগুলো তাদের সম্পত্তি, আইনত আর হালাল দুই দিকেই সমস্যা।',['AI খসড়া, teacher যাচাই|NCTB-র topic ধরে নতুন প্রশ্ন তৈরি হবে, একজন teacher ঠিক করলে তবেই live। দ্রুত, আর ভুলও কম।','Teacher-রা লিখবেন|প্রশ্ন pack বিক্রি হলে লেখক ৭০%, TSC ৩০%। মান ভালো, তবে সময় লাগবে।','আপনি নিজে দেবেন|MMH-এর মতো নিজের প্রশ্ন দিয়ে শুধু Math থেকে শুরু।']],
+['daily','MCQ-র কতটুকু free?','Model Test pack ৳১০০ আপনি আগেই ঠিক করেছেন।',['দিনে ১০টা free, পুরো pack ৳১০০|রোজ আসার অভ্যাস হবে, আর ভালো লাগলে pack কিনবে।','দিনে ২৫টা free|User বেশি, বিক্রি কম।','শুধু প্রথম test free|আয় আগে, তবে মানুষ কম থাকবে।']],
+['genz','Gen Z-র জন্য কোনটা আগে?','সবগুলোই free রাখা যাবে।',['বন্ধুকে challenge|একই ১০টা প্রশ্ন link দিয়ে পাঠাবে, দুজনের score পাশাপাশি দেখাবে। নতুন user আনার সবচেয়ে সস্তা পথ।','Result card|সুন্দর ছবি, Facebook বা Instagram-এ দেওয়ার জন্য।','পড়ার ধারা|টানা কতদিন পড়ল তার হিসাব, একদিন বাদ গেলেও চাপ না দিয়ে।']],
+['study','TSCI কি পড়ার প্রশ্নেরও উত্তর দেবে?','এখন TSCI শুধু TSC সম্পর্কে উত্তর দেয়। Free সীমা দিনে মোটামুটি ২৫০টা প্রশ্ন, পুরো site মিলিয়ে।',['হ্যাঁ, login করা student দিনে ৫টা|সীমার মধ্যে থাকবে। নিচে লেখা থাকবে AI ভুল করতে পারে, আর teacher দেখার link।','না, শুধু TSC-র কথা|ভুল উত্তরের ঝুঁকি নেই।']],
+['course','Course কীভাবে শুরু হবে?','টাকা ৪ ধাপে, ৩–১০ জন student, ৭০/৩০ ভাগ, এগুলো আগেই ঠিক করা আছে।',['আগে recorded course, পরে live|Teacher unlisted YouTube link দেবেন, আমরা course-এ বসাব। কম খরচে দ্রুত শুরু। Unlisted link কেউ ছড়িয়ে দিতে পারে, তাই দামি অংশ থাকবে নোট, পরীক্ষা আর report-এ।','শুরু থেকেই TSC-র ভেতরে live|আপনার মূল idea। বানাতে বেশি সময়, আর student বাড়লে মাসে খরচ আসবে।']],
+['match','Smart Match-এ teacher কে বাছবে?','এখন প্রতিটা চাহিদায় TSC সেরা ৬ জনকে কারণসহ সাজিয়ে দেয়।',['TSC সাজাবে, আপনি এক click-এ পাঠাবেন|ভুল হলে ধরা যাবে, সময়ও লাগবে এক মিনিটের কম।','৮৫%-এর বেশি মিললে নিজে থেকে যাবে|আপনার কাজ শূন্য, তবে শুরুতে ভুলের ঝুঁকি।']],
+['trust','Trust Score কম হলে কী হবে?','Profile পূর্ণ আর ID যাচাই হলে ৮০ থেকে ৮৫ দিয়ে শুরু। খারাপ review এলে কমে।',['সবারটা দেখাবে|সৎ আর সহজ। Teacher-ও profile পূর্ণ করতে আগ্রহ পাবেন।','৬০-এর নিচে লুকানো থাকবে|Teacher বিব্রত হবেন না, তবে অভিভাবক প্রশ্ন করতে পারেন।']],
+['report','অভিভাবককে মাসিক report?','Course-এ এটা teacher-এর জন্য বাধ্যতামূলক, দামের ভেতরেই।',['Course-এ free, tuition-এ পরে|আগে course-এ পরীক্ষা, ভালো চললে সাধারণ tuition-এও।','সবার জন্য এখনই|Teacher-দের ওপর চাপ বাড়বে।']],
+['play','Play Store app কবে?','এখন browser থেকেই install হয়, notification-ও আসে, খরচ নেই।',['৫০০ জন install করলে|তখন একবার $25 দিয়ে Play Store। আগে টাকা দেওয়ার দরকার নেই।','এখনই|$25 আর Google-এর যাচাইয়ে কিছুদিন লাগবে।']],
+['old','পুরনো Supabase কবে বন্ধ করব?','সব data Cloudflare-এ মিলিয়ে তোলা হয়েছে।',['৩০ দিন পরে|কিছু বাদ পড়লে ফিরে দেখার সুযোগ থাকবে।','কখনো না|Backup হিসেবে থাকুক।']],
+['law','Terms, Privacy আর Refund-এর লেখা?','তিনটা পাতা site-এ আছে। TSC-র নামে নিয়ম, তাই আপনার পড়ে দেখা দরকার।',['পড়েছি, ঠিক আছে|এভাবেই থাকবে।','বদল দরকার|কী বদলাবেন নিচে লিখুন।']],
+];
+total.textContent=bn(Math.round(S.reduce((a,x)=>a+x[1],0)/S.length));
+bars.innerHTML=S.map(([a,n,t])=>`<div class="bar"><p><span>${a}</span><span>${bn(n)}</span></p><i><i style="width:${n}%"></i></i><small>${t}</small></div>`).join('');
+qs.innerHTML=Q.map(([id,q,why,o],i)=>`<fieldset id="f-${id}"><legend><h3>${bn(i+1)}. ${q}</h3></legend><p>${why}</p>${o.map((x,k)=>{const[a,b]=x.split('|');return`<label class="o"><input type="${id==='genz'?'checkbox':'radio'}" name="${id}" id="${id}-${k}" value="${a}"><span>${a} ${k?'':'<em>আমার পরামর্শ</em>'}<small>${b}</small></span></label>`}).join('')}<textarea id="${id}-t" aria-label="নিজের কথা" placeholder="অন্য কিছু ভাবলে এখানে লিখুন"></textarea></fieldset>`).join('');
+const read=id=>({choice:[...document.querySelectorAll(`[name=${id}]:checked`)].map(e=>e.value),note:document.getElementById(id+'-t').value.trim()});
+const touched={},timers={};let db=null;
+const count=()=>{const n=Q.filter(([id])=>{const r=read(id);return r.choice.length||r.note}).length;return`${bn(n)}/${bn(Q.length)} উত্তর`};
+const say=t=>st.textContent=t;
+const local=()=>{try{localStorage.setItem('tsc-plan',JSON.stringify(Object.fromEntries(Q.map(([id])=>[id,read(id)]))))}catch{}};
+const put=(id,v)=>{if(touched[id]||!v)return;document.querySelectorAll(`[name=${id}]`).forEach(e=>e.checked=(v.choice||[]).includes(e.value));document.getElementById(id+'-t').value=v.note||''};
+const save=async id=>{if(!db)return say(count()+'। এই browser-এ রাখা আছে, শেষে copy করে chat-এ দিন');try{await db.doc('answers/'+id).set(read(id));say(count()+'। জমা হয়েছে')}catch{say('জমা হয়নি। শেষে copy করে chat-এ দিন')}};
+qs.addEventListener('input',e=>{const id=e.target.id.split('-')[0];touched[id]=1;local();say(count()+'। জমা হচ্ছে');clearTimeout(timers[id]);timers[id]=setTimeout(()=>save(id),700)});
+copy.onclick=async()=>{const t=Q.map(([id,q])=>{const r=read(id);return`${q}\n${[r.choice.join(', '),r.note].filter(Boolean).join(' | ')||'-'}`}).join('\n\n');try{await navigator.clipboard.writeText(t);say('Copy হয়েছে, chat-এ paste করুন')}catch{say('Copy করা গেল না')}};
+try{const l=JSON.parse(localStorage.getItem('tsc-plan')||'{}');Q.forEach(([id])=>put(id,l[id]))}catch{}
+say(count());
+(async()=>{try{db=await window.claude?.use?.('db')??null;if(!db)return;const s=await db.collection('answers').get();s.docs.forEach(d=>put(d.id,d.data()));say(count());Object.keys(touched).forEach(save)}catch{}})();
+}</script></body></html>
