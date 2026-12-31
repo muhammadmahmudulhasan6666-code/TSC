@@ -1,6 +1,6 @@
 import { Scrim, useOverlay } from "./overlay";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, BellOff, BellRing, BookOpen, CalendarCheck, CreditCard, KeyRound, Megaphone, MessageCircle, Trophy, UserRound, Zap } from "lucide-react";
+import { Bell, BellOff, BellRing, BookOpen, CalendarCheck, CreditCard, KeyRound, Loader2, Megaphone, MessageCircle, Trophy, UserRound, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
@@ -8,7 +8,7 @@ import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber } from "~/lib/format";
 import { cn } from "~/lib/cn";
 import { onLive, rpc } from "~/lib/backend";
-import { type PushState, pushOff, pushOn, pushState } from "~/lib/push";
+import { usePush } from "~/lib/push";
 import { toast } from "sonner";
 
 export interface Note {
@@ -42,22 +42,10 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Note[]>([]);
   const [unread, setUnread] = useState(0);
-  const [push, setPush] = useState<PushState>("unsupported");
+  const push = usePush(open);
   const box = useRef<HTMLDivElement>(null);
   useOverlay(open, () => setOpen(false), 640);
 
-  useEffect(() => {
-    if (open) pushState().then(setPush).catch(() => {});
-  }, [open]);
-  async function togglePush() {
-    try {
-      const now = push === "on" ? await pushOff() : await pushOn();
-      setPush(now);
-      if (now !== "denied") toast.success(now === "on" ? t.notif.pushDone : t.notif.pushStopped);
-    } catch {
-      toast.error(t.auth.genericError);
-    }
-  }
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -145,14 +133,13 @@ export function NotificationBell() {
             <Link to={href("/dashboard/notifications")} onClick={() => setOpen(false)} className="relative block border-t border-border px-4 py-3 text-center text-sm font-bold text-primary hover:underline">
               {locale === "bn" ? "সব notification ও settings" : "All notifications & settings"}
             </Link>
-            {push !== "unsupported" && (
-              <div className="relative border-t border-border p-3">
-                {push === "denied" || push === "iphone" ? (
-                  <p className="text-sm text-muted">{push === "denied" ? t.notif.pushDenied : t.notif.pushIphone}</p>
-                ) : (
-                  <button type="button" onClick={togglePush} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary/10 px-3 font-bold text-primary">
-                    {push === "on" ? <BellOff className="size-4" aria-hidden /> : <BellRing className="size-4" aria-hidden />}
-                    {push === "on" ? t.notif.pushOff : t.notif.pushOn}
+            {push.state && push.state !== "unsupported" && (
+              <div className="relative grid gap-2 border-t border-border p-3">
+                {push.help && <p className="text-sm text-muted">{push.help}</p>}
+                {push.state !== "iphone" && (
+                  <button type="button" disabled={push.busy} onClick={push.toggle} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary/10 px-3 font-bold text-primary disabled:opacity-60">
+                    {push.busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : push.state === "on" ? <BellOff className="size-4" aria-hidden /> : <BellRing className="size-4" aria-hidden />}
+                    {push.state === "on" ? t.notif.pushOff : t.notif.pushOn}
                   </button>
                 )}
               </div>

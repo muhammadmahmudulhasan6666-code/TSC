@@ -47,6 +47,7 @@ const appPages: [path: string, file: string][] = [
   ["admin/users", "routes/admin-users.tsx"],
   ["admin/verification", "routes/admin-verification.tsx"],
   ["admin/moderation", "routes/admin-moderation.tsx"],
+  ["admin/teachers/:tscId", "routes/admin-teacher.tsx"],
   ["admin/settings", "routes/admin-settings.tsx"],
   ["admin/broadcast", "routes/admin-broadcast.tsx"],
   ["admin/messages", "routes/admin-messages.tsx"],

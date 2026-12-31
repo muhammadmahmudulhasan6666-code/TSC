@@ -62,8 +62,8 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
           <AccessTools id={id} phone={d.account?.phone_number ?? null} isSuper={!!me?.roles.includes("super_admin")} />
           {prof.tsc_id?.startsWith("T") && (
             <Button asChild size="sm" variant="secondary">
-              <Link to={href(`/teachers/${prof.tsc_id}`)} target="_blank">
-                Profile ↗
+              <Link to={href(`/admin/teachers/${prof.tsc_id}`)}>
+                {locale === "bn" ? "সব তথ্য ও document" : "Full file"}
               </Link>
             </Button>
           )}

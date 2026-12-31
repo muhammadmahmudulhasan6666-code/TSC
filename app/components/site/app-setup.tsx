@@ -1,10 +1,10 @@
-import { BellRing, CheckCircle2, Download, EllipsisVertical, Share, SquarePlus, X } from "lucide-react";
+import { BellRing, CheckCircle2, Download, EllipsisVertical, Loader2, Share, SquarePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { useInstall } from "~/lib/install";
-import { type PushState, pushOn, pushState } from "~/lib/push";
+import { usePush } from "~/lib/push";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
@@ -16,11 +16,10 @@ export function AppSetup({ always = false }: { always?: boolean }) {
   const bn = locale === "bn";
   const { me } = useAuth();
   const { state, install } = useInstall();
-  const [push, setPush] = useState<PushState | null>(null);
+  const { state: push, busy, toggle, help } = usePush();
   const [later, setLater] = useState(true);
   const [added, setAdded] = useState(false);
   useEffect(() => {
-    pushState().then(setPush).catch(() => setPush("unsupported"));
     try {
       setLater(Number(localStorage.getItem(HIDE) ?? 0) > Date.now());
     } catch {
@@ -97,18 +96,18 @@ export function AppSetup({ always = false }: { always?: boolean }) {
             {push === "on" ? done : <BellRing className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />}
             <div className="grid min-w-0 flex-1 gap-3">
               <p className="font-bold">{push === "on" ? (bn ? "Notification চালু আছে" : "Notifications are on") : bn ? "২. Notification চালু করুন" : "2. Turn on notifications"}</p>
-              {push === "off" && (
+              {push !== "on" && push !== "iphone" && push !== "unsupported" && (
                 <Button
                   variant={installed || state !== "ready" ? "primary" : "secondary"}
                   className="justify-self-start"
-                  onClick={() => pushOn().then((s) => (setPush(s), s === "on" && toast.success(t.notif.pushDone))).catch(() => toast.error(t.auth.genericError))}
+                  disabled={busy}
+                  onClick={toggle}
                 >
-                  <BellRing aria-hidden />
+                  {busy ? <Loader2 className="animate-spin" aria-hidden /> : <BellRing aria-hidden />}
                   {bn ? "চালু করুন" : "Turn on"}
                 </Button>
               )}
-              {push === "denied" && <p className="text-sm text-muted">{t.notif.pushDenied}</p>}
-              {(push === "iphone" || push === "unsupported") && <p className="text-sm text-muted">{push === "iphone" ? (bn ? "App install করার পর Home Screen থেকে খুলে এখানে এসে চালু করুন।" : "After installing, open TSC from the Home Screen and turn it on here.") : bn ? "Chrome দিয়ে খুললে চালু করা যাবে।" : "Open TSC in Chrome to turn this on."}</p>}
+              {help && <p className="text-sm text-muted">{help}</p>}
             </div>
           </div>
         )}

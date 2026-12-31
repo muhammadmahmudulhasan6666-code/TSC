@@ -8,7 +8,7 @@ import { DISTRICTS } from "~/data/geo";
 import { useAuth, useRequireAuth } from "~/lib/auth";
 import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { privateFileUrl, uploadFile, type UploadKind } from "~/lib/upload";
+import { privateFileUrl, publicMediaUrl, uploadFile, type UploadKind } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -19,6 +19,7 @@ import { NotificationSettings } from "~/components/site/notification-settings";
 import { Reveal } from "~/components/fx/reveal";
 import { auth, call as rpc } from "~/lib/backend";
 import { getPrices } from "~/lib/api";
+import { FIELD_LABEL } from "../../workers/core/labels";
 
 export const meta = () => [{ title: "My profile | TSC" }, { name: "robots", content: "noindex" }];
 
@@ -85,21 +86,24 @@ function useUpload() {
 }
 
 /* ── Photo ─────────────────────────────────────────────────────────────────────────────────── */
-function PhotoCard({ url, name, completion, status }: { url: string | null; name: string; completion: number; status?: string }) {
+function PhotoCard({ url, name, completion, status, waiting }: { url: string | null; name: string; completion: number; status?: string; waiting?: string | null }) {
   const { t, locale } = useLocale();
   const x = t.account;
   const { refresh } = useAuth();
   const [src, setSrc] = useState(url);
+  const [next, setNext] = useState(waiting ?? null);
   const up = useUpload();
   async function onFile(f: File) {
     const r = await up.run("avatar", f);
     if (!r) return;
-    const u = await rpc<string>("set_my_photo", { _key: r.key }).catch(() => null);
-    if (u) {
-      setSrc(u);
+    const u = await rpc<{ url: string; pending: boolean }>("set_my_photo", { _key: r.key }).catch(() => null);
+    if (!u) return void toast.error(t.auth.genericError);
+    if (u.pending) setNext(u.url);
+    else {
+      setSrc(u.url);
       refresh();
-      toast.success(x.saved);
     }
+    toast.success(u.pending ? x.pendingSaved : x.saved);
   }
   return (
     <Reveal from="blur">
@@ -136,6 +140,12 @@ function PhotoCard({ url, name, completion, status }: { url: string | null; name
               </FilePick>
               <span className="text-xs text-muted">{x.photoHint}</span>
             </div>
+            {next && (
+              <p className="flex items-center justify-center gap-3 rounded-2xl bg-gold-soft p-2 text-left text-sm font-bold text-gold sm:justify-start">
+                <img src={next} alt="" className="size-12 rounded-xl object-cover" />
+                {x.photoWaits}
+              </p>
+            )}
           </div>
         </CardBody>
       </Card>
@@ -300,31 +310,33 @@ function StudentForm({ data, reload }: { data: MyProfile; reload: () => void }) 
 
 /* ── Teacher ───────────────────────────────────────────────────────────────────────────────── */
 function TeacherForm({ data, reload }: { data: MyProfile; reload: () => void }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const x = t.account;
   const f = t.posts.form;
   const L = useOptions();
   const tp = data.teacher!;
   const tpv = data.teacher_private ?? {};
   const pending = (data.pending_change?.changes ?? {}) as Row;
+  // What waits for approval is shown in the form, so nobody types it twice.
+  const v = (k: string) => (k in pending ? pending[k] : tp[k]);
   const [p, setP] = useState<Row>({
-    full_name: pending.full_name ?? tp.full_name ?? "",
-    gender: pending.gender ?? tp.gender,
-    university_name: pending.university_name ?? tp.university_name ?? "",
-    institution_name: pending.institution_name ?? tp.institution_name ?? "",
-    department: pending.department ?? tp.department ?? "",
-    academic_year: pending.academic_year ?? tp.academic_year ?? "",
-    subjects: tp.subjects_offered ?? [],
-    levels: (tp.teaching_level ?? "").split(",").map((s: string) => s.trim()).filter(Boolean),
-    curricula: tp.curricula ?? [],
-    mode: tp.teaching_mode_offered,
-    district: tp.district,
-    thana: tp.thana,
-    experience_years: tp.experience_years ?? "",
-    monthly_rate_inperson: tp.monthly_rate_inperson ?? "",
-    hourly_rate_online: tp.hourly_rate_online ?? "",
-    rate_negotiable: tp.rate_negotiable,
-    bio_summary: tp.bio_summary ?? "",
+    full_name: v("full_name") ?? "",
+    gender: v("gender"),
+    university_name: v("university_name") ?? "",
+    institution_name: v("institution_name") ?? "",
+    department: v("department") ?? "",
+    academic_year: v("academic_year") ?? "",
+    subjects: v("subjects_offered") ?? [],
+    levels: (v("teaching_level") ?? "").split(",").map((s: string) => s.trim()).filter(Boolean),
+    curricula: v("curricula") ?? [],
+    mode: v("teaching_mode_offered"),
+    district: v("district"),
+    thana: v("thana"),
+    experience_years: v("experience_years") ?? "",
+    monthly_rate_inperson: v("monthly_rate_inperson") ?? "",
+    hourly_rate_online: v("hourly_rate_online") ?? "",
+    rate_negotiable: v("rate_negotiable"),
+    bio_summary: v("bio_summary") ?? "",
     notify_teacher_needed: tp.notify_teacher_needed,
     phone: data.phone ?? "",
     date_of_birth: tpv.date_of_birth ?? "",
@@ -353,7 +365,12 @@ function TeacherForm({ data, reload }: { data: MyProfile; reload: () => void }) 
   return (
     <>
       <Section title={x.identity} aside={hasPending && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-bold text-gold">{x.pendingApproval}</span>}>
-        <p className="rounded-2xl bg-surface/70 p-3 text-sm text-muted">{x.identityNote}</p>
+        {["verified", "active"].includes(tp.verification_status) && <p className="rounded-2xl bg-surface/70 p-3 text-sm text-muted">{x.identityNote}</p>}
+        {hasPending && (
+          <p className="rounded-2xl bg-gold-soft p-3 text-sm font-bold text-gold">
+            {x.waitingFields}: {Object.keys(pending).map((k) => FIELD_LABEL[k]?.[locale] ?? k).join(", ")}
+          </p>
+        )}
         <TextField label={x.fullName} value={p.full_name} onChange={(e) => set("full_name", e.target.value)} />
         <Field label={x.gender}>
           <Chips options={[{ code: "male", label: x.male }, { code: "female", label: x.female }]} value={p.gender} onChange={(v) => set("gender", v)} />
@@ -660,7 +677,7 @@ export default function Account() {
   const prof = tp ?? sp ?? {};
   return (
     <div className="container-page grid max-w-3xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0" key={v}>
-      <PhotoCard url={prof.profile_photo_url ?? null} name={prof.full_name || me.email} completion={prof.profile_completion_percentage ?? 0} status={tp?.verification_status} />
+      <PhotoCard url={prof.profile_photo_url ?? null} name={prof.full_name || me.email} completion={prof.profile_completion_percentage ?? 0} status={tp?.verification_status} waiting={data.pending_change?.changes.profile_photo_key ? publicMediaUrl(data.pending_change.changes.profile_photo_key) : null} />
       {tp ? (
         <>
           <TeacherForm data={data} reload={load} />

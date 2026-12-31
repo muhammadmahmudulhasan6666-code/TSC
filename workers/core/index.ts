@@ -28,7 +28,7 @@ const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 /** Kept out of dumps and backups. */
 const SECRET = new Set(["sessions", "password_resets", "login_failures"]);
 /** Tables made by migrations.ts, on top of the generated schema. */
-const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags"];
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log"];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -38,6 +38,7 @@ const okPassword = (p: unknown): p is string => typeof p === "string" && p.lengt
 function toError(e: any) {
   if (e instanceof Fail) return { code: e.code, message: e.message };
   const m = String(e?.message ?? e);
+  if (/Exceeded allowed rows/.test(m)) return { code: "TS503", message: "TSC-র server এখন শুধু দেখার mode-এ আছে। একটু পরে আবার চেষ্টা করুন।" };
   const code = /CHECK constraint/.test(m) ? "23514" : /UNIQUE constraint/.test(m) ? "23505" : /NOT NULL constraint/.test(m) ? "23502" : /FOREIGN KEY constraint/.test(m) ? "23503" : "server_error";
   console.error("core", m, e?.stack);
   return { code, message: code === "server_error" ? "server error" : "invalid value" };
@@ -54,7 +55,9 @@ export class Core extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       this.db.now = new Date().toISOString();
       ctx.storage.transactionSync(() => this.db.migrate());
-      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + EVERY);
+      try {
+        if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + EVERY);
+      } catch (e) { console.error("alarm", e); }
     });
   }
 
@@ -246,7 +249,7 @@ export class Core extends DurableObject<Env> {
 
   // ── Timed work ──
   override async alarm() {
-    await this.ctx.storage.setAlarm(Date.now() + EVERY);
+    try { await this.ctx.storage.setAlarm(Date.now() + EVERY); } catch (e) { return console.error("alarm", e); } // over the daily limit: the next visit sets it again
     // Waiting mail can wake us sooner; the other jobs keep their own pace.
     if (Date.now() - ((await this.ctx.storage.get<number>("jobs")) ?? 0) > EVERY - 6e4) {
       await this.ctx.storage.put("jobs", Date.now());

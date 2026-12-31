@@ -23,13 +23,13 @@ export const myTrust = (c: Ctx, user: string) => {
 let cache: { key: string; at: number; rows: Row[] } | null = null;
 export const dropCache = () => void (cache = null);
 /** Every visible teacher (verified, account active). Kept in memory until a related table changes or a minute passes. */
-export function publicTeachers(c: Ctx): Row[] {
+export function publicTeachers(c: Ctx, one?: string): Row[] {
   const D = c.db, key = ["teacher_profiles", "user_profiles", "profile_boosts", "institutions", "verification_documents", "trial_bookings"].map((t) => D.ver[t] ?? 0).join();
-  if (cache?.key === key && Date.now() - cache.at < 60_000) return cache.rows;
+  if (!one && cache?.key === key && Date.now() - cache.at < 60_000) return cache.rows;
   const inst = D.find("institutions", {}, "ORDER BY sort_order").map((i) => ({ code: i.code, re: new RegExp(i.pattern.replace(/\\m|\\M/g, "\\b"), "i") }));
   const boosted = new Set(D.all("SELECT teacher_id FROM profile_boosts WHERE status = 'active' AND ends_at > ?", D.now).map((r) => r.teacher_id));
   const trust = proof(c);
-  const rows = D.all(`SELECT t.* FROM teacher_profiles t JOIN user_profiles u ON u.user_id = t.user_id AND u.user_status = 'active' WHERE t.${VSQL} ORDER BY t.tsc_id`).map((t) => {
+  const rows = (one ? D.find("teacher_profiles", { user_id: one }) : D.all(`SELECT t.* FROM teacher_profiles t JOIN user_profiles u ON u.user_id = t.user_id AND u.user_status = 'active' WHERE t.${VSQL} ORDER BY t.tsc_id`)).map((t) => {
     const uni = nt(t.university_name), score: Trust = trust(t);
     return {
       tsc_id: t.tsc_id, full_name: t.full_name, gender: t.gender, photo_url: t.profile_photo_url, university_name: t.university_name, institution: (uni && inst.find((i) => i.re.test(uni))?.code) || null,
@@ -39,7 +39,7 @@ export function publicTeachers(c: Ctx): Row[] {
       total_students_taught: t.total_students_taught, trust_score: score.total, trust: score, completion: t.profile_completion_percentage, created_at: t.created_at, boosted: boosted.has(t.user_id),
     };
   });
-  cache = { key, at: Date.now(), rows };
+  if (!one) cache = { key, at: Date.now(), rows };
   return rows;
 }
 const tally = (xs: any[]) => {
@@ -69,13 +69,16 @@ const reviewsOf = (c: Ctx, tsc: any, limit = 20) =>
      WHERE t.tsc_id = upper(?) AND r.status = 'approved' ORDER BY r.created_at DESC LIMIT ?`, str(tsc), Math.min(limit, 50),
   ).map(({ trial_id, full_name, ...r }) => ({ ...r, after_trial: trial_id !== null, reviewer_name: (nt(full_name) ?? "TSC Student").split(" ")[0] }));
 const publicTeacher = (c: Ctx, tsc: any) => {
-  const t = publicTeachers(c).find((x) => x.tsc_id === String(tsc ?? "").toUpperCase());
+  const id = String(tsc ?? "").toUpperCase(), seen = publicTeachers(c).find((x) => x.tsc_id === id);
+  // Not public yet: the teacher and an admin can already look at it.
+  const own = seen ? null : c.uid && c.db.one("SELECT user_id, verification_status FROM teacher_profiles WHERE tsc_id = ?", id);
+  const t = seen ?? (own && (own.user_id === c.uid || isAdmin(c)) ? publicTeachers(c, own.user_id)[0] : null);
   if (!t) return null;
   const { completion, boosted, ...rest } = t;
-  return rest;
+  return own ? { ...rest, preview: own.verification_status } : rest;
 };
 const extras = (c: Ctx, tsc: any) => {
-  const id = teacherId(c, tsc, true);
+  const id = teacherId(c, tsc, true) ?? (isAdmin(c) ? teacherId(c, tsc) : null);
   return id && {
     badges: badgesOf(c, id),
     media: c.db.all("SELECT id, kind, url, caption FROM teacher_media WHERE teacher_id = ? AND status = 'approved' ORDER BY kind DESC, sort_order", id),

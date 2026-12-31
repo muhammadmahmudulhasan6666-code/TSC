@@ -49,6 +49,8 @@ export interface TeacherProfile extends TeacherCard {
   bio_summary: string | null;
   total_students_taught: number;
   created_at: string;
+  /** Set only for the teacher and admins while the profile is not public yet: its verification status. */
+  preview?: string;
 }
 
 export interface TeacherFilters {

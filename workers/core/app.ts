@@ -8,6 +8,7 @@ import { guard } from "./guard.ts";
 import { league, leagueTick } from "./league.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
+import { review } from "./review.ts";
 import { suggest } from "./suggest.ts";
 import { teachers } from "./teachers.ts";
 import { expirePosts, trialTick, tuition } from "./tuition.ts";
@@ -43,7 +44,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, guard, league, mathsprint, money, suggest, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, guard, league, mathsprint, money, review, suggest, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(

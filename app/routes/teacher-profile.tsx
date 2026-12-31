@@ -16,7 +16,7 @@ import { ErrorState } from "~/components/site/error-state";
 import { Magnetic } from "~/components/fx/magnetic";
 import { Reveal } from "~/components/fx/reveal";
 import { Avatar, TrustRing, rateLabel } from "~/components/teachers/teacher-card";
-import { useAuth } from "~/lib/auth";
+import { isAdminRole, useAuth } from "~/lib/auth";
 import { moneyErrorKey, requestContactUnlock } from "~/lib/money";
 import { getTeacherReviews, type PublicReview } from "~/lib/trials";
 import { DAYS } from "~/data/education";
@@ -150,6 +150,13 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
         </Link>
       </Reveal>
 
+      {p.preview && (
+        <p className="rounded-2xl bg-gold-soft p-4 font-bold text-gold">
+          {locale === "bn" ? "এখন শুধু আপনি আর TSC admin এই profile দেখছেন। Verified হলে সবাই দেখতে পাবেন।" : "Only you and TSC admins can see this profile now. Everyone will once it is verified."}
+          {me && isAdminRole(me) && <Link to={href(`/admin/teachers/${p.tsc_id}`)} className="ml-2 underline">{locale === "bn" ? "যাচাই করুন" : "Review"}</Link>}
+        </p>
+      )}
+
       {/* Identity */}
       <Reveal from="blur">
         <Card tint="own" style={hueStyle(p.tsc_id)}>
@@ -164,10 +171,12 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
                 <span className="min-w-0 break-words">{[p.university_name?.trim(), p.department, p.academic_year].filter(Boolean).join(" · ")}</span>
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-sm font-bold text-brand">
-                  <BadgeCheck className="size-4" aria-hidden />
-                  {t.common.verified}
-                </span>
+                {!p.preview && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-sm font-bold text-brand">
+                    <BadgeCheck className="size-4" aria-hidden />
+                    {t.common.verified}
+                  </span>
+                )}
                 {p.is_tsc_certified && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-gold-soft px-2.5 py-1 text-sm font-bold text-gold ring-1 ring-gold/40">
                     <ShieldCheck className="size-4" aria-hidden />

@@ -1,0 +1,79 @@
+// The whole API on http://localhost:8799 from a backup file, kept in memory: for building and testing without touching Cloudflare.
+//   node scripts/core/dev.mjs [backup.json]      then: npm run dev:local
+// Nothing leaves this computer: no mail, no push, no AI. Sign in as anyone with POST /api/dev/login {"tsc_id":"T119"} (or {"role":"super_admin"}).
+import crypto from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { JOBS, call, openSession, sessionUser, whoAmI } from "../../workers/core/app.ts";
+import { Db } from "../../workers/core/db.ts";
+import { noEmoji } from "../../workers/core/plain.ts";
+
+const ROOT = "C:/TSC Local/data-backup", FILES = path.join(os.tmpdir(), "tsc-dev-files");
+const file = process.argv[2] ?? path.join(ROOT, fs.readdirSync(ROOT).filter((f) => f.startsWith("core-main-")).sort().at(-1));
+const raw = new DatabaseSync(":memory:"), cache = new Map();
+const db = new Db({ exec(q, p) { let s = cache.get(q); if (!s) cache.set(q, (s = raw.prepare(q))); return s.all(...p).map((r) => ({ ...r })); } });
+db.migrate();
+raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
+for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))) {
+  const has = new Set(raw.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name)), keep = cols.map((c, i) => [c, i]).filter(([c]) => has.has(c));
+  if (!keep.length) continue;
+  const q = raw.prepare(`INSERT OR REPLACE INTO "${t}" (${keep.map(([c]) => `"${c}"`)}) VALUES (${keep.map(() => "?")})`);
+  for (const r of rows) q.run(...keep.map(([, i]) => r[i]));
+}
+raw.exec("COMMIT");
+const tx = (uid, f) => {
+  db.now = new Date().toISOString();
+  db.events = [];
+  raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
+  try { const r = f({ db, uid }); raw.exec("COMMIT"); return r; } catch (e) { raw.exec("ROLLBACK"); throw e; }
+};
+const hash = (t) => crypto.createHash("sha256").update(t).digest("hex");
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4" };
+const PRIVATE = new Set(["document", "payment", "note", "question", "course"]);
+const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", payment: "payments", note: "notes", question: "mathsprint", course: "courses" };
+
+http.createServer(async (q, r) => {
+  const url = new URL(q.url, "http://localhost"), send = (d, status = 200, h = {}) => { r.writeHead(status, { "content-type": "application/json", ...h }); r.end(noEmoji(JSON.stringify(d ?? null))); };
+  const chunks = []; for await (const c of q) chunks.push(c);
+  const body = Buffer.concat(chunks), json = () => { try { return JSON.parse(body.toString() || "{}"); } catch { return {}; } };
+  const token = q.headers.cookie?.match(/tsc_session=([0-9a-f]{64})/)?.[1], me = token ? hash(token) : null;
+  const as = (f) => tx(null, (c) => { c.uid = sessionUser(c, me); return f(c); });
+  try {
+    const p = url.pathname;
+    if (p === "/api/dev/login") {
+      const b = json(), id = tx(null, (c) => b.role ? c.db.val("SELECT user_id FROM user_roles WHERE role = ?", b.role) : c.db.val("SELECT user_id FROM teacher_profiles WHERE tsc_id = ?1 UNION SELECT user_id FROM student_profiles WHERE tsc_id = ?1", b.tsc_id));
+      const t = crypto.randomBytes(32).toString("hex");
+      tx(null, (c) => openSession(c, hash(t), id));
+      return send({ ok: true }, 200, { "set-cookie": `tsc_session=${t}; Path=/; HttpOnly` });
+    }
+    if (p === "/api/dev/jobs") return JOBS.forEach(([, j]) => tx(null, j)), send(true);
+    if (p === "/api/auth/me") return send(me ? as(whoAmI) : null);
+    if (p === "/api/auth/logout") return send(true, 200, { "set-cookie": "tsc_session=; Path=/; Max-Age=0" });
+    const fn = p.match(/^\/api\/rpc\/([a-z_]+)$/)?.[1];
+    if (fn) return send(as((c) => call(c, fn, json())));
+    if (p === "/api/upload") {
+      const kind = url.searchParams.get("kind"), uid = as((c) => c.uid), type = q.headers["content-type"], key = `${FOLDER[kind]}/${uid}/${crypto.randomUUID()}.${EXT[type] ?? "bin"}`;
+      as((c) => call(c, "register_upload", { _key: key, _kind: kind, _mime: type, _size: body.length, _private: PRIVATE.has(kind) }));
+      fs.mkdirSync(path.join(FILES, path.dirname(key)), { recursive: true });
+      fs.writeFileSync(path.join(FILES, key), body);
+      return send({ key, url: PRIVATE.has(kind) ? null : `https://media.tscmmh.bd/${key}` });
+    }
+    if (p === "/api/file") {
+      const key = url.searchParams.get("key") ?? "";
+      if (as((c) => call(c, "can_read_file", { _key: key })) !== true) return send({ error: "forbidden" }, 403);
+      const f = path.join(FILES, path.normalize(key).replace(/^(\.\.[\\/])+/, ""));
+      // Real documents stay in Cloudflare; here a grey card with the file's name stands in.
+      if (!fs.existsSync(f)) return r.writeHead(200, { "content-type": "image/svg+xml" }), r.end(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><rect width="640" height="400" fill="#d9e2dc"/><rect x="40" y="60" width="150" height="180" rx="8" fill="#a9b8af"/><text x="220" y="110" font-size="30" font-family="sans-serif">TEST DOCUMENT</text><text x="40" y="330" font-size="18" font-family="monospace">${key.slice(-40)}</text></svg>`);
+      const type = Object.entries(EXT).find(([, e]) => f.endsWith(`.${e}`))?.[0] ?? "application/octet-stream";
+      return r.writeHead(200, { "content-type": type }), r.end(fs.readFileSync(f));
+    }
+    send({ code: "TS404", message: "not here" }, 404);
+  } catch (e) {
+    const known = e.constructor?.name === "Fail";
+    if (!known) console.error(q.url, e.message, e.stack?.split("\n")[1]);
+    send({ code: e.code ?? "server_error", message: e.message }, { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS429: 429 }[e.code] ?? 422);
+  }
+}).listen(8799, "127.0.0.1", () => console.log("ready", path.basename(file)));

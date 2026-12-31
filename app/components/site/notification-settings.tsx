@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
-import { type PushState, pushOff, pushOn, pushState } from "~/lib/push";
+import { usePush } from "~/lib/push";
 import { Card, CardBody } from "~/components/ui/card";
 
 function Switch({ on, label, onClick, disabled }: { on: boolean; label: string; onClick: () => void; disabled?: boolean }) {
@@ -19,21 +19,11 @@ function Switch({ on, label, onClick, disabled }: { on: boolean; label: string; 
 export function NotificationSettings() {
   const { t, locale } = useLocale();
   const bn = locale === "bn";
-  const [push, setPush] = useState<PushState>("unsupported");
+  const push = usePush();
   const [mail, setMail] = useState<{ email: boolean; address: string } | null>(null);
   useEffect(() => {
-    pushState().then(setPush).catch(() => {});
     call<{ email: boolean; address: string }>("my_notification_prefs").then(setMail).catch(() => {});
   }, []);
-  async function togglePush() {
-    try {
-      const now = push === "on" ? await pushOff() : await pushOn();
-      setPush(now);
-      if (now !== "denied") toast.success(now === "on" ? t.notif.pushDone : t.notif.pushStopped);
-    } catch {
-      toast.error(t.auth.genericError);
-    }
-  }
   const row = "flex items-center gap-3";
   return (
     <Card tint="mint">
@@ -42,9 +32,9 @@ export function NotificationSettings() {
           <BellRing className="size-6 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="font-bold">{bn ? "এই device-এ notification" : "Notifications on this device"}</p>
-            <p className="text-sm text-muted">{push === "denied" ? t.notif.pushDenied : push === "iphone" ? t.notif.pushIphone : push === "unsupported" ? (bn ? "এই browser-এ চলে না। Chrome দিয়ে খুলে দেখুন।" : "This browser does not support it. Try Chrome.") : bn ? "TSC বন্ধ থাকলেও জরুরি খবর সাথে সাথে পাবেন।" : "Get important news at once, even when TSC is closed."}</p>
+            <p className="text-sm text-muted">{push.help ?? (bn ? "TSC বন্ধ থাকলেও জরুরি খবর এখানে দেখাবে।" : "Important news shows here even when TSC is closed.")}</p>
           </div>
-          <Switch on={push === "on"} disabled={push !== "on" && push !== "off"} label={bn ? "এই device-এ notification" : "Notifications on this device"} onClick={togglePush} />
+          <Switch on={push.state === "on"} disabled={push.busy || !push.state || push.state === "iphone" || push.state === "unsupported"} label={bn ? "এই device-এ notification" : "Notifications on this device"} onClick={push.toggle} />
         </div>
         <div className={row}>
           <Mail className="size-6 shrink-0 text-primary" aria-hidden />

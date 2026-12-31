@@ -1,13 +1,18 @@
 // Own profile, dashboard, uploads, messages, referrals, support.
 import type { Row } from "./db.ts";
-import { settingOr } from "./control.ts";
+import { settingOr, tellAdmins } from "./control.ts";
 import { myTrust } from "./teachers.ts";
 import {
   type Ctx, DAY, H, MEDIA, V, ago, audit, bool, card, digits, fail, hasRole, int, isAdmin, left, list, mustAdmin, mustLogin, ne, noContact, notify, nt, num, setting, str, tscIdOf,
 } from "./util.ts";
 
 const TRACKS = new Set(["bangla_version", "english_version", "english_medium", "madrasah", "admission", "university", "other", "technical"]);
-export const SENSITIVE = ["full_name", "gender", "university_name", "institution_name", "department", "academic_year"];
+/** What everyone sees on a teacher's profile. For a verified teacher each change waits for an admin; before that nobody sees
+ *  the profile, so it is saved at once and only written to the history. */
+export const FIELDS = [
+  "full_name", "gender", "university_name", "institution_name", "department", "academic_year", "bio_summary", "subjects_offered", "teaching_level", "curricula", "teaching_mode_offered", "district", "thana", "experience_years",
+  "hourly_rate_online", "monthly_rate_inperson", "rate_negotiable", "profile_photo_key",
+];
 const optList = (v: any) => (Array.isArray(v) ? v.map(String) : undefined);
 const date = (v: any) => (ne(v) === null ? null : /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : fail("invalid date", "22007"));
 
@@ -26,11 +31,37 @@ export function recalcCompletion(c: Ctx, user: string) {
         (ne(D.val("SELECT guardian_phone FROM student_private WHERE user_id = ?", user)) ? 20 : 0),
     }, { user_id: user });
 }
-/** Applies approved changes to the fields that need an admin's eye. An empty name or gender never overwrites. */
-export const applySensitive = (c: Ctx, user: string, x: Row) =>
-  c.db.update("teacher_profiles", {
-    full_name: x.full_name ?? undefined, gender: ne(x.gender) ?? undefined, university_name: x.university_name, institution_name: x.institution_name, department: x.department, academic_year: x.academic_year,
-  }, { user_id: user });
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** Writes fields to the profile and keeps old and new in the history. An empty name or gender never overwrites. */
+export function applyFields(c: Ctx, user: string, x: Row) {
+  const D = c.db, t = D.get("teacher_profiles", { user_id: user })!, set: Row = {}, log: Row = {};
+  for (const k of FIELDS) {
+    if (!(k in x) || same(x[k], t[k]) || (["full_name", "gender"].includes(k) && !ne(x[k]))) continue;
+    set[k] = x[k] ?? null;
+    log[k] = { from: t[k] ?? null, to: x[k] ?? null };
+  }
+  if (!Object.keys(set).length) return;
+  if (set.profile_photo_key) {
+    set.profile_photo_url = MEDIA + set.profile_photo_key;
+    D.update("student_profiles", { profile_photo_key: set.profile_photo_key, profile_photo_url: set.profile_photo_url }, { user_id: user });
+  }
+  D.update("teacher_profiles", set, { user_id: user });
+  D.insert("profile_log", { id: crypto.randomUUID(), user_id: user, by_user: c.uid, changes: log, created_at: D.now });
+}
+/** Applies at once, or files it for an admin when the profile is public. Returns what now waits. */
+function propose(c: Ctx, me: string, x: Row): Row {
+  const D = c.db, t = D.get("teacher_profiles", { user_id: me })!;
+  if (!V.includes(t.verification_status)) return applyFields(c, me, x), {};
+  const open = D.get("profile_change_requests", { user_id: me, status: "pending" }), want: Row = { ...open?.changes, ...x };
+  for (const k of Object.keys(want)) if (!FIELDS.includes(k) || same(want[k], t[k]) || (["full_name", "gender"].includes(k) && !ne(want[k]))) delete want[k];
+  if (!Object.keys(want).length) {
+    if (open) D.update("profile_change_requests", { status: "cancelled", reviewed_at: D.now }, { id: open.id });
+  } else if (!open) D.insert("profile_change_requests", { user_id: me, changes: want });
+  else if (!same(open.changes, want)) D.update("profile_change_requests", { changes: want, created_at: D.now }, { id: open.id });
+  else return want;
+  if (Object.keys(want).length) tellAdmins(c, "Profile-এর নতুন তথ্য দেখুন", [t.full_name, t.tsc_id].filter(Boolean).join(" · "), `/admin/teachers/${t.tsc_id}`);
+  return want;
+}
 const upsertPrivate = (c: Ctx, table: string, user: string, row: Row) => {
   if (c.db.has(table, { user_id: user })) c.db.update(table, row, { user_id: user });
   else c.db.insert(table, { user_id: user, ...row });
@@ -81,27 +112,18 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     noContact(p.bio_summary);
     const cur = optList(p.curricula);
     if (cur?.some((x) => !TRACKS.has(x))) fail("bad curriculum", "22P02");
-    D.update("teacher_profiles", {
-      bio_summary: left(nt(p.bio_summary), 1200), subjects_offered: optList(p.subjects) ?? (p.subjects === undefined ? [] : t.subjects_offered), teaching_level: ne(p.teaching_level), curricula: cur ?? [],
-      teaching_mode_offered: ne(p.mode), district: ne(p.district), thana: ne(p.thana), experience_years: int(p.experience_years), hourly_rate_online: num(p.hourly_rate_online), monthly_rate_inperson: num(p.monthly_rate_inperson),
-      rate_negotiable: bool(p.rate_negotiable) ?? t.rate_negotiable, notify_teacher_needed: bool(p.notify_teacher_needed) ?? t.notify_teacher_needed,
-    }, { user_id: me });
-    let changed: Row = {};
-    for (const k of SENSITIVE) if (k in p && (p[k] ?? "") !== (t[k] ?? "")) changed[k] = nt(p[k]);
-    if (Object.keys(changed).length) {
-      if (V.includes(t.verification_status)) {
-        const open = D.get("profile_change_requests", { user_id: me, status: "pending" });
-        if (open) D.update("profile_change_requests", { changes: { ...open.changes, ...changed }, created_at: D.now }, { id: open.id });
-        else D.insert("profile_change_requests", { user_id: me, changes: changed });
-      } else {
-        applySensitive(c, me, changed);
-        changed = {};
-      }
-    }
+    const clean: Record<string, (v: any) => any> = {
+      full_name: nt, gender: ne, university_name: nt, institution_name: nt, department: nt, academic_year: nt, bio_summary: (v) => left(nt(v), 1200), subjects: list, teaching_level: ne, curricula: list, mode: ne, district: ne, thana: ne,
+      experience_years: int, hourly_rate_online: num, monthly_rate_inperson: num, rate_negotiable: (v) => bool(v) ?? false,
+    }, column: Record<string, string> = { subjects: "subjects_offered", mode: "teaching_mode_offered" };
+    const x: Row = {};
+    for (const [k, f] of Object.entries(clean)) if (p[k] !== undefined) x[column[k] ?? k] = f(p[k]);
+    const pending = propose(c, me, x);
+    if (p.notify_teacher_needed !== undefined) D.update("teacher_profiles", { notify_teacher_needed: bool(p.notify_teacher_needed) ?? t.notify_teacher_needed }, { user_id: me });
     upsertPrivate(c, "teacher_private", me, { date_of_birth: date(p.date_of_birth), preferred_address: nt(p.address) });
     setPhone(c, me, p);
     recalcCompletion(c, me);
-    return { pending: changed };
+    return { pending };
   },
   set_my_availability(c, a) {
     const me = mustLogin(c), slots: Row[] = a._slots ?? [];
@@ -114,9 +136,11 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
   set_my_photo(c, a) {
     const me = mustLogin(c), url = MEDIA + a._key;
     ownFile(c, a._key, "avatar");
-    for (const t of ["teacher_profiles", "student_profiles"]) c.db.update(t, { profile_photo_key: a._key, profile_photo_url: url }, { user_id: me });
+    const teacher = c.db.has("teacher_profiles", { user_id: me });
+    const waits = teacher && "profile_photo_key" in propose(c, me, { profile_photo_key: a._key });
+    if (!teacher) c.db.update("student_profiles", { profile_photo_key: a._key, profile_photo_url: url }, { user_id: me });
     recalcCompletion(c, me);
-    return url;
+    return { url, pending: waits };
   },
   add_teacher_media(c, a) {
     const me = mustLogin(c), D = c.db, image = a._kind === "image";

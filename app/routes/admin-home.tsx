@@ -93,9 +93,9 @@ export default function AdminHome() {
   const queues: [string, number | undefined, string, typeof Bell][] = [
     [x.queues.payments, k?.payments_to_review, "/admin/payments", CreditCard],
     [x.queues.refunds, k?.refunds_due, "/admin/payments", CreditCard],
-    [x.queues.verification, k?.under_review, "/admin/verification", ShieldCheck],
-    [x.queues.changes, k?.changes_pending, "/admin/moderation", UserCog],
-    [x.queues.media, k?.media_pending, "/admin/moderation", Image],
+    [x.queues.verification, k?.docs_pending, "/admin/verification?tab=docs", ShieldCheck],
+    [x.queues.changes, k?.changes_pending, "/admin/verification?tab=changes", UserCog],
+    [x.queues.media, k?.media_pending, "/admin/verification?tab=media", Image],
     [x.queues.reviews, k?.reviews_pending, "/admin/quality", Star],
     [x.queues.posts, k?.posts_review, "/admin/posts", Megaphone],
     [x.queues.matches, k?.matches_open, "/admin/matches", Zap],

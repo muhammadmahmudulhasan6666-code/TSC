@@ -1,4 +1,4 @@
-import { Bot, Send, X } from "lucide-react";
+import { Send, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -83,7 +83,7 @@ export function Tsci() {
           aria-label={bn ? "TSCI-কে জিজ্ঞেস করুন" : "Ask TSCI"}
           className={cn("fixed right-4 z-40 flex h-13 items-center gap-2 rounded-full bg-[linear-gradient(130deg,#120a0c,#8d0c2c)] px-3.5 font-bold text-white shadow-[var(--shadow-lift)] transition-[translate,opacity,scale] duration-300 hover:scale-105 sm:right-6 print:hidden", aside && "max-sm:translate-x-24 max-sm:opacity-0", admin ? "bottom-[calc(1rem+env(safe-area-inset-bottom)+var(--tabbar-h,0px))] sm:bottom-6" : "bottom-[calc(5.25rem+env(safe-area-inset-bottom)+var(--tabbar-h,0px))] sm:bottom-[5.75rem]")}
         >
-          <Bot className="size-6" aria-hidden />
+          <img src="/brand/tsci-128.webp" alt="" width="44" height="44" className="-ml-1.5 size-11 rounded-full" />
           <span className="hidden text-sm sm:inline">TSCI</span>
         </button>
       )}
@@ -99,7 +99,7 @@ export function Tsci() {
             className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[60] flex h-[min(620px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-[26px] border border-border-strong bg-surface shadow-[var(--shadow-lift)] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[400px]"
           >
             <header className="flex items-center gap-3 bg-[linear-gradient(130deg,#120a0c_0%,#6d0a24_60%,#0b4a38_100%)] p-4 text-white">
-              <img src="/brand/icon-192.png" alt="" className="size-11 rounded-xl" />
+              <img src="/brand/tsci-128.webp" alt="" className="size-12 rounded-full ring-1 ring-white/30" />
               <div className="min-w-0 flex-1">
                 <p className="font-bold leading-tight">TSCI</p>
                 <p className="text-sm text-white/80">{admin ? (bn ? "Admin-এর সহকারী" : "Admin assistant") : bn ? "TSC Intelligent, আপনার সহকারী" : "TSC Intelligent, your assistant"}</p>

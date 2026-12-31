@@ -1,6 +1,6 @@
 // Admin: people, verification, notices, broadcasts, numbers for the dashboard.
 import type { Row } from "./db.ts";
-import { applySensitive, recalcCompletion } from "./account.ts";
+import { recalcCompletion } from "./account.ts";
 import { SETTING_DEFAULTS } from "./control.ts";
 import { TABLES } from "./schema.ts";
 import { type Ctx, DAY, VSQL, ago, audit, BD_PHONE, bool, card, digits, fail, hasRole, isAdmin, left, list, mustAdmin, ne, notify, nt, num, str, ts } from "./util.ts";
@@ -62,6 +62,7 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
       posts_review: n("tuition_posts", "status = 'pending_review'"),
       reviews_pending: n("reviews", "status = 'pending'"),
       media_pending: n("teacher_media", "status = 'pending'"),
+      docs_pending: n("verification_documents", "status = 'pending'"),
       changes_pending: n("profile_change_requests", "status = 'pending'"),
       trials_disputed: n("trial_bookings", "status = 'disputed'"),
       support_open: n("support_requests", "status IN ('new', 'in_progress')"),
@@ -261,24 +262,6 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
         st === "verified" ? "আপনার profile এখন সবাই খুঁজে পাবে। Profile সম্পূর্ণ রাখুন। বেশি request আসবে।" : st === "rejected" ? `${why === null ? "" : `কারণ: ${why}। `}ঠিক document আবার upload করুন।` : st,
         { status: st });
     audit(c, "teacher_status", "teacher_profiles", old.id, { from: old.verification_status, to: str(a._status), reason: why, certified: a._certified ?? null, featured: a._featured ?? null });
-  },
-  admin_list_change_requests(c, a) {
-    if (!isAdmin(c)) return null;
-    const st = a._status ?? "pending";
-    return c.db.find("profile_change_requests", ["?1 = 'all' OR status = ?1", st], "ORDER BY created_at DESC LIMIT 200").map((r) => ({
-      ...r, person: card(c, r.user_id),
-      current: c.db.one("SELECT full_name, gender, university_name, institution_name, department, academic_year FROM teacher_profiles WHERE user_id = ?", r.user_id),
-    }));
-  },
-  admin_review_change_request(c, a) {
-    mustAdmin(c);
-    const D = c.db, r = D.get("profile_change_requests", { id: str(a._id), status: "pending" }) ?? fail("not pending");
-    const keys: string[] | null = Array.isArray(a._keys) ? a._keys.map(String) : null, all = Object.keys(r.changes), yes = !!a._approve, note = str(a._note);
-    if (yes) applySensitive(c, r.user_id, Object.fromEntries(all.filter((k) => !keys || keys.includes(k)).map((k) => [k, r.changes[k]])));
-    D.update("profile_change_requests", { status: !yes ? "rejected" : !keys || keys.length === all.length ? "approved" : "partially_approved", note, reviewed_by: c.uid, reviewed_at: D.now }, { id: r.id });
-    notify(c, r.user_id, "profile", yes ? "Profile পরিবর্তন approve হয়েছে" : "Profile পরিবর্তন approve হয়নি", note ?? (yes ? "নতুন তথ্য এখন profile-এ দেখাচ্ছে।" : "প্রয়োজনে admin-এর সাথে WhatsApp-এ কথা বলুন।"));
-    recalcCompletion(c, r.user_id);
-    audit(c, "profile_change_reviewed", "profile_change_requests", r.id, { approve: yes, keys });
   },
   admin_list_media(c, a) {
     if (!isAdmin(c)) return null;

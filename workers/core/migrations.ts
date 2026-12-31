@@ -49,4 +49,8 @@ export const MIGRATIONS: string[][] = [
     "CREATE TABLE guard_flags (id TEXT PRIMARY KEY, source TEXT NOT NULL, ref TEXT NOT NULL, user_id TEXT REFERENCES auth_users (id) ON DELETE CASCADE, kind TEXT NOT NULL, high INTEGER NOT NULL, why TEXT NOT NULL, excerpt TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (source, ref))",
     "CREATE INDEX guard_open_idx ON guard_flags (status, created_at)",
   ],
+  [
+    "CREATE TABLE profile_log (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, by_user TEXT, changes TEXT NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE INDEX profile_log_user_idx ON profile_log (user_id, created_at)",
+  ],
 ];

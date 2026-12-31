@@ -9,7 +9,7 @@ import { BD_PHONE, type Ctx, DAY, H, ago, audit, bool, card, digits, fail, hasRo
 /** Something a visitor did that an admin should look at: title, page, and whether it is worth an e-mail. */
 const ALERTS: Record<string, [title: string, link: string, mail?: true]> = {
   submit_payment_proof: ["নতুন payment যাচাই করুন", "/admin/payments", true],
-  submit_verification_document: ["নতুন document যাচাই করুন", "/admin/verification", true],
+  submit_verification_document: ["নতুন document যাচাই করুন", "/admin/verification?tab=docs", true],
   report_unlock_number: ["নম্বরে সমস্যা জানানো হয়েছে", "/admin/payments", true],
   request_match_replacement: ["Smart Match: teacher বদলানোর অনুরোধ", "/admin/matches", true],
   request_payout: ["MyNotes: টাকা তোলার অনুরোধ", "/admin/mynotes", true],
@@ -18,7 +18,7 @@ const ALERTS: Record<string, [title: string, link: string, mail?: true]> = {
   submit_success_story: ["নতুন সাফল্যের গল্প", "/admin/content"],
   submit_review: ["নতুন review", "/admin/quality"],
   create_post: ["আলাপ-সালাপে নতুন লেখা", "/admin/content"],
-  add_teacher_media: ["নতুন ছবি বা video", "/admin/moderation"],
+  add_teacher_media: ["নতুন ছবি বা video", "/admin/verification?tab=media"],
   apply_ambassador: ["Ambassador আবেদন", "/admin/content"],
   send_message: ["নতুন বার্তা", "/admin/messages"],
 };
