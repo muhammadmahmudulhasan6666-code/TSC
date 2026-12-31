@@ -1,6 +1,14 @@
 # TSC rebuild — STATUS
 
-_Last updated: 2026-10-01_
+_Last updated: 2027-01-01_
+
+## Branch `next`, waiting for deploy (nothing of this is live yet)
+- **TSC MCQ**: only exams of exactly ten questions are shown (1,239); 3 free a day (number in Admin > Settings), Premium ৳100 for 30 days. Likes and 1 to 5 stars per exam, exam diary at `/dashboard/mcq`.
+- **Recorded courses**: teacher studio, admin review, player with moving TSC ID, refund within 3 days if at most 20% of the paid lessons were opened.
+- **Rooms** (`/rooms`): SSC, HSC, Admission for students, one room for verified teachers. No private chat, numbers or links; two reports hide a message; admin decides in TSCI guard and can mute.
+- **Home**: free exams banner, benefits by role. **TSCI logo**: `app/components/site/tsci-mark.tsx`, drawn, animated, follows the theme.
+- Deploy order: backup of main, core, test site, checks, live; then rebuild `mcq-import.json` on the fresh backup and send with `ops add`.
+- Not built yet: TSC Pro ৳200, one-click send in Smart Match, live courses, books to questions (`docs/COWORK-BOOKS.md`).
 
 ## Done
 **Phase 0 — data rescue**: full read-only dump of the old DB (97 tables, 9,674 rows, functions/policies/triggers), `auth.users` with all 330 bcrypt hashes, 367/367 storage files (361 MB) — all on Mahmud's PC, never committed.

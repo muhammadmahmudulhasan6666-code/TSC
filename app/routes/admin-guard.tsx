@@ -17,6 +17,7 @@ const KIND: Record<string, [string, string]> = {
   abuse: ["খারাপ আচরণ", "Abuse"], contact: ["যোগাযোগের তথ্য", "Contact details"], link: ["বাইরের link", "Link"], secret: ["গোপন তথ্য", "Secret shared"], false_info: ["ভুল তথ্য", "False claim"], spam: ["Spam", "Spam"], quiz: ["Quiz সন্দেহ", "Quiz doubt"],
 };
 const PLACE: Record<string, [string, string, string]> = {
+  room_messages: ["আড্ডা ঘর", "Room", "/admin/guard"],
   community_posts: ["আলাপ-সালাপ post", "Community post", "/admin/content"], community_comments: ["আলাপ-সালাপ মন্তব্য", "Comment", "/admin/content"], tuition_posts: ["Tuition Post", "Tuition post", "/admin/posts"], reviews: ["Review", "Review", "/admin/quality"],
   notes: ["MyNotes", "MyNotes", "/admin/mynotes"], trial_bookings: ["Trial", "Trial", "/admin/quality"], profile_change_requests: ["Profile পরিবর্তন", "Profile change", "/admin/moderation"], messages: ["বার্তা", "Message", "/admin/messages"], support_requests: ["Support", "Support", "/admin/support"], quiz_runs: ["Quiz Vault", "Quiz Vault", "/admin/league"],
 };
@@ -53,6 +54,7 @@ export default function AdminGuard() {
                       <p className="font-bold">{r.why}</p>
                       <p className="whitespace-pre-line rounded-2xl bg-surface/80 p-3 text-sm [overflow-wrap:anywhere]">{r.excerpt}</p>
                       <div className="flex flex-wrap items-center gap-2">
+                        {r.source === "room_messages" && r.user_id && <Button size="sm" variant="ghost" onClick={() => void act(() => rpc("admin_room_mute", { _user: r.user_id, _days: 7 }), say("৭ দিন লেখা বন্ধ", "Muted for 7 days"))}><EyeOff aria-hidden />{say("৭ দিন লেখা বন্ধ", "Mute for 7 days")}</Button>}
                         {tab === "open" ? (
                           <>
                             <Button size="sm" variant="secondary" onClick={() => decide(r.id, true)}><Check aria-hidden />{say("ঠিক আছে, রাখুন", "It is fine")}</Button>

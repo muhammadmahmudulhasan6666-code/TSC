@@ -1,8 +1,9 @@
-import { Heart, ImagePlus, Loader2, MessageCircle, Pin, Send } from "lucide-react";
+import { ArrowRight, Heart, ImagePlus, Loader2, MessageCircle, Pin, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/community";
+import { roomText } from "~/content/rooms";
 import { useLocale } from "~/i18n";
 import { publicRpc } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
@@ -154,6 +155,13 @@ export default function Community({ loaderData }: Route.ComponentProps) {
         <h1 className="text-4xl sm:text-5xl">{x.communityTitle}</h1>
         <p className="mt-3 text-lg text-muted">{x.communitySubtitle}</p>
       </Reveal>
+      <Link to={href("/rooms")} className="block">
+        <Card tint="mint" className="lift"><CardBody className="flex items-center gap-4 p-5">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)]"><MessageCircle className="size-6" aria-hidden /></span>
+          <span className="min-w-0 flex-1"><b className="block text-xl">{roomText(locale).title}</b><span className="text-muted">{roomText(locale).lead}</span></span>
+          <ArrowRight className="size-5 text-[var(--accent)]" aria-hidden />
+        </CardBody></Card>
+      </Link>
       {me ? (
         <Card tint="violet">
           <CardBody className="grid gap-3">

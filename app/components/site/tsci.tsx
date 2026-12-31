@@ -56,7 +56,7 @@ export function Tsci() {
     return () => removeEventListener("keydown", esc);
   }, [open]);
   // The exam page must stay free of help.
-  if (pathname.includes("/mathsprint/exam")) return null;
+  if (pathname.includes("/mathsprint/exam") || /\/rooms\/\w/.test(pathname)) return null;
 
   async function ask(text: string) {
     const question = text.trim();

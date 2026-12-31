@@ -18,7 +18,7 @@ export function WhatsAppFab() {
   const { contact } = usePublicSettings();
   const { pathname } = useLocation();
   // Admins do not need to message themselves, and it would cover their buttons.
-  if (/^(\/en)?\/admin(\/|$)/.test(pathname)) return null;
+  if (/^(\/en)?\/(admin(\/|$)|rooms\/\w)/.test(pathname)) return null;
   return (
     <motion.a
       href={adminWhatsApp(contact.whatsapp, t.site.whatsappGreeting)}

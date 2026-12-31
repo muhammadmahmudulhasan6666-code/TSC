@@ -18,6 +18,7 @@ const SOURCES: { t: string; ref: string; user: string; text: string; open: boole
   { t: "reviews", ref: "id", user: "reviewer_id", text: "comment", open: true },
   { t: "notes", ref: "id", user: "seller_id", text: "title || ' ' || coalesce(description, '')", open: true },
   { t: "course_reviews", ref: "course_id || ':' || user_id", user: "user_id", text: "comment", open: true },
+  { t: "room_messages", ref: "id", user: "user_id", text: "body", open: true },
   { t: "trial_bookings", ref: "id", user: "student_id", text: "coalesce(topic, '') || ' ' || coalesce(note, '')", open: true },
   { t: "profile_change_requests", ref: "id", user: "user_id", text: "changes", open: false },
   { t: "messages", ref: "id", user: "user_id", text: "CASE WHEN from_admin THEN NULL ELSE body END", open: false },
@@ -26,6 +27,7 @@ const SOURCES: { t: string; ref: string; user: string; text: string; open: boole
 const ABUSE = /(?<![\p{L}\p{M}])(শুয়োর|শুয়োর|শুওর|কুত্তার|হারামজাদা|হারামি|হারামী|মাগি|মাগী|খানকি|চুদ|চোদ(?!্দ)|বেশ্যা|জারজ|fuck|motherf|madarchod|(?:bitch|bastard|asshole|khanki|kuttar bacha|shuorer|haramjada|harami|choda)(?!\p{L}))/iu;
 const SECRET = /(password|পাসওয়ার্ড|পাসওয়ার্ড|\botp\b|ওটিপি|\bpin\b|পিন নম্বর)\s*(is|হলো|হল|:|=|-)?\s*\S*[0-9০-৯]{4,}|(nid|এনআইডি)\D{0,12}[0-9০-৯]{10,17}/iu;
 
+export const textRule = (t: string) => (ABUSE.test(t) ? { kind: "abuse" } : SECRET.test(t) ? { kind: "secret" } : null);
 function rules(p: Piece, open: boolean): Omit<Found, "source" | "ref"> | null {
   if (ABUSE.test(p.text)) return { kind: "abuse", high: true, why: "আপত্তিকর শব্দ" };
   if (SECRET.test(p.text)) return { kind: "secret", high: true, why: "গোপন তথ্য (password, OTP বা NID) লেখা আছে" };
@@ -43,7 +45,8 @@ export function flag(c: Ctx, f: Found, user: string | null, excerpt: string) {
     const m = D.update("community_comments", { status: "hidden" }, { id: f.ref, status: "approved" })[0];
     if (m) hid = true, D.update("community_posts", { comment_count: D.count("community_comments", { post_id: m.post_id, status: "approved" }) }, { id: m.post_id });
   }
-  if (f.high) tellAdmins(c, "TSCI একটা জিনিস ধরেছে", `${f.why}${hid ? "। মন্তব্যটা আপাতত লুকানো আছে, সিদ্ধান্ত আপনার।" : "। একবার দেখে নিন।"}`, "/admin/guard");
+  if (f.source === "room_messages" && (f.high || f.kind === "secret")) hid = D.update("room_messages", { status: "hidden" }, { id: f.ref, status: "shown" }).length > 0;
+  if (f.high) tellAdmins(c, "TSCI একটা জিনিস ধরেছে", `${f.why}${hid ? "। লেখাটা আপাতত লুকানো আছে, সিদ্ধান্ত আপনার।" : "। একবার দেখে নিন।"}`, "/admin/guard");
 }
 
 /** New texts since the last look: marks what the rules catch, returns the rest for the model. */
@@ -109,6 +112,7 @@ export const guard: Record<string, (c: Ctx, a: any) => any> = {
       const m = D.update("community_comments", { status: ok ? "approved" : "hidden" }, { id: f.ref })[0];
       if (m) D.update("community_posts", { comment_count: D.count("community_comments", { post_id: m.post_id, status: "approved" }) }, { id: m.post_id });
     }
+    if (f.source === "room_messages" && D.has("room_messages", ["id = ? AND status <> 'removed'", f.ref])) D.update("room_messages", { status: ok ? "shown" : "hidden" }, { id: f.ref });
     if (f.source === "quiz_runs") D.update("quiz_runs", { flag: ok ? null : "rejected" }, { id: f.ref });
     D.update("guard_flags", { status: ok ? "fine" : "acted" }, { id: f.id });
     audit(c, ok ? "guard_cleared" : "guard_upheld", "guard_flags", f.user_id, { source: f.source, kind: f.kind });

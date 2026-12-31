@@ -61,6 +61,11 @@ export const MIGRATIONS: string[][] = [
     // Mahmud, 1 January 2027: ৳100 a month, every subject, no limit.
     "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_month', 'student', 'TSC MCQ Premium (৩০ দিন)', 'TSC MCQ Premium (30 days)', 100, 30, 1, 60, '2027-01-01T00:00:00.000Z')",
     // What takers thought of an exam: one like and one rating each.
+    "CREATE TABLE room_messages (id TEXT PRIMARY KEY, room TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, body TEXT NOT NULL, reply_to TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE INDEX room_messages_room_idx ON room_messages (room, created_at)",
+    "CREATE INDEX room_messages_user_idx ON room_messages (user_id, created_at)",
+    "CREATE TABLE room_reports (message_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, created_at TEXT NOT NULL, PRIMARY KEY (message_id, user_id))",
+    "CREATE TABLE room_mutes (user_id TEXT PRIMARY KEY REFERENCES auth_users (id) ON DELETE CASCADE, until TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE mcq_votes (test_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, liked INTEGER NOT NULL, rating INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (test_id, user_id))",
     "CREATE TABLE courses (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, teacher_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, title TEXT NOT NULL, about TEXT NOT NULL, goals_text TEXT, subject TEXT NOT NULL, level TEXT NOT NULL, price_bdt INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, changes TEXT, sales INTEGER NOT NULL, rating REAL, created_at TEXT NOT NULL, live_at TEXT)",
     "CREATE TABLE course_lessons (id TEXT PRIMARY KEY, course_id TEXT NOT NULL REFERENCES courses (id) ON DELETE CASCADE, module TEXT NOT NULL, title TEXT NOT NULL, sort INTEGER NOT NULL, kind TEXT NOT NULL, file_key TEXT, video_id TEXT, seconds INTEGER, free INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, changes TEXT, created_at TEXT NOT NULL)",

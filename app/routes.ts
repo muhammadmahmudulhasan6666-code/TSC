@@ -22,6 +22,7 @@ const publicPages: [path: string, file: string][] = [
   ["mynotes", "routes/mynotes.tsx"],
   ["free-materials", "routes/free-materials.tsx"],
   ["alap-salap", "routes/community.tsx"],
+  ["rooms/:room?", "routes/rooms.tsx"],
   ["success-stories", "routes/success-stories.tsx"],
   ["support", "routes/support.tsx"],
   ["pricing", "routes/pricing.tsx"],
