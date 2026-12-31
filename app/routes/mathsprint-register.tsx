@@ -1,10 +1,9 @@
-import { CreditCard, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useLocale } from "~/i18n";
 import { LEVELS } from "~/data/education";
 import { useRequireAuth } from "~/lib/auth";
-import { formatTaka } from "~/lib/format";
 import { TIERS, msOverview, msRegister, type Overview, type Tier } from "~/lib/mathsprint";
 import { supabase } from "~/lib/supabase";
 import { Button } from "~/components/ui/button";
@@ -83,7 +82,7 @@ export default function MathSprintRegister() {
         <CardBody className="grid gap-6">
           <Field label={x.chooseTier}>
             <Chips
-              options={TIERS.map((k) => ({ code: k, label: e?.tiers[k]?.[locale] ?? k, hint: ov.prices[k] != null ? formatTaka(ov.prices[k]!, locale) : undefined }))}
+              options={TIERS.map((k) => ({ code: k, label: e?.tiers[k]?.[locale] ?? k, hint: x.free }))}
               value={tier}
               onChange={setTier}
             />
@@ -97,9 +96,8 @@ export default function MathSprintRegister() {
           <p className="text-sm text-muted">{x.feeNote}</p>
           <FormError>{error}</FormError>
           <Button size="lg" onClick={submit} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <CreditCard aria-hidden />}
+            {busy ? <Loader2 className="animate-spin" aria-hidden /> : <CheckCircle2 aria-hidden />}
             {x.continuePay}
-            {tier && ov.prices[tier] != null && ` — ${formatTaka(ov.prices[tier]!, locale)}`}
           </Button>
         </CardBody>
       </Card>

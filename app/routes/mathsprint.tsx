@@ -5,7 +5,7 @@ import type { Route } from "./+types/mathsprint";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { TIERS, msOverview, msRenewPayment, type Edition, type Overview } from "~/lib/mathsprint";
+import { TIERS, msOverview, msBuyCompanion, type Edition, type Overview } from "~/lib/mathsprint";
 import { pageMeta } from "~/lib/seo";
 import { supabase } from "~/lib/supabase";
 import { privateFileUrl } from "~/lib/upload";
@@ -86,6 +86,30 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
     if (key) privateFileUrl(key).then((u) => window.open(u, "_blank"));
   }
 
+  // Older backend: "registered" meant the Companion was paid for. New backend reports companion_status separately.
+  const companionState = mine?.status === "registered" ? (mine.companion_status ?? "paid") : null;
+  const buyCompanion = () => msBuyCompanion(mine!.registration_id).then((r) => r.payment_request_id && navigate(href(`/pay/${r.payment_request_id}`)));
+  const companionCta =
+    companionState === "paid" ? (
+      <Button variant="secondary" onClick={companion}>
+        <Download aria-hidden />
+        {x.companion}
+      </Button>
+    ) : companionState === "payment_review" ? (
+      <span className="rounded-full bg-gold-soft px-4 py-2.5 font-bold text-gold">{x.paymentReview}</span>
+    ) : companionState === "awaiting_payment" ? (
+      <Button variant="secondary" onClick={buyCompanion}>
+        <CreditCard aria-hidden />
+        {x.payNow}
+      </Button>
+    ) : companionState === "none" ? (
+      <Button variant="secondary" onClick={buyCompanion}>
+        <BookOpen aria-hidden />
+        {x.buyCompanion}
+        {ov.prices[mine!.tier] != null && ` · ${formatTaka(ov.prices[mine!.tier]!, locale)}`}
+      </Button>
+    ) : null;
+
   let cta: React.ReactNode = null;
   if (current) {
     if (mine?.status === "registered") {
@@ -106,7 +130,7 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
       cta = <span className="rounded-full bg-gold-soft px-4 py-2.5 font-bold text-gold">{x.paymentReview}</span>;
     } else if (mine?.status === "awaiting_payment") {
       cta = (
-        <Button size="lg" onClick={() => msRenewPayment(mine.registration_id).then((id) => navigate(href(`/pay/${id}`)))}>
+        <Button size="lg" onClick={buyCompanion}>
           <CreditCard aria-hidden />
           {x.payNow}
         </Button>
@@ -144,12 +168,7 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
           <Reveal from="up" delay={0.15}>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               {cta}
-              {mine?.status === "registered" && (
-                <Button variant="secondary" onClick={companion}>
-                  <Download aria-hidden />
-                  {x.companion}
-                </Button>
-              )}
+              {mine?.status === "registered" && companionCta}
             </div>
           </Reveal>
         </div>
@@ -199,7 +218,12 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                 <CardBody className="grid gap-3">
                   <h3 className="text-2xl">{current.tiers[tier]?.[locale]}</h3>
                   <p className="text-sm text-muted">{x.fee}</p>
-                  <p className="tabular text-4xl font-bold text-primary">{ov.prices[tier] != null ? formatTaka(ov.prices[tier]!, locale) : "—"}</p>
+                  <p className="text-4xl font-bold text-brand">{x.free}</p>
+                  {ov.prices[tier] != null && (
+                    <p className="text-sm text-muted">
+                      {x.companionTitle}: <b className="tabular text-text">{formatTaka(ov.prices[tier]!, locale)}</b>
+                    </p>
+                  )}
                   <div className="mt-2 rounded-2xl bg-surface/70 p-3">
                     <p className="flex items-center gap-1.5 text-sm font-bold">
                       <Award className="size-4 text-gold" aria-hidden />
