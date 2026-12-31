@@ -2,16 +2,23 @@
   "name": "TSC — Trust · Success · Care",
   "short_name": "TSC",
   "description": "Verified teachers, Smart Match, MathSprint and MyNotes — Bangladesh's trusted tutor platform.",
+  "id": "/dashboard",
   "lang": "bn",
+  "categories": ["education"],
   "start_url": "/dashboard?source=pwa",
   "scope": "/",
+  "launch_handler": { "client_mode": "navigate-existing" },
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#fbf8f6",
   "theme_color": "#d0103a",
   "icons": [
-    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/brand/app-phone.webp", "sizes": "720x1440", "type": "image/webp", "form_factor": "narrow", "label": "TSC" }
   ],
   "shortcuts": [
     { "name": "Teacher খুঁজুন", "url": "/teachers" },

@@ -115,7 +115,7 @@ function PostRow({ p, reload }: { p: AdminPost; reload: () => void }) {
           </Button>
         )}
         <p className="text-xs text-muted">
-          {formatDate(p.created_at, locale, { dateStyle: "medium", timeStyle: "short" })} · ✋ {p.hand_raise_count}
+          {formatDate(p.created_at, locale, { dateStyle: "medium", timeStyle: "short" })} · {locale === "bn" ? "আগ্রহী" : "Interested"}: {p.hand_raise_count}
         </p>
       </CardBody>
     </Card>

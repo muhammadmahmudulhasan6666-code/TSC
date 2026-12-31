@@ -6,6 +6,7 @@ import { Backdrop } from "~/components/fx/ambient";
 import { SiteFooter } from "~/components/site/footer";
 import { SiteHeader } from "~/components/site/header";
 import { TabBar } from "~/components/site/tab-bar";
+import { Tsci } from "~/components/site/tsci";
 import { WhatsAppFab } from "~/components/site/whatsapp-fab";
 
 /** Shown instead of the page while an admin has paused the site. Log in stays open, so an admin can always get back. */
@@ -34,6 +35,7 @@ export default function SiteLayout() {
         </Paused>
       </main>
       <SiteFooter />
+      <Tsci />
       <WhatsAppFab />
       <TabBar />
     </>

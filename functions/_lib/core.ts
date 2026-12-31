@@ -1,4 +1,5 @@
 // Shared by all API functions: the session cookie and the way to TSC's data (the Core object in workers/core).
+import { noEmoji } from "../../workers/core/plain";
 import type { Core, Result } from "../../workers/core/index";
 
 export interface Env {
@@ -9,13 +10,14 @@ export interface Env {
 
 /** test.tscmmh.pages.dev works on its own copy of the data; every other address is the real one. */
 export const core = (env: Env, req: Request) =>
-  env.CORE.get(env.CORE.idFromName(new URL(req.url).hostname === "test.tscmmh.pages.dev" ? "test" : "main"), { locationHint: "apac" }) as unknown as Pick<Core, "rpc" | "me" | "login" | "signup" | "logout" | "resetMail" | "resetLink" | "resetCheck" | "resetSave" | "changePassword" | "mailOff"> & { fetch(r: Request): Promise<Response> };
+  env.CORE.get(env.CORE.idFromName(new URL(req.url).hostname === "test.tscmmh.pages.dev" ? "test" : "main"), { locationHint: "apac" }) as unknown as Pick<Core, "rpc" | "me" | "login" | "signup" | "logout" | "resetMail" | "resetLink" | "resetCheck" | "resetSave" | "changePassword" | "mailOff" | "tsci"> & { fetch(r: Request): Promise<Response> };
 
+const text = (body: string, headers: Record<string, string>) => new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
 const STATUS: Record<string, number> = { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS423: 423, TS429: 429, rate_limited: 429, invalid_credentials: 401, account_suspended: 403, user_already_exists: 409, server_error: 500, TS503: 503 };
-export const reply = (r: Result, headers: Record<string, string> = {}) => (r.error ? json(r.error, STATUS[r.error.code] ?? 422) : json(r.data, 200, headers));
+export const reply = (r: Result, headers: Record<string, string> = {}) => (r.error ? json(r.error, STATUS[r.error.code] ?? 422) : text(noEmoji(JSON.stringify(r.data)), headers));
 
 const COOKIE = "tsc_session";
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");

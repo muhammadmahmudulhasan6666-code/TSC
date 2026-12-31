@@ -1,4 +1,4 @@
-import { Ban, Download, Gift, KeyRound, Loader2, MessageCircle, Rocket, RotateCcw, Search, Send, Sparkles, StickyNote, Trash2, X } from "lucide-react";
+import { Ban, Check, Download, Gift, KeyRound, Loader2, MessageCircle, Rocket, RotateCcw, Search, Send, Sparkles, StickyNote, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
@@ -131,7 +131,7 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
                 onClick={() => window.confirm(`${has ? x.removeRole : x.grantRole}: ${r}?`) && done(() => rpc("admin_set_role", { _user: id, _role: r, _grant: !has }))}
                 className={cn("rounded-full border px-3 py-1.5 text-sm font-bold", has ? "border-primary bg-primary/10 text-primary" : "border-border-strong text-muted")}
               >
-                {has ? "✓ " : "+ "}
+                {has ? <Check className="mr-1 inline size-4" aria-hidden /> : "+ "}
                 {t.dash.role[r]}
               </button>
             );
@@ -253,7 +253,7 @@ export default function AdminUsers() {
   const x = t.admin;
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
-  const [role, setRole] = useState<string>("all");
+  const [role, setRole] = useState<string>(params.get("role") ?? "all");
   const [data, setData] = useState<{ total: number; items: U[] } | null>(null);
   const [limit, setLimit] = useState(50);
   const [open, setOpen] = useState<string | null>(params.get("open"));

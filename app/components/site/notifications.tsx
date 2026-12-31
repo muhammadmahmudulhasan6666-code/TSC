@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, BellOff, BellRing } from "lucide-react";
+import { Bell, BellOff, BellRing, BookOpen, CalendarCheck, CreditCard, KeyRound, Megaphone, MessageCircle, Trophy, UserRound, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
@@ -19,6 +19,19 @@ export interface Note {
   created_at: string;
   /** Our own page this is about. */
   link: string;
+}
+
+const ICONS: [RegExp, typeof Bell][] = [
+  [/payment|refund|payout/, CreditCard], [/verification|profile|moderation|users/, UserRound], [/message|support/, MessageCircle], [/unlock|request/, KeyRound],
+  [/trial/, CalendarCheck], [/post/, Megaphone], [/match(es)?$/, Zap], [/note|librar|selling|material|content/, BookOpen], [/mathsprint/, Trophy],
+];
+export function NoteIcon({ link }: { link: string }) {
+  const Icon = ICONS.find(([re]) => re.test(link))?.[1] ?? Bell;
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+      <Icon className="size-[1.1rem]" aria-hidden />
+    </span>
+  );
 }
 
 /** Bell with unread count; live over the site's own socket; glass dropdown with the latest 20. */
@@ -51,6 +64,8 @@ export function NotificationBell() {
     if (!d) return;
     setItems(d.items);
     setUnread(d.unread);
+    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    (d.unread ? nav.setAppBadge?.(d.unread) : nav.clearAppBadge?.())?.catch(() => {});
   }, [me]);
 
   useEffect(() => {
@@ -96,7 +111,7 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
-            className="glass glass-strong fixed inset-x-3 top-[84px] z-50 max-h-[70svh] overflow-hidden rounded-[22px] shadow-[var(--shadow-lift)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[380px]"
+            className="fixed inset-x-3 top-[84px] z-50 max-h-[70svh] overflow-hidden rounded-[22px] border border-border-strong bg-surface shadow-[var(--shadow-lift)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[380px]"
           >
             <div className="relative flex items-center justify-between border-b border-border px-4 py-3">
               <p className="font-bold">{t.notif.title}</p>
@@ -110,13 +125,16 @@ export function NotificationBell() {
               {items.length === 0 && <li className="px-4 py-10 text-center text-muted">{t.notif.empty}</li>}
               {items.map((n) => (
                 <li key={n.id} className={cn("border-b border-border last:border-0", !n.is_read && "bg-primary/5")}>
-                  <Link to={href(n.link)} className="block px-4 py-3 hover:bg-text/4" onClick={() => { setOpen(false); if (!n.is_read) rpc("mark_notifications_read", { _id: n.id }).then(load); }}>
-                  <p className="flex items-start gap-2 font-bold">
+                  <Link to={href(n.link)} className="flex gap-3 px-4 py-3 hover:bg-text/4" onClick={() => { setOpen(false); if (!n.is_read) rpc("mark_notifications_read", { _id: n.id }).then(load); }}>
+                  <NoteIcon link={n.link} />
+                  <span className="min-w-0 flex-1">
+                  <span className="flex items-start gap-2 font-bold">
                     {!n.is_read && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-hidden />}
                     <span className="min-w-0 break-words">{n.title}</span>
-                  </p>
-                  <p className="mt-0.5 break-words text-sm text-muted">{n.message}</p>
-                  <p className="mt-1 text-xs text-muted/80">{formatDate(n.created_at, locale, { dateStyle: "medium", timeStyle: "short" })}</p>
+                  </span>
+                  <span className="mt-0.5 block break-words text-sm text-muted">{n.message}</span>
+                  <span className="mt-1 block text-xs text-muted/80">{formatDate(n.created_at, locale, { dateStyle: "medium", timeStyle: "short" })}</span>
+                  </span>
                   </Link>
                 </li>
               ))}

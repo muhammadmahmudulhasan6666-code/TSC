@@ -1,4 +1,5 @@
 // Helpers shared by every function: errors, input cleaning, the contact detector, dates.
+import { plainText } from "./plain.ts";
 import { queueMail } from "./outbox.ts";
 import type { Db, Row } from "./db.ts";
 
@@ -129,7 +130,7 @@ export const connected = (c: Ctx, student: string | null, teacher: string | null
   c.db.has("smart_match_requests", ["requester_id = ? AND status IN ('proposed', 'completed') AND coalesce(teacher_2, teacher_1) = ?", student, teacher]);
 
 export const notify = (c: Ctx, user: string, type: string, title: string, message: string, metadata: Row = {}) =>
-  void queueMail(c, c.db.insert("notifications", { user_id: user, type, title, message, metadata })!);
+  void queueMail(c, c.db.insert("notifications", { user_id: user, type, title: plainText(title), message: plainText(message), metadata })!);
 export const audit = (c: Ctx, action: string, table: string | null, target: string | null, details: Row = {}) => {
   mustAdmin(c);
   c.db.insert("admin_audit_log", { admin_user_id: c.uid, action_type: action, target_table: table, target_id: target, action_details: details });

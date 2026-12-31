@@ -114,7 +114,7 @@ export function Stats({ items }: { items: [label: string, value: React.ReactNode
 }
 
 /** Page shell for every admin screen: guards the role and links back to the admin home. */
-export function AdminPage({ title, actions, children, wide = true }: { title: string; actions?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
+export function AdminPage({ title, actions, children, wide = true, hideTitle }: { title: string; hideTitle?: boolean; actions?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
   const { me, ready } = useRequireAuth();
   if (ready && me && !isAdminRole(me)) {
     return (
@@ -127,10 +127,12 @@ export function AdminPage({ title, actions, children, wide = true }: { title: st
   return (
     <AdminShell>
       <div className={cn("grid grid-cols-1 gap-5 pb-28 pt-2 lg:pt-0 [&>*]:min-w-0", !wide && "max-w-3xl")}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="text-3xl sm:text-4xl">{title}</h1>
-          {actions}
-        </div>
+        {!hideTitle && (
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h1 className="text-3xl sm:text-4xl">{title}</h1>
+            {actions}
+          </div>
+        )}
         {children}
       </div>
     </AdminShell>

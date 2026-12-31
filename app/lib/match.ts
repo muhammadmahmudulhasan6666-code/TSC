@@ -74,6 +74,8 @@ export const teacherMatches = () => call<TeacherMatch[]>("teacher_matches");
 export const requestReplacement = (id: string, reason?: string) => call<void>("request_match_replacement", { _match: id, _reason: reason || null });
 export const completeMatch = (id: string) => call<void>("complete_match", { _match: id });
 export const adminListMatches = (status: string) => call<AdminMatch[]>("admin_list_matches", { _status: status });
+export interface MatchPick { tsc_id: string; full_name: string | null; photo_url: string | null; institution: string | null; district: string | null; trust_score: number; score: number; why: string[]; check: string[] }
+export const adminMatchSuggestions = (id: string) => call<MatchPick[]>("admin_match_suggestions", { _match: id });
 export const adminAssignMatch = (id: string, tscId: string, note?: string) => call<void>("admin_assign_match", { _match: id, _teacher_tsc: tscId, _note: note || null });
 export const adminUnfulfillMatch = (id: string, note?: string) => call<void>("admin_unfulfill_match", { _match: id, _note: note || null });
 

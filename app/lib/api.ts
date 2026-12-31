@@ -13,6 +13,9 @@ export interface HomeStats {
   top_institutions: { code: string; n: number }[];
 }
 
+/** See workers/core/trust.ts. */
+export interface Trust { total: number; profile: number; identity: number; work: number; nid: boolean; university: boolean; is_new: boolean }
+
 export interface TeacherCard {
   tsc_id: string;
   full_name: string | null;
@@ -36,6 +39,7 @@ export interface TeacherCard {
   average_rating: number;
   total_reviews: number;
   trust_score: number;
+  trust?: Trust;
   /** Paid Profile Boost is active — shown on the card so the placement is never mistaken for a ranking. */
   boosted?: boolean;
 }

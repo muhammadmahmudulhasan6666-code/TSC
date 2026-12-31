@@ -43,7 +43,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Installable app + offline fallback (production builds only). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker' in navigator && !/localhost|127\\.0\\.0\\.1/.test(location.hostname)){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}`,
+            __html: `addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.tscInstall=e;dispatchEvent(new Event('tsc-install'))});addEventListener('appinstalled',()=>{window.tscInstall=null;dispatchEvent(new Event('tsc-install'))});if('serviceWorker' in navigator && !/localhost|127\\.0\\.0\\.1/.test(location.hostname)){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}`,
           }}
         />
       </body>

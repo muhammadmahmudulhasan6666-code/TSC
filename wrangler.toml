@@ -11,6 +11,10 @@ bucket_name = "tsc-public"
 binding = "PRIVATE_BUCKET"
 bucket_name = "tsc-private"
 
+# TSCI (functions/api/tsci.ts); free up to 10,000 neurons a day.
+[ai]
+binding = "AI"
+
 # TSC's live data and login (workers/core). Deploy it before the site.
 [[durable_objects.bindings]]
 name = "CORE"

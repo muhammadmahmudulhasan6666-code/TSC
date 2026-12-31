@@ -9,6 +9,7 @@ import { formatDate } from "~/lib/format";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import type { Note } from "~/components/site/notifications";
+import { AppSetup } from "~/components/site/app-setup";
 import { NotificationSettings } from "~/components/site/notification-settings";
 
 export const meta = () => [{ title: "Notifications — TSC" }, { name: "robots", content: "noindex" }];
@@ -30,6 +31,7 @@ export default function Notifications() {
         <h1 className="text-3xl sm:text-4xl">{t.notif.title}</h1>
         {!!d?.unread && <Button size="sm" variant="secondary" onClick={() => call("mark_notifications_read").then(load)}><CheckCheck aria-hidden />{t.notif.markAll}</Button>}
       </div>
+      <AppSetup />
       <NotificationSettings />
       <Card>
         {d?.items.length === 0 && <CardBody className="py-12 text-center text-muted">{t.notif.empty}</CardBody>}

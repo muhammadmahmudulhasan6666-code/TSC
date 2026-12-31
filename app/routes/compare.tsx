@@ -55,7 +55,7 @@ export default function Compare() {
           <span className="text-muted">{x.noReviewsYet}</span>
         ),
     ],
-    [x.rows.trust, (p) => (p.total_reviews > 0 ? <TrustRing score={p.trust_score} size={44} label={x.rows.trust} /> : <span className="text-muted">—</span>)],
+    [x.rows.trust, (p) => <TrustRing score={p.trust_score} size={44} label={x.rows.trust} />],
     [x.rows.students, (p) => (p.total_students_taught ? formatNumber(p.total_students_taught, locale) : "—")],
   ];
 

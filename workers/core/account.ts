@@ -1,6 +1,7 @@
 // Own profile, dashboard, uploads, messages, referrals, support.
 import type { Row } from "./db.ts";
 import { settingOr } from "./control.ts";
+import { myTrust } from "./teachers.ts";
 import {
   type Ctx, DAY, H, MEDIA, V, ago, audit, bool, card, digits, fail, hasRole, int, isAdmin, left, list, mustAdmin, mustLogin, ne, noContact, notify, nt, num, setting, str, tscIdOf,
 } from "./util.ts";
@@ -142,7 +143,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     return {
       student: s && { ...s, open_posts: n("tuition_posts", "author_id = ? AND status = 'open'", me), hand_raises: D.val("SELECT coalesce(sum(hand_raise_count), 0) FROM tuition_posts WHERE author_id = ? AND status = 'open'", me) },
       teacher: t && {
-        ...t, documents: n("verification_documents", "user_id = ?", me), views_30d: n("profile_views", "teacher_id = ? AND viewed_at > ?", me, ago(c, 30 * DAY)), views_total: n("profile_views", "teacher_id = ?", me),
+        ...t, trust: myTrust(c, me!), documents: n("verification_documents", "user_id = ?", me), views_30d: n("profile_views", "teacher_id = ? AND viewed_at > ?", me, ago(c, 30 * DAY)), views_total: n("profile_views", "teacher_id = ?", me),
         boosted: D.has("profile_boosts", ["teacher_id = ? AND status = 'active' AND ends_at > ?", me, D.now]),
       },
       pending_payments: n("payment_requests", "user_id = ? AND status = 'pending' AND trx_id IS NULL AND amount_bdt > 0", me),
@@ -232,7 +233,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     const code = String(a._code).toUpperCase(), ref = D.val<string>("SELECT user_id FROM user_profiles WHERE upper(referral_code) = ?", code);
     if (!ref || ref === me) return false;
     if (!D.insert("referrals", { referrer_id: ref, referee_id: me, code }, true)) return false;
-    notify(c, ref, "referral", "আপনার link দিয়ে নতুন কেউ যোগ দিয়েছেন 🎉", "Profile সম্পূর্ণ করলে আপনার reward যোগ হবে।");
+    notify(c, ref, "referral", "আপনার link দিয়ে নতুন কেউ যোগ দিয়েছেন", "Profile সম্পূর্ণ করলে আপনার reward যোগ হবে।");
     return true;
   },
   my_referral(c) {
@@ -255,7 +256,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
   admin_set_ambassador(c, a) {
     mustAdmin(c);
     c.db.update("ambassadors", { status: a._status, tier: str(a._tier) ?? undefined }, { user_id: a._user });
-    notify(c, a._user, "referral", a._status === "active" ? "আপনি এখন TSC Ambassador 🌟" : "Ambassador আবেদন", "");
+    notify(c, a._user, "referral", a._status === "active" ? "আপনি এখন TSC Ambassador" : "Ambassador আবেদন", "");
   },
   admin_list_ambassadors(c) {
     if (!isAdmin(c)) return null;
@@ -281,6 +282,6 @@ export function qualifyReferrals(c: Ctx) {
     if (done < 80) continue;
     D.update("referrals", { status: "rewarded" }, { id: f.id });
     D.insert("vouchers", { user_id: f.referrer_id, amount_bdt: amt, reason: "referral" });
-    notify(c, f.referrer_id, "referral", `Referral reward: ৳${amt} ছাড় 🎁`, "আপনার আমন্ত্রিত বন্ধু profile সম্পূর্ণ করেছেন।");
+    notify(c, f.referrer_id, "referral", `Referral reward: ৳${amt} ছাড়`, "আপনার আমন্ত্রিত বন্ধু profile সম্পূর্ণ করেছেন।");
   }
 }

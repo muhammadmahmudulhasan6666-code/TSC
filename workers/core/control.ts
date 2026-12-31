@@ -1,4 +1,5 @@
 // Admin: notification mail, unlock monitor, work done on someone's behalf, referrals, tutorials, system health.
+import { plainText } from "./plain.ts";
 import type { Row } from "./db.ts";
 import { newPayment, refund, setPayment } from "./money.ts";
 import { dailyLimit, linkOf, prefsOf, sentToday } from "./outbox.ts";
@@ -59,14 +60,21 @@ export const control: Record<string, (c: Ctx, a: any) => any> = {
     const n = Math.min(Math.max(Number(a._limit) || 20, 1), 100), before = str(a._before);
     return {
       items: c.db.all("SELECT id, type, title, message, is_read, created_at, metadata FROM notifications WHERE user_id = ?1 AND (?2 IS NULL OR created_at < ?2) ORDER BY created_at DESC LIMIT ?3", c.uid, before, n).map((x) => {
-        const link = linkOf(x);
+        const link = linkOf(x), who = link.startsWith("/admin") && x.type !== "admin" && x.metadata?.user_id ? card(c, x.metadata.user_id) : null;
         delete x.metadata;
-        return { ...x, link };
+        // Old admin notices only said "a user"; name the person.
+        return { ...x, title: plainText(x.title), message: who?.tsc_id ? `${who.full_name ?? ""} (${who.tsc_id}): ${x.message}`.trim() : x.message, link };
       }),
       unread: c.db.count("notifications", { user_id: c.uid, is_read: false }),
     };
   },
   mark_notifications_read: (c, a) => void c.db.update("notifications", { is_read: true }, { user_id: c.uid, is_read: false, ...(ne(a._id) ? { id: String(a._id) } : {}) }),
+  /** An admin without a student or teacher profile has no other place for a name. */
+  set_my_name(c, a) {
+    mustAdmin(c);
+    const name = String(a._name ?? "").trim().replace(/\s+/g, " ").slice(0, 60) || fail("name missing", "TS422");
+    c.db.update("auth_users", { raw_user_meta_data: { ...c.db.get("auth_users", { id: c.uid })?.raw_user_meta_data, full_name: name } }, { id: c.uid });
+  },
   my_notification_prefs(c) {
     const p = prefsOf(c, mustLogin(c));
     return { email: !!p.email_on, push: !!p.push_on, address: c.db.val("SELECT email FROM auth_users WHERE id = ?", c.uid) };
@@ -100,7 +108,7 @@ export const control: Record<string, (c: Ctx, a: any) => any> = {
   },
   admin_test_notification(c) {
     mustAdmin(c);
-    notify(c, c.uid!, "admin", "TSC notification ঠিকমতো চলছে ✅", "App, phone আর email: তিন জায়গাতেই এই খবরটা পাওয়ার কথা।", { link: "/admin/emails", email: true });
+    notify(c, c.uid!, "admin", "TSC notification ঠিকমতো চলছে", "App, phone আর email: তিন জায়গাতেই এই খবরটা পাওয়ার কথা।", { link: "/admin/emails", email: true });
   },
 
   // ── Contact unlocks ──
@@ -178,7 +186,7 @@ export const control: Record<string, (c: Ctx, a: any) => any> = {
       ["match", "SELECT id, requester_id, updated_at, code, status, 'matches' FROM smart_match_requests"],
       ["post", "SELECT id, author_id, created_at, code, status, 'posts' FROM tuition_posts"],
       ["trial", "SELECT id, student_id, updated_at, code || coalesce(' · ' || subject, ''), status, 'quality' FROM trial_bookings"],
-      ["review", "SELECT id, reviewer_id, created_at, rating || '★ ' || substr(coalesce(comment, ''), 1, 90), status, 'quality' FROM reviews"],
+      ["review", "SELECT id, reviewer_id, created_at, rating || '/5 · ' || substr(coalesce(comment, ''), 1, 90), status, 'quality' FROM reviews"],
       ["document", "SELECT id, user_id, created_at, doc_type, status, 'verification' FROM verification_documents"],
       ["message", "SELECT id, user_id, created_at, substr(body, 1, 120), CASE WHEN from_admin THEN 'admin' ELSE 'new' END, 'messages' FROM messages"],
       ["support", "SELECT id, user_id, created_at, coalesce(subject, substr(message, 1, 90), name, kind), status, 'support' FROM support_requests"],

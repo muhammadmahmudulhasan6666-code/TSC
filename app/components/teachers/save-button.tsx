@@ -9,7 +9,7 @@ import { mySavedIds, toggleSaved } from "~/lib/trials";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 
-/** ♡ Save / Saved toggle. Logged-out users are sent to log in and brought back. */
+/** Save / Saved toggle. Logged-out users are sent to log in and brought back. */
 export function SaveButton({ tscId, className }: { tscId: string; className?: string }) {
   const { t, href } = useLocale();
   const { me } = useAuth();

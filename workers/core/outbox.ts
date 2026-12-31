@@ -11,6 +11,17 @@ const KINDS: Record<string, [link: string, mail: 0 | 1 | 2 | 3]> = {
   profile: ["/dashboard/profile", 2], media: ["/dashboard/profile", 3], boost: ["/dashboard", 2], gift: ["/dashboard", 2], message: ["/dashboard/messages", 3], review: ["/dashboard", 3],
   referral: ["/dashboard/referral", 3], material: ["/free-materials", 3], community: ["/alap-salap", 0], support: ["/admin/support", 1], broadcast: ["/dashboard", 0], admin: ["/admin", 0],
 };
+const OLD_SOURCE: Record<string, string> = {
+  gift_requests: "/admin/users", pending_profile_changes: "/admin/moderation", contact_submissions: "/admin/support", free_materials: "/admin/content", payment_info_submissions: "/admin/payments",
+  notes_listings: "/dashboard/selling", mynotes_purchase_pending: "/admin/mynotes", mynotes_payout_pending: "/admin/mynotes",
+};
+const OLD_KINDS: Record<string, string> = {
+  admin_message: "/dashboard/messages", quick_request: "/admin/support", payment_review: "/admin/payments", contact_unlock_request: "/dashboard/requests", contact_unlock_accepted: "/dashboard/unlocks",
+  booking_request: "/dashboard/trials", booking_confirmed: "/dashboard/trials", payment_completed: "/dashboard/trials", payment_verified: "/dashboard/portfolio", match_confirmation: "/dashboard",
+  gift_approved: "/dashboard", gift_request: "/dashboard", gift_connects: "/dashboard", gift_rejected: "/dashboard", content_moderation: "/dashboard/posts",
+  mynotes_payout: "/dashboard/selling", mynotes_sale: "/dashboard/selling", mynotes_sale_earnings: "/dashboard/selling", mynotes_purchase_approved: "/dashboard/library", mynotes_review_approved: "/dashboard/library",
+  ambassador_approved: "/dashboard/referral", ambassador_referral_received: "/dashboard/referral",
+};
 const WAIT = { 1: MIN, 2: 5 * MIN, 3: 20 * MIN, 4: 5 * MIN } as Record<number, number>;
 /** Kept free of the daily limit for urgent mail. */
 const RESERVE = 25;
@@ -18,8 +29,12 @@ const plus = (c: Ctx, ms: number) => new Date(Date.parse(c.db.now) + ms).toISOSt
 
 /** Our own page a notification opens; an outside address is never followed. */
 export function linkOf(n: Row): string {
-  const own = n.metadata?.link;
-  return typeof own === "string" && /^\/(?!\/)/.test(own) ? own : (KINDS[n.type]?.[0] ?? "/dashboard");
+  const m = n.metadata ?? {};
+  if (typeof m.link === "string" && /^\/(?!\/)/.test(m.link)) return m.link;
+  // Notices written by the old site say what they were about in their metadata.
+  const old = OLD_SOURCE[m.source_table] ?? OLD_SOURCE[m.kind];
+  if (old && !(m.source_table === "notes_listings")) return m.source_table === "gift_requests" && m.user_id ? `/admin/users?open=${m.user_id}` : old;
+  return KINDS[n.type]?.[0] ?? OLD_KINDS[n.type] ?? (m.source_table === "notes_listings" ? "/dashboard/selling" : "/dashboard/notifications");
 }
 export function prefsOf(c: Ctx, user: string): Row {
   return c.db.get("notification_prefs", { user_id: user }) ?? c.db.insert("notification_prefs", { user_id: user, email_on: 1, push_on: 1, token: crypto.randomUUID().replace(/-/g, "") })!;

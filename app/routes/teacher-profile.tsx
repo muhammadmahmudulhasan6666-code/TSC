@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, redirect, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/teacher-profile";
+import { TrustCard } from "~/components/teachers/trust";
 import { useLocale } from "~/i18n";
 import { getPublicTeacher, publicRpc, type TeacherProfile } from "~/lib/api";
 import { formatDate, formatNumber } from "~/lib/format";
@@ -175,12 +176,10 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
                 </span>
               </div>
             </div>
-            {p.total_reviews > 0 && (
-              <div className="flex flex-col items-center gap-1 sm:items-end">
-                <TrustRing score={p.trust_score} size={76} label={x.trustScore} />
-                <span className="text-xs font-bold text-muted">{x.trustScore}</span>
-              </div>
-            )}
+            <div className="flex flex-col items-center gap-1">
+              <TrustRing score={p.trust_score} size={76} label={x.trustScore} />
+              <span className="text-xs font-bold text-muted">{x.trustScore}</span>
+            </div>
           </CardBody>
         </Card>
       </Reveal>
@@ -195,6 +194,11 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
               </CardBody>
             </Card>
           </Reveal>
+          {p.trust && (
+            <Reveal from="orbitLeft" delay={0.05}>
+              <TrustCard trust={p.trust} />
+            </Reveal>
+          )}
           {p.subjects.length > 0 && (
             <Reveal from="orbitLeft" delay={0.08}>
               <Card>
@@ -333,7 +337,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
                     {formatDate(p.created_at, locale, { year: "numeric", month: "long" })}
                   </Fact>
                 </dl>
-                {p.total_reviews > 0 && <p className="mt-5 text-xs text-muted">{x.trustHint}</p>}
+
               </CardBody>
             </Card>
           </Reveal>

@@ -1,13 +1,12 @@
-import { Loader2, Undo2, UserCheck, Wand2 } from "lucide-react";
+import { Check, CircleAlert, Loader2, Undo2, UserCheck, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { GOALS, LEARNING_STYLES, SUBJECTS, TEACHER_QUALITIES, TIME_SLOTS, DAYS, label, levelLabel } from "~/data/education";
 import { districtLabel } from "~/data/geo";
-import { searchTeachers, type TeacherCard } from "~/lib/api";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatTaka } from "~/lib/format";
-import { adminAssignMatch, adminListMatches, adminUnfulfillMatch, type AdminMatch } from "~/lib/match";
+import { adminAssignMatch, adminListMatches, adminMatchSuggestions, adminUnfulfillMatch, type AdminMatch, type MatchPick } from "~/lib/match";
 import { cn } from "~/lib/cn";
 import { AdminPage } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
@@ -17,20 +16,13 @@ import { matchTone } from "./my-matches";
 
 export const meta = () => [{ title: "Smart Match — TSC Admin" }, { name: "robots", content: "noindex" }];
 
-/** Teachers in the same district (and subject, when the data allows) as quick picks for the admin. */
-async function candidates(m: AdminMatch): Promise<TeacherCard[]> {
-  const base = { district: m.mode_text === "online" ? undefined : m.district ?? undefined, gender: m.teacher_gender === "any" ? undefined : m.teacher_gender, limit: 6 };
-  const bySubject = await searchTeachers({ ...base, subject: m.subjects[0] });
-  return bySubject.items.length ? bySubject.items : (await searchTeachers(base)).items;
-}
-
 function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
   const { t, locale } = useLocale();
   const x = t.match;
   const [tsc, setTsc] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [picks, setPicks] = useState<TeacherCard[] | null>(null);
+  const [picks, setPicks] = useState<MatchPick[] | null>(null);
   const open = m.status === "searching" || m.status === "replacement_requested";
   const L = <T extends { code: string; bn: string; en: string }>(list: T[], codes: string[]) => codes.map((c) => label(list, c, locale)).join(", ");
 
@@ -99,32 +91,32 @@ function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
 
         {open && (
           <div className="grid gap-2 border-t border-border pt-3">
-            <Button size="sm" variant="secondary" className="justify-self-start" onClick={() => candidates(m).then(setPicks).catch(() => setPicks([]))}>
+            <Button size="sm" variant="secondary" className="justify-self-start" onClick={() => adminMatchSuggestions(m.id).then(setPicks).catch(() => setPicks([]))}>
               <Wand2 aria-hidden />
               {locale === "bn" ? "মানানসই Teacher দেখাও" : "Suggest teachers"}
             </Button>
             {picks && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {picks
-                  .filter((p) => p.tsc_id !== m.t1?.tsc_id)
-                  .map((p) => (
-                    <button
-                      key={p.tsc_id}
-                      type="button"
-                      onClick={() => setTsc(p.tsc_id)}
-                      className={cn("flex w-44 shrink-0 items-center gap-2 rounded-2xl border p-2 text-left text-sm", tsc === p.tsc_id ? "border-primary bg-primary/8" : "border-border-strong")}
-                    >
-                      <Avatar name={p.full_name} url={p.photo_url} size={36} />
-                      <span className="min-w-0">
-                        <span className="block truncate font-bold">{p.full_name || p.tsc_id}</span>
-                        <span className="block truncate text-xs text-muted">
-                          {p.tsc_id} · {p.institution ?? p.university_name ?? ""}
+              <ul className="grid gap-2">
+                {picks.map((p) => (
+                  <li key={p.tsc_id}>
+                    <button type="button" aria-pressed={tsc === p.tsc_id} onClick={() => setTsc(p.tsc_id)} className={cn("grid w-full gap-2 rounded-2xl border p-3 text-left text-sm", tsc === p.tsc_id ? "border-primary bg-primary/8" : "border-border-strong bg-surface/70")}>
+                      <span className="flex items-center gap-3">
+                        <Avatar name={p.full_name} url={p.photo_url} size={44} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold [overflow-wrap:anywhere]">{p.full_name || p.tsc_id}</span>
+                          <span className="block text-xs text-muted">{[p.tsc_id, p.institution, p.district, `Trust ${p.trust_score}`].filter(Boolean).join(" · ")}</span>
                         </span>
+                        <span className="tabular shrink-0 rounded-full bg-brand-soft px-3 py-1 font-bold text-brand">{p.score}%</span>
+                      </span>
+                      <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {p.why.map((w) => <span key={w} className="inline-flex items-center gap-1 text-brand"><Check className="size-3.5" aria-hidden />{w}</span>)}
+                        {p.check.map((w) => <span key={w} className="inline-flex items-center gap-1 text-muted"><CircleAlert className="size-3.5" aria-hidden />{w}</span>)}
                       </span>
                     </button>
-                  ))}
-                {picks.length === 0 && <p className="text-sm text-muted">—</p>}
-              </div>
+                  </li>
+                ))}
+                {picks.length === 0 && <li className="text-sm text-muted">{locale === "bn" ? "এই চাহিদায় এখন কেউ মিলছে না।" : "Nobody fits this request yet."}</li>}
+              </ul>
             )}
             <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
               <input value={tsc} onChange={(e) => setTsc(e.target.value.toUpperCase())} placeholder={x.assignPh} className="tabular h-11 rounded-[14px] border border-border-strong bg-surface/80 px-3 focus:border-primary focus:outline-none" />

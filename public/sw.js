@@ -1,11 +1,11 @@
 // TSC service worker: hashed assets and fonts cache-first; pages network-first with an offline fallback.
 // API calls (/api/*) are never cached. A push only wakes this up; the text comes from our own API with the visitor's cookie.
-const VERSION = "tsc-v2";
+const VERSION = "tsc-v3";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/", "/__spa-fallback.html"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(PAGES).then((c) => c.addAll(["/", "/__spa-fallback"])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (e) => {
           if (res.ok) caches.open(PAGES).then((c) => c.put(req, res.clone()));
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("/__spa-fallback.html"))),
+        .catch(() => caches.match(req).then((hit) => hit || caches.match("/__spa-fallback"))),
     );
   }
 });
@@ -52,7 +52,8 @@ self.addEventListener("push", (e) => {
       .catch(() => null)
       .then((d) => {
         const n = d?.items?.find((x) => !x.is_read);
-        return self.registration.showNotification(n?.title || "TSC", { body: n?.message || "নতুন একটা খবর আছে।", icon: "/brand/icon-192.png", badge: "/favicon-64.png", tag: n?.id || "tsc", data: n?.link || "/dashboard" });
+        self.navigator.setAppBadge?.(d?.unread || 1).catch(() => {}); // the number on the app's icon
+        return self.registration.showNotification(n?.title || "TSC", { body: n?.message || "নতুন একটা খবর আছে।", icon: "/brand/icon-192.png", badge: "/brand/badge-96.png", tag: n?.id || "tsc", vibrate: [120, 60, 120], timestamp: Date.parse(n?.created_at) || Date.now(), data: n?.link || "/dashboard" });
       }),
   );
 });

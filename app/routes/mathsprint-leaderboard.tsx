@@ -48,7 +48,7 @@ export default function Leaderboard() {
             <ol className="grid gap-1.5">
               {rows.map((r, i) => (
                 <li key={i} className={cn("flex items-center gap-3 rounded-2xl px-3 py-2.5", r.rank <= 3 ? "bg-gold-soft" : "bg-surface/60")}>
-                  <span className="tabular w-8 text-center text-lg font-bold">{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : formatNumber(r.rank, locale)}</span>
+                  <span className="tabular w-8 text-center text-lg font-bold">{r.rank <= 3 ? <Trophy className={cn("mx-auto size-6", ["text-gold", "text-muted", "text-[#a8642a]"][r.rank - 1])} aria-label={formatNumber(r.rank, locale)} /> : formatNumber(r.rank, locale)}</span>
                   <span className="min-w-0 flex-1">
                     <b className="block truncate">{r.name}</b>
                     {r.institution_name && <span className="block truncate text-xs text-muted">{r.institution_name}</span>}

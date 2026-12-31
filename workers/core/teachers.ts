@@ -1,31 +1,41 @@
 // Public teacher search and profiles, home page numbers, reviews, saved teachers, portfolios.
 import type { Row } from "./db.ts";
 import { createPayment } from "./money.ts";
+import { type Trust, trustOf } from "./trust.ts";
 import {
   BD_PHONE, type Ctx, DAY, H, V, VSQL, ago, audit, addMonths, card, connected, digits, fail, findContact, int, isAdmin, left, list, mustAdmin, mustLogin, ne, noContact, notify, nt, num, round, setting,
   str, teacherId, verifiedTeacher, words,
 } from "./util.ts";
 
-const clamp = (n: number) => Math.min(Math.max(n, 0), 1);
-export const trustScore = (t: Row) =>
-  Math.round(clamp(t.average_rating / 5) * 30 + clamp(t.booking_completion_rate / 100) * 25 + clamp(t.total_reviews / 50) * 20 + clamp(t.total_students_taught / 20) * 15 + 7 + (t.is_tsc_certified ? 3 : 0));
+/** Approved document kinds and completed trials of every teacher. */
+function proof(c: Ctx, user?: string) {
+  const docs = new Map<string, Set<string>>(), trials = new Map<string, number>();
+  for (const d of c.db.all("SELECT user_id, doc_type FROM verification_documents WHERE status = 'verified' AND (?1 IS NULL OR user_id = ?1)", user ?? null)) docs.set(d.user_id, (docs.get(d.user_id) ?? new Set()).add(d.doc_type));
+  for (const b of c.db.all("SELECT teacher_id, count(*) AS n FROM trial_bookings WHERE status = 'completed' AND (?1 IS NULL OR teacher_id = ?1) GROUP BY 1", user ?? null)) trials.set(b.teacher_id, b.n);
+  return (t: Row) => trustOf(t, docs.get(t.user_id) ?? new Set(), trials.get(t.user_id));
+}
+export const myTrust = (c: Ctx, user: string) => {
+  const t = c.db.get("teacher_profiles", { user_id: user });
+  return t && proof(c, user)(t);
+};
 
 let cache: { key: string; at: number; rows: Row[] } | null = null;
 export const dropCache = () => void (cache = null);
 /** Every visible teacher (verified, account active). Kept in memory until a related table changes or a minute passes. */
 export function publicTeachers(c: Ctx): Row[] {
-  const D = c.db, key = ["teacher_profiles", "user_profiles", "profile_boosts", "institutions"].map((t) => D.ver[t] ?? 0).join();
+  const D = c.db, key = ["teacher_profiles", "user_profiles", "profile_boosts", "institutions", "verification_documents", "trial_bookings"].map((t) => D.ver[t] ?? 0).join();
   if (cache?.key === key && Date.now() - cache.at < 60_000) return cache.rows;
   const inst = D.find("institutions", {}, "ORDER BY sort_order").map((i) => ({ code: i.code, re: new RegExp(i.pattern.replace(/\\m|\\M/g, "\\b"), "i") }));
   const boosted = new Set(D.all("SELECT teacher_id FROM profile_boosts WHERE status = 'active' AND ends_at > ?", D.now).map((r) => r.teacher_id));
+  const trust = proof(c);
   const rows = D.all(`SELECT t.* FROM teacher_profiles t JOIN user_profiles u ON u.user_id = t.user_id AND u.user_status = 'active' WHERE t.${VSQL} ORDER BY t.tsc_id`).map((t) => {
-    const uni = nt(t.university_name);
+    const uni = nt(t.university_name), score: Trust = trust(t);
     return {
       tsc_id: t.tsc_id, full_name: t.full_name, gender: t.gender, photo_url: t.profile_photo_url, university_name: t.university_name, institution: (uni && inst.find((i) => i.re.test(uni))?.code) || null,
       department: t.department, academic_year: t.academic_year, experience_years: t.experience_years, subjects: t.subjects_offered, teaching_level: t.teaching_level, district: t.district, thana: t.thana,
       mode: t.teaching_mode_offered, hourly_rate_online: t.hourly_rate_online, monthly_rate_inperson: t.monthly_rate_inperson, rate_negotiable: t.rate_negotiable, bio_summary: t.bio_summary,
       is_tsc_certified: t.is_tsc_certified, is_online_certified: t.is_online_certified, is_featured: t.is_featured, average_rating: t.average_rating, total_reviews: t.total_reviews,
-      total_students_taught: t.total_students_taught, trust_score: trustScore(t), completion: t.profile_completion_percentage, created_at: t.created_at, boosted: boosted.has(t.user_id),
+      total_students_taught: t.total_students_taught, trust_score: score.total, trust: score, completion: t.profile_completion_percentage, created_at: t.created_at, boosted: boosted.has(t.user_id),
     };
   });
   cache = { key, at: Date.now(), rows };
@@ -106,7 +116,7 @@ export const teachers: Record<string, (c: Ctx, a: any) => any> = {
     const from = Math.max(a._offset ?? 0, 0);
     return {
       total: f.length,
-      items: f.slice(from, from + Math.min(Math.max(a._limit ?? 24, 1), 48)).map(({ teaching_level, bio_summary, total_students_taught, completion, created_at, ...p }) => p),
+      items: f.slice(from, from + Math.min(Math.max(a._limit ?? 24, 1), 48)).map(({ trust, teaching_level, bio_summary, total_students_taught, completion, created_at, ...p }) => p),
     };
   },
   get_home_stats(c) {
@@ -201,7 +211,7 @@ export const teachers: Record<string, (c: Ctx, a: any) => any> = {
     mustAdmin(c);
     const r = c.db.update("reviews", { status: a._approve ? "approved" : "rejected", moderation_reason: str(a._reason), reviewed_by: c.uid, reviewed_at: c.db.now }, { id: a._review })[0] ?? fail("review not found");
     recalcStats(c, r.teacher_id);
-    if (a._approve) notify(c, r.teacher_id, "review", `নতুন review: ${r.rating}★`, "আপনার profile-এ একটা নতুন review যোগ হয়েছে।", { review_id: r.id });
+    if (a._approve) notify(c, r.teacher_id, "review", `নতুন review: ${r.rating}/5`, "আপনার profile-এ একটা নতুন review যোগ হয়েছে।", { review_id: r.id });
     audit(c, a._approve ? "review_approved" : "review_rejected", "reviews", r.id, { reason: str(a._reason) });
   },
   admin_review_story(c, a) {
@@ -271,7 +281,7 @@ export const teachers: Record<string, (c: Ctx, a: any) => any> = {
     if (!BD_PHONE.test(phone)) fail("invalid phone", "TS422");
     if (c.db.count("portfolio_leads", ["phone = ? AND created_at > ?", phone.slice(-11), ago(c, DAY)]) >= 3) fail("too many", "TS429");
     c.db.insert("portfolio_leads", { teacher_id: t, name: left(nt(p.name), 80), phone: phone.slice(-11), class_level: left(p.class_level, 60), message: left(p.message, 1000) });
-    notify(c, t, "portfolio", "Portfolio থেকে নতুন lead 📩", `${left(nt(p.name), 40)} — ${p.class_level ?? ""}`);
+    notify(c, t, "portfolio", "Portfolio থেকে নতুন lead", `${left(nt(p.name), 40)} — ${p.class_level ?? ""}`);
   },
   update_lead: (c, a) => void c.db.update("portfolio_leads", { status: a._status }, { id: a._id, teacher_id: mustLogin(c) }),
   admin_set_portfolio(c, a) {

@@ -200,7 +200,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
       return audit(c, ok ? "post_approved" : "post_rejected", "tuition_posts", p.id, { reason: why });
     }
     const p = D.update("community_posts", { status: a._status ?? undefined, pinned: a._pinned ?? undefined, rejection_reason: why }, { id: a._id })[0] ?? fail("post not found");
-    if (["approved", "rejected"].includes(a._status)) notify(c, p.user_id, "community", a._status === "approved" ? "আপনার post আলাপ-সালাপে প্রকাশিত 🎉" : "Post প্রকাশ করা যায়নি", why ?? left(p.body, 80)!);
+    if (["approved", "rejected"].includes(a._status)) notify(c, p.user_id, "community", a._status === "approved" ? "আপনার post আলাপ-সালাপে প্রকাশিত" : "Post প্রকাশ করা যায়নি", why ?? left(p.body, 80)!);
   },
   admin_hide_comment(c, a) {
     mustAdmin(c);
@@ -232,20 +232,20 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
       status: st ?? undefined, rejection_reason: st === "rejected" ? why : undefined, price_bdt: a._price ?? undefined, preview_url: ne(a._preview_url) ?? undefined, featured: a._featured ?? undefined,
       byline: a._byline == null ? undefined : ne(a._byline), approved_at: st === "live" && old.approved_at === null ? c.db.now : undefined,
     }, { id: old.id });
-    if (st) notify(c, old.seller_id, "mynotes", st === "live" ? "আপনার নোট এখন MyNotes-এ live 🎉" : st === "rejected" ? "নোট প্রকাশ করা যায়নি" : "নোটের status বদলেছে", why ?? old.title, { note: old.code });
+    if (st) notify(c, old.seller_id, "mynotes", st === "live" ? "আপনার নোট এখন MyNotes-এ live" : st === "rejected" ? "নোট প্রকাশ করা যায়নি" : "নোটের status বদলেছে", why ?? old.title, { note: old.code });
     audit(c, "note_reviewed", "notes", old.id, { status: st, price: a._price ?? null, reason: why });
   },
   admin_review_material(c, a) {
     mustAdmin(c);
     const m = c.db.update("free_materials", { status: a._approve ? "approved" : "rejected", rejection_reason: str(a._reason) }, { id: a._id })[0] ?? fail("not found");
-    notify(c, m.uploader_id, "material", a._approve ? "আপনার Free Material প্রকাশিত হয়েছে 🎁" : "Free Material প্রকাশ হয়নি", str(a._reason) ?? m.title);
+    notify(c, m.uploader_id, "material", a._approve ? "আপনার Free Material প্রকাশিত হয়েছে" : "Free Material প্রকাশ হয়নি", str(a._reason) ?? m.title);
   },
   admin_process_payout(c, a) {
     mustAdmin(c);
     const paid = !!a._paid, trx = str(a._trx);
     const p = c.db.update("note_payouts", { status: paid ? "paid" : "rejected", admin_trx_id: trx, admin_note: str(a._note), processed_at: c.db.now }, { id: a._id, status: "requested" })[0] ?? fail("not pending");
     if (paid) c.db.insert("note_ledger", { seller_id: p.seller_id, entry_type: "payout", amount_bdt: -p.amount_bdt, payout_id: p.id, note: trx });
-    notify(c, p.seller_id, "mynotes", paid ? `৳${p.amount_bdt} পাঠানো হয়েছে 💸` : "Payout request বাতিল", str(a._note) ?? (trx ? `TrxID: ${trx}` : ""));
+    notify(c, p.seller_id, "mynotes", paid ? `৳${p.amount_bdt} পাঠানো হয়েছে` : "Payout request বাতিল", str(a._note) ?? (trx ? `TrxID: ${trx}` : ""));
     audit(c, "payout_processed", "note_payouts", p.id, { paid, trx });
   },
 };

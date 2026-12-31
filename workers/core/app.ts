@@ -6,6 +6,7 @@ import { alertAdmins, control, SETTING_DEFAULTS, settingOr, tellAdmins } from ".
 import { content } from "./content.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
+import { suggest } from "./suggest.ts";
 import { teachers } from "./teachers.ts";
 import { expirePosts, trialTick, tuition } from "./tuition.ts";
 import { type Ctx, DAY, ago, fail, isAdmin, later, mustLogin, nt, str } from "./util.ts";
@@ -40,7 +41,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, mathsprint, money, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, mathsprint, money, suggest, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(

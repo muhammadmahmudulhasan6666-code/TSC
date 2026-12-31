@@ -23,6 +23,7 @@ const publicPages: [path: string, file: string][] = [
   ["support", "routes/support.tsx"],
   ["pricing", "routes/pricing.tsx"],
   ["contact", "routes/contact.tsx"],
+  ["app", "routes/get-app.tsx"],
   ["how-it-works", "routes/info.tsx"],
   ["for-students", "routes/info.tsx"],
   ["for-guardians", "routes/info.tsx"],

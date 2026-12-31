@@ -2,7 +2,7 @@ import { BookOpen, Check, GraduationCap, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
-import { authErrorKey, passwordStrength, useAuth } from "~/lib/auth";
+import { authErrorKey, isAdminRole, passwordStrength, useAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField, TextField } from "~/components/auth/parts";
@@ -27,7 +27,7 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (me) navigate(href("/dashboard"), { replace: true });
+    if (me) navigate(href(isAdminRole(me) ? "/admin" : "/dashboard"), { replace: true });
   }, [me, navigate, href]);
 
   async function onSubmit(e: React.FormEvent) {

@@ -2,7 +2,7 @@ import { HeartHandshake, KeyRound, LogIn, MailCheck, MessageCircle, Sparkles } f
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
-import { authErrorKey, useAuth } from "~/lib/auth";
+import { authErrorKey, isAdminRole, useAuth } from "~/lib/auth";
 import { suggestEmail } from "~/lib/email-hint";
 import { adminWhatsApp, usePublicSettings } from "~/lib/settings";
 import { Button } from "~/components/ui/button";
@@ -30,7 +30,7 @@ export default function Login() {
 
   // Already logged in (or just logged in): go where they were headed.
   useEffect(() => {
-    if (me) navigate(next && next.startsWith("/") ? next : href("/dashboard"), { replace: true });
+    if (me) navigate(next && next.startsWith("/") ? next : href(isAdminRole(me) ? "/admin" : "/dashboard"), { replace: true });
   }, [me, next, navigate, href]);
 
   async function onSubmit(e: React.FormEvent) {

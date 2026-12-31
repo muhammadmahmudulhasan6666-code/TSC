@@ -23,9 +23,12 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale } from "~/i18n";
+import type { Trust } from "~/lib/api";
+import { TrustCard } from "~/components/teachers/trust";
+import { AppSetup } from "~/components/site/app-setup";
 import { OutcomeCards } from "~/components/site/outcome-card";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
@@ -40,7 +43,7 @@ export const meta = () => [{ title: "Dashboard — TSC" }, { name: "robots", con
 
 interface Summary {
   student: { tsc_id: string; completion: number; open_posts: number; hand_raises: number } | null;
-  teacher: { tsc_id: string; verification_status: string; completion: number; average_rating: number; total_reviews: number; documents: number; views_30d: number; views_total: number; boosted: boolean } | null;
+  teacher: { trust?: Trust; tsc_id: string; verification_status: string; completion: number; average_rating: number; total_reviews: number; documents: number; views_30d: number; views_total: number; boosted: boolean } | null;
   pending_payments: number;
   incoming_requests: number;
   trials_requested: number;
@@ -128,6 +131,9 @@ export default function Dashboard() {
 
   if (!me) return <div className="min-h-[60svh]" aria-busy="true" />;
 
+  // An admin without a student or teacher profile has nothing here.
+  if (isAdmin && !me.tscId) return <Navigate to={href("/admin")} replace />;
+
   const isTeacher = me.roles.includes("teacher");
   const tch = sum?.teacher;
   const steps: Step[] = [];
@@ -210,6 +216,10 @@ export default function Dashboard() {
           </CardBody>
         </Card>
       </Reveal>
+
+      <AppSetup />
+
+      {tch?.trust && <TrustCard trust={tch.trust} own />}
 
       {/* Next step */}
       <Reveal from="up" delay={0.05}>

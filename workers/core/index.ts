@@ -7,6 +7,7 @@ import { Db, type Row } from "./db.ts";
 import { sendNews, sendPush, sendReset } from "./deliver.ts";
 import { doneMail, logMail, mailDue, takeMail } from "./outbox.ts";
 import { TABLES } from "./schema.ts";
+import type { TsciFacts } from "./tsci.ts";
 import { Fail, audit, fail, hasRole, isAdmin, later, type Ctx } from "./util.ts";
 
 export interface Env {
@@ -43,6 +44,8 @@ function toError(e: any) {
 export class Core extends DurableObject<Env> {
   private db: Db;
   private mailing = false;
+  /** Today's TSCI questions. In memory: a restart only forgets the count, and the model has its own daily limit. */
+  private asked = { day: "", all: 0, by: new Map<string, number>() };
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.db = new Db({ exec: (q, p) => ctx.storage.sql.exec(q, ...(p as SqlStorageValue[])).toArray() as Row[] });
@@ -104,6 +107,26 @@ export class Core extends DurableObject<Env> {
       const out = this.tx(null, (c) => call(this.who(c, session), fn, args));
       return fn === "admin_health" && out ? { ...out, live: this.live(), size: this.ctx.storage.sql.databaseSize, sockets: this.ctx.getWebSockets().length, backup: (await this.ctx.storage.get<string>("backup")) ?? null } : out;
     });
+  }
+  /** One question to TSCI: counts it, and hands back only totals and public facts, never a person's data. */
+  tsci(session: string | null, ip: string, wantAdmin: boolean, free: boolean): Promise<Result<{ ok: boolean; facts: TsciFacts }>> {
+    return this.safe(() =>
+      this.tx(null, (c0) => {
+        const c = this.who(c0, session), admin = wantAdmin && isAdmin(c), day = c.db.now.slice(0, 10), key = c.uid ?? `ip:${ip}`;
+        if (this.asked.day !== day) this.asked = { day, all: 0, by: new Map() };
+        const n = this.asked.by.get(key) ?? 0, ok = n < (admin ? 60 : 20) && this.asked.all < 250;
+        if (ok && !free) this.asked.all++, this.asked.by.set(key, n + 1);
+        const home = call(c, "get_home_stats", {});
+        return {
+          ok,
+          facts: {
+            prices: c.db.all("SELECT code, name_en AS name, price_bdt AS bdt FROM service_prices WHERE is_active ORDER BY code") as TsciFacts["prices"],
+            teachers: home.verified_teachers, districts: home.districts, signedIn: !!c.uid, role: c.uid ? (c.db.val<string>("SELECT role FROM user_roles WHERE user_id = ?", c.uid) ?? null) : null,
+            admin: admin ? call(c, "admin_kpis", {}) : null,
+          },
+        };
+      }),
+    );
   }
   me(session: string | null) {
     return this.safe(() => this.tx(null, (c) => whoAmI(this.who(c, session))));

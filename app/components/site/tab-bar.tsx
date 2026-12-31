@@ -1,14 +1,14 @@
-import { CalendarCheck, LayoutDashboard, Megaphone, MessageCircle, Search, UserRound } from "lucide-react";
+import { Activity, CalendarCheck, CreditCard, LayoutDashboard, Megaphone, MessageCircle, Search, UserRound, Users } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { stripLocale, useLocale } from "~/i18n";
-import { useAuth } from "~/lib/auth";
+import { isAdminRole, useAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 
 /** Phone-only bottom navigation for signed-in members; reserves space via --tabbar-h (used by the WhatsApp button). */
 export function TabBar() {
-  const { t, href } = useLocale();
+  const { t, href, locale } = useLocale();
   const x = t.hub.tabs;
   const { me } = useAuth();
   const show = !!me;
@@ -16,9 +16,18 @@ export function TabBar() {
     document.documentElement.style.setProperty("--tabbar-h", show ? "68px" : "0px");
     return () => document.documentElement.style.setProperty("--tabbar-h", "0px");
   }, [show]);
+  const { pathname } = useLocation();
   if (!show) return null;
   const isTeacher = me.roles.includes("teacher");
-  const items = [
+  const bn = locale === "bn";
+  const inAdmin = isAdminRole(me) && (!me.tscId || stripLocale(pathname).startsWith("/admin"));
+  const items = inAdmin ? [
+    { to: "/admin", label: x.home, Icon: LayoutDashboard, end: true },
+    { to: "/admin/users", label: "User", Icon: Users, end: false },
+    { to: "/admin/payments", label: "Payment", Icon: CreditCard, end: false },
+    { to: "/admin/messages", label: x.messages, Icon: MessageCircle, end: false },
+    { to: "/admin/activity", label: bn ? "সব খবর" : "Activity", Icon: Activity, end: false },
+  ] : [
     { to: "/dashboard", label: x.home, Icon: LayoutDashboard, end: true },
     isTeacher ? { to: "/tuition-posts", label: x.posts, Icon: Megaphone, end: false } : { to: "/teachers", label: x.find, Icon: Search, end: false },
     { to: "/dashboard/trials", label: x.trials, Icon: CalendarCheck, end: false },

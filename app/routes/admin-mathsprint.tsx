@@ -150,7 +150,7 @@ export default function AdminMathSprint() {
             <div className="grid gap-2 rounded-2xl bg-surface/70 p-4">
               <p className="font-bold">{t.ms.companion} (PDF)</p>
               <div className="flex flex-wrap items-center gap-2">
-                <Tabs value={compTier} onChange={setCompTier} items={TIERS.map((k) => [k, `${k}${e.companion_keys?.[k] ? " ✓" : ""}`] as [Tier, string])} />
+                <Tabs value={compTier} onChange={setCompTier} items={TIERS.map((k) => [k, `${k}${e.companion_keys?.[k] ? " (PDF)" : ""}`] as [Tier, string])} />
                 <input ref={compRef} type="file" accept="application/pdf" hidden onChange={(ev) => ev.target.files?.[0] && addCompanion(ev.target.files[0])} />
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => compRef.current?.click()}>
                   <Upload aria-hidden />
@@ -245,7 +245,7 @@ export default function AdminMathSprint() {
                     <th className="p-2">Q</th>
                     <th className="p-2">Score</th>
                     <th className="p-2">Time</th>
-                    <th className="p-2">⚠</th>
+                    <th className="p-2">Flags</th>
                     <th className="p-2" />
                   </tr>
                 </thead>

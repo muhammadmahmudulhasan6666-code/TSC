@@ -76,8 +76,7 @@ export function TeacherCard({ teacher: t, compact }: { teacher: T; compact?: boo
               )}
             </div>
           </div>
-          {/* Until a first review exists the score only reflects verification, so nothing is shown. */}
-          {t.total_reviews > 0 && <TrustRing score={t.trust_score} label={x.trust} />}
+          <TrustRing score={t.trust_score} label={x.trust} />
         </div>
 
         {!compact && t.subjects.length > 0 && (

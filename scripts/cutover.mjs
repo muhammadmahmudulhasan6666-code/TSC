@@ -11,9 +11,22 @@ const PROJECT = "tscmmh";
 const env = Object.fromEntries(
   fs.readFileSync(".env.local", "utf8").split(/\r?\n/).filter((l) => l.includes("=") && !l.startsWith("#")).map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]),
 );
-const cf = (path, init = {}) =>
-  fetch(`https://api.cloudflare.com/client/v4${path}`, { ...init, headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, "content-type": "application/json" } }).then((r) => r.json());
+/** Tries again only when no connection was made at all, so nothing can happen twice. */
+const cf = async (path, init = {}) => {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(`https://api.cloudflare.com/client/v4${path}`, { ...init, headers: { Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, "content-type": "application/json" } });
+      return await r.json();
+    } catch (e) {
+      if (i >= 6 || !["UND_ERR_CONNECT_TIMEOUT", "ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"].includes(e.cause?.code)) throw e;
+      await new Promise((f) => setTimeout(f, 2000 * i));
+    }
+  }
+};
+/** --from=3 continues after a stop, without building and deploying again. */
+const FROM = Number(process.argv.find((a) => a.startsWith("--from="))?.slice(7) ?? 1);
 const step = async (label, fn) => {
+  if (parseInt(label) < FROM) return;
   console.log(`${APPLY ? "▶" : "·"} ${label}`);
   if (APPLY) await fn();
 };

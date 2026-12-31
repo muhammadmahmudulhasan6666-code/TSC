@@ -245,12 +245,10 @@ export default function Portfolio({ loaderData }: Route.ComponentProps) {
         <aside className="grid content-start gap-4 lg:sticky lg:top-24">
           <Card>
             <CardBody className="grid gap-4">
-              {tc.total_reviews > 0 && (
-                <div className="flex items-center gap-3">
-                  <TrustRing score={tc.trust_score} size={56} label="Trust" />
-                  <span className="text-sm text-muted">{t.profile.trustScore}</span>
-                </div>
-              )}
+              <div className="flex items-center gap-3">
+                <TrustRing score={tc.trust_score} size={56} label="Trust" />
+                <span className="text-sm text-muted">{t.profile.trustScore}</span>
+              </div>
               <h2 className="text-xl">{x.leadTitle}</h2>
               <p className="text-sm text-muted">{x.leadBody}</p>
               <LeadForm slug={p.portfolio.slug} accent={accent} />

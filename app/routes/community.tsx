@@ -118,7 +118,7 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
 }
 
 export default function Community({ loaderData }: Route.ComponentProps) {
-  const { t, href } = useLocale();
+  const { t, href, locale } = useLocale();
   const x = t.mod;
   const { me } = useAuth();
   const [cat, setCat] = useState<string>("all");
@@ -180,7 +180,7 @@ export default function Community({ loaderData }: Route.ComponentProps) {
               />
               <Button size="sm" variant="ghost" onClick={() => fileRef.current?.click()}>
                 <ImagePlus aria-hidden />
-                {img ? "✓" : x.addImage}
+                {img ? (locale === "bn" ? "ছবি যোগ হয়েছে" : "Image added") : x.addImage}
               </Button>
               <Button size="sm" className="ml-auto" onClick={post} disabled={busy || !body.trim()}>
                 {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}

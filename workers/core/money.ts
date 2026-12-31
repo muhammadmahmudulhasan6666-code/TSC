@@ -43,7 +43,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     if (proof) D.update("smart_match_requests", review, { payment_request_id: id, ...waiting });
     if (ok) {
       D.update("smart_match_requests", { status: "searching" }, { id: now.ref_id });
-      notify(c, now.user_id, "smart_match", "Smart Match শুরু হয়েছে 🔍", `৳${now.amount_bdt} পেয়েছি। আপনার চাহিদা মিলিয়ে TSC এখন একজন dedicated teacher খুঁজছে — সাধারণত ২৪–৪৮ ঘণ্টা লাগে।`, { match_id: now.ref_id });
+      notify(c, now.user_id, "smart_match", "Smart Match শুরু হয়েছে", `৳${now.amount_bdt} পেয়েছি। আপনার চাহিদা মিলিয়ে TSC এখন একজন dedicated teacher খুঁজছে — সাধারণত ২৪–৪৮ ঘণ্টা লাগে।`, { match_id: now.ref_id });
     } else if (no) {
       D.update("smart_match_requests", waiting, { id: now.ref_id });
       sorry(now.user_id, { match_id: now.ref_id });
@@ -55,14 +55,14 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
       const last = D.val<string>("SELECT max(ends_at) FROM profile_boosts WHERE teacher_id = ? AND status = 'active'", b.teacher_id);
       const start = last && last > D.now ? last : D.now;
       D.update("profile_boosts", { status: "active", starts_at: start, ends_at: new Date(Date.parse(start) + (b.plan === "boost_7d" ? 7 : 30) * DAY).toISOString() }, { id: b.id });
-      notify(c, b.teacher_id, "boost", "Profile Boost চালু 🚀", "আপনার profile এখন মূল তালিকায় Boost ছাড়া profile-এর আগে দেখাবে।", { boost_id: b.id });
+      notify(c, b.teacher_id, "boost", "Profile Boost চালু", "আপনার profile এখন মূল তালিকায় Boost ছাড়া profile-এর আগে দেখাবে।", { boost_id: b.id });
     } else if (no) sorry(now.user_id, { boost_id: now.ref_id });
   }
   if (svc.startsWith("mathsprint_")) {
     if (proof) D.update("ms_registrations", { companion_status: "payment_review" }, { companion_payment_id: id, companion_status: "awaiting_payment" });
     if (ok || no) {
       const r = D.update("ms_registrations", { companion_status: ok ? "paid" : "awaiting_payment" }, { id: now.ref_id })[0];
-      if (r && ok) notify(c, r.user_id, "mathsprint", "Preparation Companion তৈরি 📘", "MathSprint পেজ থেকে এখন download করতে পারবেন।", { edition: r.edition });
+      if (r && ok) notify(c, r.user_id, "mathsprint", "Preparation Companion তৈরি", "MathSprint পেজ থেকে এখন download করতে পারবেন।", { edition: r.edition });
       else if (r) sorry(r.user_id, { edition: r.edition });
     }
   }
@@ -75,7 +75,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
         D.update("notes", { sales_count: n.sales_count + 1 }, { id: n.id });
         // The seller's share is on the list price; a voucher discount is TSC's cost, never the seller's.
         D.insert("note_ledger", { seller_id: n.seller_id, entry_type: "sale", amount_bdt: p.seller_share_bdt, purchase_id: p.id, note: n.code });
-        notify(c, p.buyer_id, "mynotes", "নোট আপনার library-তে 📚", `${n.title} এখন download করা যাবে।`, { note: n.code });
+        notify(c, p.buyer_id, "mynotes", "নোট আপনার library-তে", `${n.title} এখন download করা যাবে।`, { note: n.code });
         notify(c, n.seller_id, "mynotes", `আপনার নোট বিক্রি হয়েছে — +৳${p.seller_share_bdt}`, n.title, { note: n.code });
       } else D.update("note_purchases", no ? waiting : { status: "refunded" }, { id: p.id });
     }
@@ -87,7 +87,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     const have = D.get("teacher_portfolios", { user_id: b.teacher_id });
     if (have) D.update("teacher_portfolios", { enabled: true, started_at: have.started_at ?? D.now, expires_at: year(have.expires_at), vanity_slug: have.vanity_slug ?? slug }, { user_id: b.teacher_id });
     else D.insert("teacher_portfolios", { user_id: b.teacher_id, enabled: true, started_at: D.now, expires_at: year(null), vanity_slug: slug });
-    notify(c, b.teacher_id, "portfolio", "Premium Portfolio চালু 🎉", "এখন Portfolio editor থেকে নিজের brand page সাজান।");
+    notify(c, b.teacher_id, "portfolio", "Premium Portfolio চালু", "এখন Portfolio editor থেকে নিজের brand page সাজান।");
   }
   // A rejected proof is cleared, so the same TrxID can be corrected and sent again.
   if (no) D.update("payment_requests", { trx_id: null }, { id });
@@ -159,7 +159,7 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
     if (u.status !== "pending_teacher") fail("request is no longer open");
     if (a._accept && !phoneOf(c, u.target_id)) fail("add your mobile number to your profile first", "TS422"); // the other side pays for this number
     c.db.update("contact_unlocks", { status: a._accept ? "accepted" : "rejected", responded_at: c.db.now, response_note: left(a._note, 200) }, { id: u.id });
-    if (a._accept) notify(c, u.requester_id, "contact_unlocked", "নম্বর Unlock হয়েছে 🎉", "আপনার request গ্রহণ করা হয়েছে। এখন নম্বর দেখতে পারবেন — আজই যোগাযোগ করুন।", { unlock_id: u.id });
+    if (a._accept) notify(c, u.requester_id, "contact_unlocked", "নম্বর Unlock হয়েছে", "আপনার request গ্রহণ করা হয়েছে। এখন নম্বর দেখতে পারবেন — আজই যোগাযোগ করুন।", { unlock_id: u.id });
     else {
       refund(c, u.payment_request_id);
       notify(c, u.requester_id, "contact_rejected", "এই মুহূর্তে রাজি হননি", "আপনার ৳১০০ পুরোটা ফেরত দেওয়া হবে (যে bKash নম্বর থেকে পাঠিয়েছিলেন)।", { unlock_id: u.id });
@@ -262,7 +262,7 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
     mustAdmin(c);
     if (!(a._amount > 0 && a._amount <= 5000)) fail("bad amount");
     c.db.insert("vouchers", { user_id: a._user, amount_bdt: a._amount, reason: ne(a._reason) ?? "admin_gift" });
-    notify(c, a._user, "gift", `আপনার জন্য ৳${a._amount} ছাড় 🎁`, "পরের যেকোনো service-এ এটা নিজে থেকেই কাজে লাগবে।");
+    notify(c, a._user, "gift", `আপনার জন্য ৳${a._amount} ছাড়`, "পরের যেকোনো service-এ এটা নিজে থেকেই কাজে লাগবে।");
     audit(c, "voucher_granted", "vouchers", a._user, { amount: a._amount, reason: a._reason ?? "admin_gift" });
   },
   admin_update_price(c, a) {

@@ -1,11 +1,11 @@
-import { Mail, MessageCircle } from "lucide-react";
+import { Download, Mail, MessageCircle } from "lucide-react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
 import { adminWhatsApp, usePublicSettings } from "~/lib/settings";
 import { BrandLink } from "./brand";
 
 export function SiteFooter() {
-  const { t, href } = useLocale();
+  const { t, href, locale } = useLocale();
   const s = t.site;
   const { contact } = usePublicSettings();
   const cols: [string, [string, string][]][] = [
@@ -57,6 +57,10 @@ export function SiteFooter() {
                 <Mail className="size-4" aria-hidden />
                 Email
               </a>
+              <Link to={href("/app")} className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 font-bold text-primary">
+                <Download className="size-4" aria-hidden />
+                {locale === "bn" ? "App install করুন" : "Get the app"}
+              </Link>
             </div>
           </div>
           {cols.map(([title, links]) => (
@@ -78,7 +82,7 @@ export function SiteFooter() {
           <span>
             © {new Date().getFullYear()} TSC — tscmmh.bd · {s.rights}
           </span>
-          <span>{s.madeIn} 💚</span>
+          <span>{s.madeIn}</span>
         </div>
       </div>
     </footer>

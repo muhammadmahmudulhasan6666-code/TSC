@@ -1,4 +1,4 @@
-import { CreditCard, Loader2, Printer, Receipt } from "lucide-react";
+import { CreditCard, Loader2, Printer, Receipt, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
@@ -98,7 +98,7 @@ function ReceiptView({ p, onClose }: { p: Pay; onClose: () => void }) {
         <p className="mt-6 text-xs text-black/60">{x.thanks}</p>
         <div className="mt-6 flex gap-2 print:hidden">
           <Button variant="secondary" onClick={onClose} className="flex-1">
-            ✕
+            <X aria-label="Close" />
           </Button>
           <Button onClick={() => window.print()} className="flex-1">
             <Printer aria-hidden />

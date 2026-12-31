@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { localizePath, stripLocale, useLocale } from "~/i18n";
 import { Button } from "~/components/ui/button";
-import { useAuth } from "~/lib/auth";
+import { isAdminRole, useAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { BrandLink } from "./brand";
 import { NotificationBell } from "./notifications";
@@ -43,7 +43,7 @@ export function SiteHeader() {
   const { t, href } = useLocale();
   const { me } = useAuth();
   const account = me
-    ? { to: href("/dashboard"), label: t.dash.myDashboard, Icon: LayoutDashboard }
+    ? { to: href(isAdminRole(me) ? "/admin" : "/dashboard"), label: isAdminRole(me) ? "Admin" : t.dash.myDashboard, Icon: LayoutDashboard }
     : { to: href("/login"), label: t.nav.login, Icon: LogIn };
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

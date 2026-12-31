@@ -145,7 +145,7 @@ describe("number unlock", () => {
     rpc(teacher, "respond_contact_unlock", { _unlock: u.unlock_id, _accept: true });
     expect(rpc(student, "my_unlocks")[0].phone).toMatch(/^017/);
     expect(rpc(teacher, "incoming_unlock_requests")[0].phone).toMatch(/^017/);
-    expect(inbox(student)).toContain("নম্বর Unlock হয়েছে 🎉");
+    expect(inbox(student)).toContain("নম্বর Unlock হয়েছে");
   });
   it("refunds in full on Reject and after 72 silent hours", () => {
     const a = rpc(student, "request_contact_unlock", { _tsc_id: T });

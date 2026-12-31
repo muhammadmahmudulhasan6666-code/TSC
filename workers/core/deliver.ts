@@ -33,10 +33,10 @@ export function resetMail({ link, origin, locale, name, tscId, whatsapp }: Reset
   const font = "font-family:Kalpurush,'Noto Serif Bengali','Noto Sans Bengali','Times New Roman',Times,serif";
   const html = `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${t.subject}</title></head>
-<body style="margin:0;padding:0;background:#faf3f1;${font};color:#1b1214">
+<body style="margin:0;padding:0;background:#1a0b10;${font};color:#1b1214">
 <div style="display:none;max-height:0;overflow:hidden">${t.pre}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf3f1"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #f0dfdc">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1a0b10" style="background-color:#1a0b10;background-image:linear-gradient(155deg,#0f0a0b 0%,#7a0c28 48%,#0a4a37 100%)"><tr><td align="center" style="padding:36px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #f3d9b0">
 <tr><td align="center" bgcolor="#120c0d" style="background:#120c0d;padding:28px 24px 24px">
 <a href="${origin}"><img src="${LOGO}" width="84" height="84" alt="TSC" style="display:block;border:0;border-radius:20px"></a>
 <p style="margin:14px 0 0;font-size:13px;letter-spacing:3px;color:#f3c9c4;font-weight:700">TRUST &middot; SUCCESS &middot; CARE</p></td></tr>
@@ -56,7 +56,7 @@ ${tscId ? `<p style="margin:22px 0 0;font-size:15px;text-align:center">${t.id}: 
 <tr><td style="padding:20px 28px 28px"><p style="margin:0 0 12px;font-size:13px;line-height:1.65;color:#6b5a5d">${t.ignore}</p>
 <p style="margin:0;font-size:12px;line-height:1.6;color:#8a797c;word-break:break-all">${t.alt}<br>${link}</p></td></tr>
 </table>
-<p style="margin:16px 0 0;font-size:13px;color:#8a797c">TSC &middot; <a href="${origin}" style="color:#8a797c">tscmmh.bd</a></p>
+<p style="margin:16px 0 0;font-size:13px;color:#f3d9d2">TSC &middot; <a href="${origin}" style="color:#ffffff">tscmmh.bd</a></p>
 </td></tr></table></body></html>`;
   const text = [hi, t.body, link, t.rule, tscId && `${t.id}: ${tscId}`, `${t.newTitle}. ${t.newBody}`, `${t.help}: https://wa.me/${whatsapp}`, t.ignore].filter(Boolean).join("\n\n");
   return { subject: t.subject, html, text };
@@ -91,10 +91,10 @@ ${one ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 </td></tr></table>`).join("\n");
   const html = `<!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:#faf3f1;${font};color:#1b1214">
+<body style="margin:0;padding:0;background:#1a0b10;${font};color:#1b1214">
 <div style="display:none;max-height:0;overflow:hidden">${plain(m.items[0].body)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf3f1"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #f0dfdc">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1a0b10" style="background-color:#1a0b10;background-image:linear-gradient(155deg,#0f0a0b 0%,#7a0c28 48%,#0a4a37 100%)"><tr><td align="center" style="padding:36px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #f3d9b0">
 <tr><td align="center" bgcolor="#120c0d" style="background:#120c0d;padding:22px 24px 18px">
 <a href="${origin}"><img src="${LOGO}" width="68" height="68" alt="TSC" style="display:block;border:0;border-radius:17px"></a>
 <p style="margin:12px 0 0;font-size:12px;letter-spacing:3px;color:#f3c9c4;font-weight:700">TRUST &middot; SUCCESS &middot; CARE</p></td></tr>
@@ -103,7 +103,7 @@ ${one ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 ${items}</td></tr>
 <tr><td align="center" style="padding:4px 28px 26px"><a href="https://wa.me/${whatsapp}" style="font-size:16px;font-weight:700;color:#0b7a43;text-decoration:none">WhatsApp-এ সাহায্য নিন &rarr;</a></td></tr>
 </table>
-<p style="margin:16px 0 0;font-size:13px;line-height:1.8;color:#8a797c">TSC &middot; <a href="${origin}" style="color:#8a797c">tscmmh.bd</a><br><a href="${off}" style="color:#8a797c">এই ধরনের email বন্ধ করুন</a></p>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.8;color:#f3d9d2">TSC &middot; <a href="${origin}" style="color:#ffffff">tscmmh.bd</a><br><a href="${off}" style="color:#ffffff">এই ধরনের email বন্ধ করুন</a></p>
 </td></tr></table></body></html>`;
   const text = [hi, ...m.items.map((x) => `${x.title}\n${x.body}\n${origin}${x.link}`), `WhatsApp: https://wa.me/${whatsapp}`, `Email বন্ধ করতে: ${off}`].join("\n\n");
   return { subject, html, text, headers: { "List-Unsubscribe": `<${off}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } };
@@ -127,7 +127,7 @@ export async function sendPush(jwkText: string, endpoints: string[]): Promise<st
         const body = `${b64u('{"typ":"JWT","alg":"ES256"}')}.${b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://tscmmh.bd" }))}`;
         tokens.set(aud, `${body}.${b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(body)))}`);
       }
-      const r = await fetch(endpoint, { method: "POST", headers: { authorization: `vapid t=${tokens.get(aud)}, k=${pub}`, ttl: "86400", urgency: "normal" } }).catch(() => null);
+      const r = await fetch(endpoint, { method: "POST", headers: { authorization: `vapid t=${tokens.get(aud)}, k=${pub}`, ttl: "86400", urgency: "high" } }).catch(() => null);
       if (r && (r.status === 404 || r.status === 410)) gone.push(endpoint);
     }),
   );

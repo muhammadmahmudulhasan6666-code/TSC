@@ -1,4 +1,4 @@
-import { FileUp, Loader2, Plus, Send, Wallet } from "lucide-react";
+import { FileUp, Loader2, Pencil, Plus, Send, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -124,7 +124,7 @@ export default function MySelling() {
             </label>
             <FormError>{error}</FormError>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setF(null)}>✕</Button>
+              <Button variant="ghost" onClick={() => setF(null)}><X aria-label="Close" /></Button>
               <Button className="flex-1" onClick={submit} disabled={busy || !own}>
                 {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
                 {x.submitNote}
@@ -155,7 +155,7 @@ export default function MySelling() {
             </p>
             {n.rejection_reason && <p className="text-sm text-danger">{n.rejection_reason}</p>}
             <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setF({ ...blank, ...n, pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" })}>
-              ✎
+              <Pencil aria-label="Edit" />
             </Button>
           </CardBody>
         </Card>
