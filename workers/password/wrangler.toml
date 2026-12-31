@@ -1,0 +1,14 @@
+# Deploy: npx wrangler deploy --config workers/password/wrangler.toml
+name = "tsc-password"
+main = "index.ts"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "PASSWORD"
+class_name = "PasswordHasher"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PasswordHasher"]

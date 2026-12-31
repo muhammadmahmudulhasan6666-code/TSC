@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 
 const REF = "pipxumfqykczzwcvfgua";
 const date = new Date().toISOString().slice(0, 10);
-const out = `C:/TSC Local/data-backup/${date}/db`;
+const out = process.env.DUMP_OUT || `C:/TSC Local/data-backup/${date}/db`;
 fs.mkdirSync(`${out}/public`, { recursive: true });
 
 const q = (sql) => JSON.parse(execFileSync("node", ["scripts/sql.mjs", REF, "-e", sql], { maxBuffer: 1 << 30 }).toString());

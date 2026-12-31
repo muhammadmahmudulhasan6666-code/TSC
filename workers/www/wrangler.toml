@@ -1,0 +1,7 @@
+# Deployed by scripts/cutover.mjs.
+name = "tsc-www"
+main = "index.ts"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "www.tscmmh.bd/*", zone_name = "tscmmh.bd" }]

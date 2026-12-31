@@ -1,5 +1,5 @@
-# Cloudflare Pages project "tsc-beta" (connected to GitHub main): static build + Functions in ./functions (upload / private file API).
-name = "tsc-beta"
+# Cloudflare Pages project "tscmmh" (beta.tscmmh.bd): static build + Functions in ./functions (upload / private file API).
+name = "tscmmh"
 pages_build_output_dir = "build/client"
 compatibility_date = "2026-09-01"
 
@@ -14,3 +14,15 @@ bucket_name = "tsc-public"
 [[r2_buckets]]
 binding = "PRIVATE_BUCKET"
 bucket_name = "tsc-private"
+
+# TSC database (D1). Schema changes live in ./migrations.
+[[d1_databases]]
+binding = "DB"
+database_name = "tsc-db"
+database_id = "c09d754b-7fcf-465a-ae70-2cdd5681db17"
+
+# Password hashing worker (workers/password). Deploy it before the site.
+[[durable_objects.bindings]]
+name = "PASSWORD"
+class_name = "PasswordHasher"
+script_name = "tsc-password"
