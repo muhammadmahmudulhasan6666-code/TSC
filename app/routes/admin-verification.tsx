@@ -60,6 +60,9 @@ export default function AdminVerification() {
   const x = t.admin;
   const [tab, setTab] = useState<(typeof TABS)[number]>("under_review");
   const [rows, setRows] = useState<T[] | null>(null);
+  const [q, setQ] = useState("");
+  const [docsOnly, setDocsOnly] = useState(true);
+  const bn = locale === "bn";
   const load = useCallback(() => {
     setRows(null);
     rpc<T[]>("admin_list_verification", { _status: tab }).then((r) => setRows(r ?? []));
@@ -69,18 +72,34 @@ export default function AdminVerification() {
   }, [load]);
   const set = (u: string, args: Record<string, unknown>) => act(() => rpc("admin_set_teacher_status", { _user: u, ...args }), x.done).then((ok) => ok && load());
 
+  // Most "pending" teachers never sent anything; by default show only the ones there is something to check.
+  const needle = q.trim().toLowerCase();
+  const shown = (rows ?? []).filter(
+    (r) =>
+      (!docsOnly || tab === "verified" || tab === "rejected" || (r.documents?.length ?? 0) > 0) &&
+      (!needle || [r.full_name, r.email, r.tsc_id, r.phone_number, r.university_name].some((v) => String(v ?? "").toLowerCase().includes(needle))),
+  );
+
   return (
     <AdminPage title={x.sections.verification} actions={<CsvButton name="tsc-teachers" rows={rows} />}>
       <Tabs value={tab} onChange={setTab} items={TABS.map((k) => [k, k === "all" ? x.all : t.account.verification[k as keyof typeof t.account.verification]] as [typeof k, string])} />
+      <div className="flex flex-wrap items-center gap-3">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={x.search} className="h-11 min-w-0 flex-1 rounded-full border border-border-strong bg-surface/80 px-4 focus:border-primary focus:outline-none" />
+        <label className="glass inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold">
+          <input type="checkbox" checked={docsOnly} onChange={(e) => setDocsOnly(e.target.checked)} className="size-4 accent-[var(--color-primary)]" />
+          {bn ? "শুধু যাঁরা document দিয়েছেন" : "Only those who sent documents"}
+        </label>
+        {rows && <span className="text-sm text-muted">{bn ? `মোট ${rows.length}, দেখাচ্ছে ${shown.length}` : `${shown.length} of ${rows.length}`}</span>}
+      </div>
       {!rows ? (
         <Spinner />
-      ) : rows.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Card>
           <CardBody className="py-12 text-center text-muted">{x.nothing}</CardBody>
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {rows.map((r) => (
+          {shown.map((r) => (
             <Card key={r.user_id} className="min-w-0">
               <CardBody className="grid gap-3">
                 <div className="flex items-start gap-3">

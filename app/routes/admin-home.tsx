@@ -19,14 +19,14 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
 import { formatNumber, formatTaka } from "~/lib/format";
 import { Card, CardBody } from "~/components/ui/card";
 import { CountUp } from "~/components/fx/count-up";
 import { Stagger } from "~/components/fx/reveal";
-import { AdminPage, rpc } from "~/components/admin/kit";
+import { AdminPage } from "~/components/admin/kit";
+import { useKpis } from "~/components/admin/shell";
 
 export const meta = () => [{ title: "Admin — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -35,10 +35,8 @@ type K = Record<string, number> & { signups_by_day: { day: string; n: number }[]
 export default function AdminHome() {
   const { t, href, locale } = useLocale();
   const x = t.admin;
-  const [k, setK] = useState<K | null>(null);
-  useEffect(() => {
-    rpc<K>("admin_kpis").then(setK).catch(() => {});
-  }, []);
+  const k = useKpis() as K | null;
+  const bn = locale === "bn";
 
   const tiles: [string, number | undefined, boolean?][] = [
     [x.kpi.users, k?.users],
@@ -62,6 +60,8 @@ export default function AdminHome() {
     [x.queues.trials, k?.trials_disputed, "/admin/quality", Star],
     [x.queues.support, k?.support_open, "/admin/support", Headphones],
     [x.queues.messages, k?.messages_unread, "/admin/messages", MessageCircle],
+    [bn ? "MyNotes-এ নতুন নোট যাচাই" : "New notes to review", k?.notes_pending, "/admin/mynotes", BookOpen],
+    [bn ? "লেখকদের টাকা পাঠানো বাকি" : "Writer payouts to send", k?.payouts_pending, "/admin/mynotes", CreditCard],
   ];
   const open = queues.filter(([, n]) => n);
   const sections: [string, string, typeof Bell][] = [
@@ -121,7 +121,7 @@ export default function AdminHome() {
       {k && k.signups_by_day.length > 0 && (
         <Card>
           <CardBody>
-            <h2 className="text-lg">{locale === "bn" ? "গত ৩০ দিনে নতুন signup" : "Signups — last 30 days"}</h2>
+            <h2 className="text-lg">{bn ? "গত ৩০ দিনে নতুন signup" : "Signups — last 30 days"}</h2>
             <div className="mt-4 flex h-28 items-end gap-1" role="img" aria-label="signups per day">
               {k.signups_by_day.map((d) => (
                 <div key={d.day} className="flex-1 rounded-t-md bg-[image:var(--grad-primary)]" style={{ height: `${(d.n / maxDay) * 100}%` }} title={`${d.day}: ${d.n}`} />
@@ -131,7 +131,7 @@ export default function AdminHome() {
         </Card>
       )}
 
-      <Stagger step={0.03} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger step={0.03} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
         {sections.map(([label, to, Icon]) => (
           <Card key={to}>
             <Link to={href(to)} className="group flex items-center gap-3 p-4">

@@ -1,4 +1,4 @@
-import { Ban, Gift, KeyRound, Loader2, MessageCircle, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
+import { Ban, Gift, KeyRound, Loader2, MessageCircle, RotateCcw, Search, Sparkles, StickyNote, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
@@ -176,6 +176,24 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
           <Gift aria-hidden />
           {x.voucher}
         </Button>
+
+        {d.teacher && (
+          <>
+            <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">Premium Portfolio</h3>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => {
+                const m = Number(window.prompt(locale === "bn" ? "কত মাসের জন্য চালু করবেন?" : "Turn on for how many months?", "12"));
+                if (m > 0) done(() => rpc("admin_set_portfolio", { _user: id, _enabled: true, _months: Math.round(m) }));
+              }}>
+                <Sparkles aria-hidden />
+                {locale === "bn" ? "চালু / মেয়াদ বাড়ান" : "Turn on / extend"}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => window.confirm(locale === "bn" ? "Portfolio বন্ধ করবেন?" : "Turn the portfolio off?") && done(() => rpc("admin_set_portfolio", { _user: id, _enabled: false, _months: 0 }))}>
+                {locale === "bn" ? "বন্ধ করুন" : "Turn off"}
+              </Button>
+            </div>
+          </>
+        )}
 
         <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.message}</h3>
         <div className="mt-2 flex gap-2">
