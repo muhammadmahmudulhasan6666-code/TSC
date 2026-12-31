@@ -1,6 +1,8 @@
 import { leagueText } from "~/content/league";
 import { BadgeRow } from "~/components/league/badges";
 import type { Badge as LBadge, Honours } from "~/lib/league";
+import { getMcq, type McqHome } from "~/lib/mcq";
+import { McqNumbers } from "~/components/mcq/numbers";
 import { lightPhoto } from "~/lib/hue";
 import {
   ArrowRight,
@@ -131,11 +133,13 @@ export default function Dashboard() {
   const { me } = useRequireAuth();
   const [sum, setSum] = useState<Summary | null>(null);
   const [voucher, setVoucher] = useState<number | null>(null);
+  const [mcq, setMcq] = useState<McqHome | null>(null);
   const isAdmin = isAdminRole(me);
 
   useEffect(() => {
     if (!me) return;
     rpc("my_honours").then(({ data }) => setBadges((data as Honours | null)?.badges ?? []));
+    if (!me.roles.includes("teacher")) getMcq().then(setMcq).catch(() => {});
     rpc("my_dashboard").then(({ data }) => setSum(data as Summary));
     rpc("my_vouchers").then(({ data }) => setVoucher(((data as { amount_bdt: number }[]) ?? []).reduce((s, v) => s + v.amount_bdt, 0) || null));
   }, [me]);
@@ -195,8 +199,8 @@ export default function Dashboard() {
     { to: "/dashboard/payments", icon: CreditCard, label: x.payments, tint: "gold" as const },
     { to: "/dashboard/messages", icon: MessageCircle, label: x.messagesTitle, tint: "mint" as const },
     { to: "/dashboard/honours", icon: Award, label: lt.honours, tint: "gold" as const },
-    { to: "/league", icon: Trophy, label: "TSC League", tint: "rose" as const },
-    { to: "/boostedly-mcq", icon: BookOpenCheck, label: "BoostEdly MCQ", tint: "violet" as const },
+    { to: "/league", icon: Trophy, label: "Quiz Vault", tint: "rose" as const },
+    { to: "/mcq", icon: BookOpenCheck, label: "TSC MCQ", tint: "violet" as const },
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
     { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
     { to: "/dashboard/library", icon: Heart, label: t.mod.library, tint: "violet" as const },
@@ -337,6 +341,13 @@ export default function Dashboard() {
             </CardBody>
           </Card>
         </Reveal>
+      )}
+
+      {mcq?.me && (
+        <section className="grid gap-3">
+          <h2 className="mt-2 text-lg font-bold text-muted">TSC MCQ</h2>
+          <McqNumbers d={mcq} short />
+        </section>
       )}
 
       <h2 className="mt-2 text-lg font-bold text-muted">{x.shortcuts}</h2>

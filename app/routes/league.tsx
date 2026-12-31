@@ -1,4 +1,4 @@
-import { ArrowRight, Atom, Banknote, BookOpen, Briefcase, Calculator, ChartLine, Clock, Cpu, Crown, Dna, ExternalLink, Flame, FlaskConical, Globe, Landmark, Languages, Map, ReceiptText, Scale, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
+import { ArrowRight, Atom, Banknote, BookOpen, Briefcase, Calculator, ChartLine, Clock, Cpu, Crown, Dna, Flame, FlaskConical, Globe, Landmark, Languages, Map, ReceiptText, Scale, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -25,8 +25,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "TSC League: নিজের স্কুলকে জেতাও | TSC", description: leagueText("bn").metaDesc },
-    en: { title: "TSC League: win it for your school | TSC", description: leagueText("en").metaDesc },
+    bn: { title: "Quiz Vault: নিজের স্কুলকে জেতাও | TSC", description: leagueText("bn").metaDesc },
+    en: { title: "Quiz Vault: win it for your school | TSC", description: leagueText("en").metaDesc },
   });
 
 export const SUBJECT_LOOK: Record<string, { icon: typeof Atom; tint: "rose" | "mint" | "gold" | "violet" }> = {
@@ -310,12 +310,8 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
             <p className="text-muted">{x.admBody}</p>
             <div className="flex flex-wrap items-center gap-3">
               <Button asChild variant="secondary">
-                <a href="https://boostedly-mcq.pages.dev" target="_blank" rel="noreferrer">
-                  {x.admCta}
-                  <ExternalLink aria-hidden />
-                </a>
+                <Link to={href("/mcq")}>{x.admCta}</Link>
               </Button>
-              <span className="text-sm text-muted">{x.admNote}</span>
             </div>
           </CardBody>
         </Card>

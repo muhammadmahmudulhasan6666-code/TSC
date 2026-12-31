@@ -1,5 +1,5 @@
 // The result picture a player shares: drawn in the browser, 1080 x 1350, no upload.
-export interface CardData { title: string; name: string; school: string | null; score: string; line: string; foot: string }
+export interface CardData { title: string; name: string; school: string | null; score: string; line: string; foot: string; url?: string }
 
 export async function resultCard(d: CardData): Promise<Blob | null> {
   await document.fonts?.ready;
@@ -31,14 +31,14 @@ export async function resultCard(d: CardData): Promise<Blob | null> {
   line(d.score, 800, 280, "#ff4d6d");
   line(d.line, 930, 46, "#ffffff");
   line(d.foot, 1190, 44, "#7ee7bf");
-  line("tscmmh.bd/league", 1270, 36, "#d9c8cc", 400);
+  line(d.url ?? "tscmmh.bd/league", 1270, 36, "#d9c8cc", 400);
   return new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.92));
 }
 /** Opens the phone's share sheet with the picture; on a computer it is saved instead. */
 export async function shareCard(d: CardData, text: string, path: string) {
   const blob = await resultCard(d);
   if (!blob) return;
-  const file = new File([blob], "tsc-league.jpg", { type: "image/jpeg" }), url = `${location.origin}${path}`;
+  const file = new File([blob], "tsc-result.jpg", { type: "image/jpeg" }), url = `${location.origin}${path}`;
   if (navigator.canShare?.({ files: [file] })) return void (await navigator.share({ files: [file], text: `${text} ${url}` }).catch(() => {}));
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: file.name });
   a.click();

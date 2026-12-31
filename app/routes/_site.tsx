@@ -25,7 +25,7 @@ function Paused({ children }: { children: React.ReactNode }) {
 }
 
 export default function SiteLayout() {
-  const playing = /\/(league|boostedly-mcq)\/play\//.test(useLocation().pathname); // a timed run: nothing may cover the answers
+  const playing = /\/(league|mcq)\/play\//.test(useLocation().pathname); // a timed run: nothing may cover the answers
   return (
     <>
       <Backdrop />

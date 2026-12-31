@@ -27,6 +27,7 @@ const FORMS: { key: string; bn: string; en: string; inputs: Input[]; alert?: [st
   { key: "bkash_receiver", bn: "bKash", en: "bKash", alert: ["এখন থেকে সবাই এই নম্বরে টাকা পাঠাবেন। নম্বরটা আরেকবার মিলিয়ে নিন। ঠিক আছে?", "Everyone will send money to this number from now on. Please check it once more. Is it right?"], inputs: [["number", "যে নম্বরে টাকা আসবে", "Number that receives the money", "text"], ["type", "ধরন (personal / merchant)", "Type (personal / merchant)", "text"]] },
   { key: "contact_unlock", bn: "নম্বর Unlock", en: "Contact unlock", inputs: [["monthly_request_limit", "একজন মাসে সর্বোচ্চ কতবার চাইতে পারবেন", "Most requests per person a month", "number", 1, 100]] },
   { key: "smart_match", bn: "Smart Match", en: "Smart Match", inputs: [["max_teachers", "একটা request-এ সর্বোচ্চ কতজন teacher", "Most teachers per request", "number", 1, 2]] },
+  { key: "mcq", bn: "TSC MCQ", en: "TSC MCQ", inputs: [["free_per_day", "দিনে কয়টা পরীক্ষা free", "Free exams a day", "number", 0, 50]] },
   { key: "mynotes", bn: "MyNotes", en: "MyNotes", inputs: [["seller_share_pct", "লেখকের ভাগ (%)", "Writer's share (%)", "number", 0, 100]] },
   { key: "portfolio", bn: "Portfolio-র শুরুর দাম", en: "Portfolio founder price", inputs: [["founders_active", "শুরুর দাম চালু", "Founder price on", "switch"], ["founders_slots", "কতজন পাবেন", "How many people", "number", 0, 1000]] },
   { key: "referral", bn: "Referral", en: "Referral", inputs: [["enabled", "চালু", "On", "switch"], ["reward_bdt", "প্রতি জনে ছাড় (৳)", "Voucher per person (৳)", "number", 0, 500]] },

@@ -89,7 +89,10 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     else D.insert("teacher_portfolios", { user_id: b.teacher_id, enabled: true, started_at: D.now, expires_at: year(null), vanity_slug: slug });
     notify(c, b.teacher_id, "portfolio", "Premium Portfolio চালু", "এখন Portfolio editor থেকে নিজের brand page সাজান।");
   }
-  if (svc === "mcq_pack" && reviewed && mcqPaid(c, now, ok) && no) sorry(now.user_id, {});
+  if (svc === "mcq_month" && reviewed) {
+    mcqPaid(c, now, ok);
+    if (no) sorry(now.user_id, {});
+  }
   // A rejected proof is cleared, so the same TrxID can be corrected and sent again.
   if (no) D.update("payment_requests", { trx_id: null }, { id });
   return now;

@@ -9,6 +9,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { JOBS, call, openSession, sessionUser, whoAmI } from "../../workers/core/app.ts";
 import { Db } from "../../workers/core/db.ts";
+import { buildTests } from "../../workers/core/mcq.ts";
 import { COLS, readQuestions } from "./question-file.mjs";
 import { noEmoji } from "../../workers/core/plain.ts";
 
@@ -28,6 +29,9 @@ for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(file
 const QF = path.join(ROOT, "questions");
 for (const f of fs.existsSync(QF) ? fs.readdirSync(QF) : [])
   for (const r of readQuestions(path.join(QF, f))) raw.prepare(`INSERT OR IGNORE INTO quiz_questions (${COLS}) VALUES (${COLS.map(() => "?")})`).run(...r.map((v, i) => (COLS[i] === "is_active" ? 1 : COLS[i] === "review" ? "ok" : v)));
+const MCQ = path.join(ROOT, "mcq-import.json");
+if (fs.existsSync(MCQ))
+  for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(MCQ, "utf8")))) { const q = raw.prepare(`INSERT OR IGNORE INTO ${t} (${cols}) VALUES (${cols.map(() => "?")})`); for (const r of rows) q.run(...r); }
 raw.exec("COMMIT");
 const tx = (uid, f) => {
   db.now = new Date().toISOString();
@@ -35,6 +39,7 @@ const tx = (uid, f) => {
   raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
   try { const r = f({ db, uid }); raw.exec("COMMIT"); return r; } catch (e) { raw.exec("ROLLBACK"); throw e; }
 };
+for (const { subject } of raw.prepare("SELECT DISTINCT subject FROM quiz_questions WHERE is_active AND subject NOT IN (SELECT subject FROM mcq_tests)").all()) tx(null, (c) => buildTests(c, subject));
 const hash = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4" };
 const PRIVATE = new Set(["document", "payment", "note", "question", "course"]);

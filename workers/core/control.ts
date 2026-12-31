@@ -41,6 +41,7 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   registration: { student: true, teacher: true },
   notifications: { email: true, daily_limit: 80 },
   maintenance_mode: { on: false, message: "" },
+  mcq: { free_per_day: 3 },
 };
 export const settingOr = (c: Ctx, key: string) => {
   const v = c.db.get("platform_settings", { key })?.value;

@@ -1,7 +1,7 @@
 // Reads a question file (one question a line, see own-questions.mjs) into rows of quiz_questions, all waiting for approval.
 import crypto from "node:crypto";
 import fs from "node:fs";
-import { BANK } from "../../workers/core/league.ts";
+import { BANK } from "../../workers/core/subjects.ts";
 
 export const COLS = ["id", "subject", "topic", "q", "options", "answer", "explain", "level", "year", "is_active", "reports", "review", "created_at"];
 export function readQuestions(file, now = new Date().toISOString()) {

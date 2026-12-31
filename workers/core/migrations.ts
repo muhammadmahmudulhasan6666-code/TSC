@@ -52,10 +52,13 @@ export const MIGRATIONS: string[][] = [
   [
     "CREATE TABLE profile_log (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, by_user TEXT, changes TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE INDEX profile_log_user_idx ON profile_log (user_id, created_at)",
-    "CREATE TABLE mcq_sets (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, subject TEXT NOT NULL, kind TEXT NOT NULL, no INTEGER, day TEXT NOT NULL, paper TEXT NOT NULL, picked TEXT, marks TEXT, status TEXT NOT NULL, score REAL, correct INTEGER NOT NULL, wrong INTEGER NOT NULL, started_at TEXT NOT NULL, finished_at TEXT)",
+    "CREATE TABLE mcq_tests (id TEXT PRIMARY KEY, subject TEXT NOT NULL, topic TEXT NOT NULL, kind TEXT NOT NULL, no INTEGER NOT NULL, paper TEXT NOT NULL, minutes INTEGER NOT NULL, mark REAL NOT NULL, neg REAL NOT NULL, active INTEGER NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE TABLE mcq_sets (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, test_id TEXT, subject TEXT NOT NULL, day TEXT NOT NULL, paper TEXT NOT NULL, minutes INTEGER NOT NULL, mark REAL NOT NULL, neg REAL NOT NULL, first INTEGER NOT NULL, picked TEXT, marks TEXT, status TEXT NOT NULL, score REAL, correct INTEGER NOT NULL, wrong INTEGER NOT NULL, ms INTEGER, ranked INTEGER NOT NULL, started_at TEXT NOT NULL, finished_at TEXT)",
     "CREATE INDEX mcq_sets_user_idx ON mcq_sets (user_id, started_at)",
-    "CREATE TABLE mcq_packs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, subject TEXT NOT NULL, payment_request_id TEXT, status TEXT NOT NULL, started_at TEXT, created_at TEXT NOT NULL, UNIQUE (user_id, subject))",
-    // Mahmud, 31 December 2026: Model Test pack ৳100.
-    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_pack', 'student', 'BoostEdly MCQ: Model Test pack (এক বিষয়)', 'BoostEdly MCQ: Model Test pack (one subject)', 100, NULL, 1, 60, '2027-01-01T00:00:00.000Z')",
+    "CREATE INDEX mcq_sets_test_idx ON mcq_sets (test_id, score)",
+    "CREATE TABLE mcq_plans (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, payment_request_id TEXT, status TEXT NOT NULL, starts_at TEXT, ends_at TEXT, created_at TEXT NOT NULL)",
+    "CREATE INDEX mcq_plans_user_idx ON mcq_plans (user_id)",
+    // Mahmud, 1 January 2027: ৳100 a month, every subject, no limit.
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_month', 'student', 'TSC MCQ Premium (৩০ দিন)', 'TSC MCQ Premium (30 days)', 100, 30, 1, 60, '2027-01-01T00:00:00.000Z')",
   ],
 ];

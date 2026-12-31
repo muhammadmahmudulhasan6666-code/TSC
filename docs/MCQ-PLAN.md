@@ -1,49 +1,33 @@
-# BoostEdly MCQ, TSC-র ভেতরে: plan
+# TSC MCQ, Quiz Vault and the Sprints
 
-লেখা: ১ জানুয়ারি ২০২৭। সিদ্ধান্তগুলো Mahmud-এর দেওয়া উত্তর থেকে; যেখানে এখনো উত্তর লাগবে সেখানে তা লেখা আছে।
+Decided by Mahmud on 1 January 2027.
 
-## এক লাইনে
-TSC-তে `/boostedly-mcq` নামে আলাদা একটা পাতা, নাম **BoostEdly MCQ**-ই থাকবে। Science, Commerce, Arts আর University Admission, চারটা দরজা। প্রতিদিন ১০টা প্রশ্ন free, পুরো বিষয়ের Model Test pack ৳১০০।
+## What each one is
 
-## আলাদা site, নাকি TSC-র ভেতরে?
-| পথ | সুবিধা | সমস্যা |
+| Name | What it is | Price |
 |---|---|---|
-| আলাদা site-ই থাকুক | এখনকার student-দের কিছু বদলায় না | দুই login, দুই payment, দুই জায়গায় কাজ |
-| সব এখনই TSC-তে তুলে আনা | এক login | জগন্নাথের পরীক্ষা ১৫ জানুয়ারি শুরু; পরীক্ষার মুখে চালু জিনিস নাড়ানো ঝুঁকি। ৭,১১৭টা প্রশ্ন guide বই থেকে, সেগুলো বিক্রি করা যায় না |
-| **TSC-তে নতুন section, পুরনোটা যেমন আছে (বেছে নেওয়া)** | এক login, এক payment; পুরনোটা অক্ষত | Admission unit-গুলো ফেব্রুয়ারি পর্যন্ত পুরনো ঠিকানায় খুলবে |
+| **TSC MCQ** (`/mcq`) | Short exams by subject and topic, and past admission questions. Everyone gets the same exam, so each exam has its own ranking. | 3 exams a day free, ৳100 for 30 days without limit |
+| **Quiz Vault** (`/league`) | Ten questions against the clock; points go to the player's school or college, a new week every Saturday. | Free |
+| **Sprints** | Dated contests: MathSprint, then PhysicsSprint, ChemSprint, BioSprint. | Entry free, no cash prizes |
 
-## কে কী পাবে
-| | Free | Pack (৳১০০, এক বিষয়) |
-|---|---|---|
-| দিনে ১ সেট, ১০টা প্রশ্ন, যেকোনো বিষয় | আছে | আছে |
-| প্রতিটা উত্তরের ব্যাখ্যা | আছে | আছে |
-| ১০টা Model Test, সময় ধরে | | আছে |
-| ভুলের খাতা: যেগুলো ভুল হয়েছে সেগুলোই আবার | | আছে |
-| কোন topic দুর্বল, তার বিশ্লেষণ | | আছে |
+## TSC MCQ rules
 
-নম্বর: সঠিক +১, ভুল −০.২৫, বাদ দিলে ০। Pack একবার কিনলে মেয়াদ নেই।
+- The questions and their arrangement (1,280 sets, 12,954 places) are copied word for word from the MCQ site Mahmud built for his brother. That site stays as it is: nothing there is changed, redirected or closed.
+- The long model tests (96 to 100 questions) are left out.
+- +1 right, −0.25 wrong, 0 blank. About 48 seconds a question.
+- Rank: first attempt of a student, handed in on time. Higher marks first, then less time. Later attempts are practice.
+- The free number a day is a setting: Admin, Prices & Settings, "TSC MCQ".
+- Premium: no limit, own test (subject, level, 10/20/30 questions), mistake book, weak topics. It never renews by itself.
+- Students who hide their profile appear on boards as "TSC Student".
 
-## হালাল রাখার নিয়ম
-- যে বিষয়ে ১০টা test বানানোর মতো প্রশ্ন (১০০টা) নেই, সেখানে pack কেনার বোতামই থাকে না। যা নেই তা বিক্রি হয় না।
-- জেতার টাকা বা লটারি নেই। League-এর নম্বর টাকায় বাড়ে না; pack থেকে League-এ কোনো point যায় না।
-- Guide বইয়ের প্রশ্ন (`jnu_book`, ৭,১১৭টা) TSC-তে আসবে না।
+## How it is built
 
-## প্রশ্ন কোথা থেকে
-1. Claude লেখে, Mahmud `/admin/league`-এ হ্যাঁ বা না বলেন। হ্যাঁ না বলা পর্যন্ত কেউ দেখে না।
-2. বিগত বছরের প্রশ্ন, সাল লেখা থাকে। বাইরের বইয়ের ব্যাখ্যা copy করা হয় না।
-3. ভুল মনে হলে student জানাতে পারে; বেশি জানালে admin-এর তালিকার উপরে আসে।
+- `mcq_tests` holds the fixed exams, `mcq_sets` one row per attempt, `mcq_plans` the paid months. Questions live in `quiz_questions`, the same bank as the Quiz Vault, so one correction reaches both.
+- `scripts/core/mcq-import.mjs` prepares the copied exams and checks that every one equals the original. `scripts/core/ops.mjs add` stores them.
+- When an admin approves new questions, `buildTests` turns each ten into a new exam.
 
-| ভাগ | বিষয় | লক্ষ্য |
-|---|---|---|
-| Science | পদার্থ, রসায়ন, জীববিজ্ঞান, গণিত | প্রতিটায় ৩০০ |
-| Commerce | হিসাববিজ্ঞান, ব্যবসায় উদ্যোগ, ফিন্যান্স ও ব্যাংকিং | প্রতিটায় ৩০০ |
-| Arts | ইতিহাস, পৌরনীতি, ভূগোল, অর্থনীতি | প্রতিটায় ৩০০ |
-| সবার | বাংলা, English, ICT, সাধারণ জ্ঞান | প্রতিটায় ৩০০ |
+## Next
 
-## ধাপ
-1. **এখন (`next` branch):** পাতা, free সেট, pack, Model Test, ভুলের খাতা, বিশ্লেষণ, নতুন ৭টা বিষয়।
-2. **প্রশ্ন বাড়ানো:** প্রতি সপ্তাহে এক এক বিষয়ে ১০০টা, যতক্ষণ না প্রতিটায় ৩০০।
-3. **ফেব্রুয়ারির পর:** Admission পরীক্ষা শেষ হলে নিজেদের লেখা আর বিগত সালের প্রশ্ন দিয়ে unit-গুলো TSC-তে আনা, পুরনো ঠিকানা থেকে redirect।
-
-## খরচ
-প্রতিটা সেটে database-এ মাত্র ২ বার লেখা হয় (শুরু আর জমা)। দিনে ১,০০০ সেটেও free সীমার ২%-এর মতো লাগে।
+1. Commerce and more Science questions, written by us from the NCTB syllabus, each approved by Mahmud.
+2. Books Mahmud gives are read by topic and grow the bank.
+3. PhysicsSprint, ChemSprint and BioSprint on the MathSprint engine, school-wise and college-wise.

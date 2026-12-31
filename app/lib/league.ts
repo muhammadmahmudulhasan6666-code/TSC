@@ -1,4 +1,4 @@
-// TSC League, honours and student profiles: types and calls (server: workers/core/league.ts).
+// Quiz Vault, honours and student profiles: types and calls (server: workers/core/league.ts).
 import { LEVELS } from "~/data/education";
 import type { Locale } from "~/i18n";
 import { call } from "./backend";

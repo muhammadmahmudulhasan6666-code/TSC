@@ -18,7 +18,7 @@ const KIND: Record<string, [string, string]> = {
 };
 const PLACE: Record<string, [string, string, string]> = {
   community_posts: ["আলাপ-সালাপ post", "Community post", "/admin/content"], community_comments: ["আলাপ-সালাপ মন্তব্য", "Comment", "/admin/content"], tuition_posts: ["Tuition Post", "Tuition post", "/admin/posts"], reviews: ["Review", "Review", "/admin/quality"],
-  notes: ["MyNotes", "MyNotes", "/admin/mynotes"], trial_bookings: ["Trial", "Trial", "/admin/quality"], profile_change_requests: ["Profile পরিবর্তন", "Profile change", "/admin/moderation"], messages: ["বার্তা", "Message", "/admin/messages"], support_requests: ["Support", "Support", "/admin/support"], quiz_runs: ["TSC League", "TSC League", "/admin/league"],
+  notes: ["MyNotes", "MyNotes", "/admin/mynotes"], trial_bookings: ["Trial", "Trial", "/admin/quality"], profile_change_requests: ["Profile পরিবর্তন", "Profile change", "/admin/moderation"], messages: ["বার্তা", "Message", "/admin/messages"], support_requests: ["Support", "Support", "/admin/support"], quiz_runs: ["Quiz Vault", "Quiz Vault", "/admin/league"],
 };
 
 export default function AdminGuard() {
@@ -56,7 +56,7 @@ export default function AdminGuard() {
                         {tab === "open" ? (
                           <>
                             <Button size="sm" variant="secondary" onClick={() => decide(r.id, true)}><Check aria-hidden />{say("ঠিক আছে, রাখুন", "It is fine")}</Button>
-                            <Button size="sm" onClick={() => decide(r.id, false)}><EyeOff aria-hidden />{r.source === "quiz_runs" ? say("League থেকে বাদ", "Remove from League") : r.source === "community_comments" ? say("লুকিয়ে রাখুন", "Keep hidden") : say("ব্যবস্থা নিয়েছি", "Dealt with")}</Button>
+                            <Button size="sm" onClick={() => decide(r.id, false)}><EyeOff aria-hidden />{r.source === "quiz_runs" ? say("League থেকে বাদ", "Remove from Quiz Vault") : r.source === "community_comments" ? say("লুকিয়ে রাখুন", "Keep hidden") : say("ব্যবস্থা নিয়েছি", "Dealt with")}</Button>
                           </>
                         ) : (
                           <span className="text-sm font-bold text-muted">{r.status === "fine" ? say("ঠিক ছিল", "Was fine") : say("ব্যবস্থা নেওয়া হয়েছে", "Acted on")}</span>

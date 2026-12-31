@@ -1,13 +1,12 @@
-// TSC League: short timed quizzes, a weekly board per subject, and schools competing with the points of their students.
+// Quiz Vault: short timed quizzes, a weekly board per subject, and schools competing with the points of their students.
 // The server alone keeps time and score. No entry fee and no prize money: the reward is rank and badges.
 import type { Row } from "./db.ts";
 import { flag } from "./guard.ts";
 import { badgesOf, playDays, solved, streaks, taught } from "./badges.ts";
+import { buildTests } from "./mcq.ts";
+import { MCQ_SUBJECTS, SUBJECTS } from "./subjects.ts";
 import { type Ctx, DAY, ago, audit, connected, dhakaDay, fail, findContact, int, isAdmin, left, list, mustAdmin, mustLogin, notify, nt, str, verifiedTeacher } from "./util.ts";
 
-export const SUBJECTS = ["math", "physics", "chemistry", "biology", "ict", "bangla", "english", "gk"];
-/** Everything the question bank holds; the League plays the first eight. */
-export const BANK = [...SUBJECTS, "accounting", "business", "finance", "economics", "history", "civics", "geography"];
 const SIZE = 10, SECS = 45, DAILY = 3;
 /** A quarter of a right answer's 10 points: guessing blindly does not pay, leaving a question out costs nothing. */
 const WRONG = -2.5;
@@ -130,13 +129,13 @@ export function leagueTick(c: Ctx) {
   for (const s of SUBJECTS) {
     const top = people(c, week, s);
     if (top.length >= 3)
-      top.slice(0, 3).forEach((x, i) => award(x.user_id, `league_${["gold", "silver", "bronze"][i]}`, `${s}:${week}`, `TSC League-এ আপনি ${["১ম", "২য়", "৩য়"][i]}!`, "গত সপ্তাহের League-এর badge আপনার profile-এ যোগ হয়েছে। অভিনন্দন!"));
+      top.slice(0, 3).forEach((x, i) => award(x.user_id, `league_${["gold", "silver", "bronze"][i]}`, `${s}:${week}`, `Quiz Vault-এ আপনি ${["১ম", "২য়", "৩য়"][i]}!`, "গত সপ্তাহের Quiz Vault-এর badge আপনার profile-এ যোগ হয়েছে। অভিনন্দন!"));
   }
   for (const kind of ["school", "college"]) {
     const best = schools(c, week, null, kind).find((x) => x.players >= 3);
     if (!best) continue;
     for (const r of D.all("SELECT DISTINCT user_id FROM quiz_runs WHERE week = ? AND counted = 1 AND flag IS NULL AND status = 'done' AND score > 0 AND school_key = ?", week, best.key))
-      award(r.user_id, "school_win", week, "আপনার প্রতিষ্ঠান জিতেছে!", `${best.name} গত সপ্তাহের TSC League-এ ${kind === "college" ? "কলেজ" : "স্কুল"}দের মধ্যে সবার উপরে। এই জয়ে আপনার পয়েন্টও আছে।`);
+      award(r.user_id, "school_win", week, "আপনার প্রতিষ্ঠান জিতেছে!", `${best.name} গত সপ্তাহের Quiz Vault-এ ${kind === "college" ? "কলেজ" : "স্কুল"}দের মধ্যে সবার উপরে। এই জয়ে আপনার পয়েন্টও আছে।`);
   }
 }
 
@@ -302,19 +301,21 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
   admin_quiz_save(c, a) {
     mustAdmin(c);
     const p = a._p ?? {}, options = list(p.options).map((o) => o.trim()).filter(Boolean), answer = int(p.answer);
-    if (!BANK.includes(p.subject) || !nt(p.q) || options.length < 2 || options.length > 5 || answer === null || answer < 0 || answer >= options.length) fail("question, options and answer needed", "TS422");
+    if (!MCQ_SUBJECTS.includes(p.subject) || !nt(p.q) || options.length < 2 || options.length > 5 || answer === null || answer < 0 || answer >= options.length) fail("question, options and answer needed", "TS422");
     const row = { subject: p.subject, topic: left(nt(p.topic), 80), q: left(nt(p.q), 1500), options: JSON.stringify(options), answer, explain: left(nt(p.explain), 1500), is_active: p.is_active !== false, review: "ok" };
     const id = str(p.id);
     if (id) c.db.update("quiz_questions", { ...row, reports: 0 }, { id });
     else c.db.insert("quiz_questions", { id: crypto.randomUUID(), ...row, year: left(nt(p.year), 40), level: null, reports: 0, created_at: c.db.now });
     if (id) c.db.del("quiz_reports", { question_id: id });
+    if (row.is_active) buildTests(c, p.subject);
     audit(c, "quiz_question_saved", "quiz_questions", id, { subject: p.subject });
     return true;
   },
-  /** Yes: the question opens in the League. No: it never does. */
+  /** Yes: the question opens in the Quiz Vault. No: it never does. */
   admin_quiz_review(c, a) {
     mustAdmin(c);
     const q = c.db.update("quiz_questions", { review: a._ok === true ? "ok" : "no", is_active: a._ok === true }, { id: str(a._id), review: "pending" })[0] ?? fail("already decided", "TS409");
+    if (a._ok === true) buildTests(c, q.subject);
     audit(c, a._ok === true ? "quiz_question_approved" : "quiz_question_declined", "quiz_questions", null, { subject: q.subject, id: q.id });
     return true;
   },

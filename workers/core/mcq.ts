@@ -1,130 +1,193 @@
-// BoostEdly MCQ: ten free questions a day, and a Model Test pack per subject. Same question bank as the League, no ranking.
-// A set is written twice only, when it starts and when it is handed in.
+// TSC MCQ: fixed exams, the same for everyone, so each has its own ranking. A few free exams a day, no limit with Premium.
+// An exam is written twice only, when it starts and when it is handed in.
 import type { Db, Row } from "./db.ts";
-import { BANK as MCQ_SUBJECTS } from "./league.ts";
+import { settingOr } from "./control.ts";
+import { shortName } from "./league.ts";
 import { createPayment } from "./money.ts";
-import { type Ctx, dhakaDay, fail, int, isAdmin, mustLogin, notify, str } from "./util.ts";
+import { MCQ_SUBJECTS } from "./subjects.ts";
+import { type Ctx, DAY, ago, dhakaDay, fail, int, isAdmin, mustAdmin, mustLogin, notify, nt, str } from "./util.ts";
 
-const SIZE = 10, TESTS = 10, PACK_AT = SIZE * TESTS, TEST_MS = SIZE * 60e3, WRONG = 0.25;
+const SIZE = 10, MINUTES = 8, NEG = 0.25, MONTH = 30;
+const GRACE = 30e3; // a slow connection may hand in this much late and still be ranked
 
-/** Question ids per subject, kept in memory so that starting a set does not read the whole bank. */
-const banks = new WeakMap<Db, { ver: number; at: number; ids: Map<string, string[]> }>();
-function bank(c: Ctx): Map<string, string[]> {
-  const ver = c.db.ver.quiz_questions ?? 0, have = banks.get(c.db);
-  if (have?.ver === ver && Date.now() - have.at < 6e5) return have.ids;
-  const ids = new Map<string, string[]>(MCQ_SUBJECTS.map((s) => [s, []]));
-  for (const r of c.db.all("SELECT id, subject FROM quiz_questions WHERE is_active")) ids.get(r.subject)?.push(r.id);
-  banks.set(c.db, { ver, at: Date.now(), ids });
-  return ids;
+type Test = { id: string; subject: string; topic: string; kind: "set" | "past"; no: number; n: number; minutes: number; mark: number; neg: number };
+/** The list of exams without their questions, in memory: it changes only when exams are added. */
+const lists = new WeakMap<Db, { ver: number; at: number; all: Test[]; by: Map<string, Test> }>();
+function tests(c: Ctx) {
+  const ver = c.db.ver.mcq_tests ?? 0, have = lists.get(c.db);
+  if (have?.ver === ver && Date.now() - have.at < 6e5) return have;
+  const all = c.db.all("SELECT id, subject, topic, kind, no, json_array_length(paper) AS n, minutes, mark, neg FROM mcq_tests WHERE active ORDER BY rowid") as Test[];
+  const next = { ver, at: Date.now(), all, by: new Map(all.map((t) => [t.id, t])) };
+  lists.set(c.db, next);
+  return next;
 }
-const sets = (c: Ctx, subject: string | null = null) =>
-  c.db.all("SELECT * FROM mcq_sets WHERE user_id = ?1 AND (?2 IS NULL OR subject = ?2) ORDER BY started_at DESC LIMIT 300", c.uid, subject).map((r): Row => ({ ...r, picked: r.picked ? JSON.parse(r.picked) : null, marks: r.marks ? JSON.parse(r.marks) : null }));
-const owns = (c: Ctx, subject: string) => isAdmin(c) || c.db.has("mcq_packs", { user_id: c.uid, subject, status: "active" });
+const title = (t: Test) => ({ id: t.id, topic: t.topic, kind: t.kind, no: t.no, n: t.n, minutes: t.minutes });
+const freeLimit = (c: Ctx) => Math.max(0, int(settingOr(c, "mcq").free_per_day) ?? 3);
+const premiumUntil = (c: Ctx): string | null => c.db.val("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ? AND status = 'active' AND ends_at > ?", c.uid, c.db.now);
+const premium = (c: Ctx) => isAdmin(c) || premiumUntil(c) !== null;
+const usedToday = (c: Ctx) => c.db.count("mcq_sets", ["user_id = ? AND day = ? AND test_id IS NOT NULL", c.uid, dhakaDay(c.db.now)]);
+const mySets = (c: Ctx): Row[] => c.db.all("SELECT * FROM mcq_sets WHERE user_id = ? AND status = 'done' ORDER BY started_at DESC LIMIT 400", c.uid).map((r) => ({ ...r, paper: ids(r.paper), marks: JSON.parse(r.marks) }));
+const ids = (v: any): string[] => (Array.isArray(v) ? v : JSON.parse(v));
 /** Questions whose latest answer was wrong. */
 function wrongIds(done: Row[]): string[] {
   const last = new Map<string, number>();
-  for (const s of done) if (s.marks) s.paper.forEach((q: string, i: number) => !last.has(q) && last.set(q, s.marks[i]));
+  for (const s of done) s.paper.forEach((q: string, i: number) => !last.has(q) && last.set(q, s.marks[i]));
   return [...last].filter(([, m]) => m === 0).map(([q]) => q);
 }
-const questions = (c: Ctx, ids: string[]) => {
-  const all = new Map(c.db.find("quiz_questions", { id: ids }).map((q) => [q.id, q]));
-  return ids.map((id) => all.get(id)).filter((q) => !!q) as Row[];
+/** One bound value however many ids: a query here takes 100 at most. */
+const questions = (c: Ctx, list: string[]) => {
+  const all = new Map(c.db.all("SELECT id, subject, q, options, answer, explain, topic, year FROM quiz_questions WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify(list)).map((q) => [q.id, q]));
+  return list.map((id) => all.get(id)).filter((q) => !!q) as Row[];
 };
+
+// ── Ranking: first attempts only, higher marks first, then less time ──
+const AHEAD = "test_id = ?1 AND ranked = 1 AND (score > ?2 OR (score = ?2 AND ms < ?3))";
+function place(c: Ctx, r: Row) {
+  if (!r.test_id) return { rank: null, players: 0 };
+  const players = c.db.count("mcq_sets", { test_id: r.test_id, ranked: 1 });
+  return { rank: r.ranked ? (c.db.val<number>(`SELECT count(*) FROM mcq_sets WHERE ${AHEAD}`, r.test_id, r.score, r.ms) ?? 0) + 1 : null, players };
+}
+function board(c: Ctx, test: string) {
+  return c.db.all(
+    `SELECT m.user_id, m.score, m.ms, s.full_name, s.institution_name, coalesce(p.hidden, 0) AS hidden FROM mcq_sets m LEFT JOIN student_profiles s ON s.user_id = m.user_id LEFT JOIN student_privacy p ON p.user_id = m.user_id
+     WHERE m.test_id = ? AND m.ranked = 1 ORDER BY m.score DESC, m.ms, m.finished_at LIMIT 10`, test,
+  ).map((x, i) => ({ rank: i + 1, name: x.hidden ? null : shortName(x.full_name), school: x.hidden ? null : nt(x.institution_name), score: x.score, ms: x.ms, me: x.user_id === c.uid }));
+}
+const deadline = (r: Row) => new Date(Date.parse(r.started_at) + r.minutes * 60e3).toISOString();
 /** While it is open no answer leaves the server. */
 function show(c: Ctx, r: Row): Row {
-  const base = { id: r.id, subject: r.subject, kind: r.kind, no: r.no, status: r.status, started_at: r.started_at, server_now: c.db.now, deadline: r.kind === "test" ? new Date(Date.parse(r.started_at) + TEST_MS).toISOString() : null };
-  const qs = questions(c, r.paper), done = r.status === "done", picked = done ? JSON.parse(r.picked) : [];
+  const t = r.test_id ? tests(c).by.get(r.test_id) : null, qs = questions(c, ids(r.paper)), done = r.status === "done", picked = done ? JSON.parse(r.picked) : [];
   return {
-    ...base, ...(done ? { score: r.score, correct: r.correct, wrong: r.wrong, finished_at: r.finished_at, pack: owns(c, r.subject) } : {}),
+    id: r.id, test: r.test_id, subject: r.subject, kind: t?.kind ?? (r.subject === "mixed" ? "wrong" : "build"), topic: t?.topic ?? null, no: t?.no ?? null, status: r.status, started_at: r.started_at, server_now: c.db.now, deadline: deadline(r), mark: r.mark, neg: r.neg,
+    ...(done ? { score: r.score, correct: r.correct, wrong: r.wrong, ms: r.ms, finished_at: r.finished_at, late: !!r.first && !r.ranked, first: !!r.first, ...place(c, r), board: r.test_id ? board(c, r.test_id) : [] } : {}),
     questions: qs.map((q, i) => ({ id: q.id, q: q.q, options: JSON.parse(q.options), topic: q.topic, year: q.year, ...(done ? { answer: q.answer, explain: q.explain, picked: picked[i] ?? null } : {}) })),
   };
 }
 const mine = (c: Ctx, id: unknown): Row => c.db.get("mcq_sets", { id: str(id), user_id: mustLogin(c) }) ?? fail("not yours", "TS404");
 
 export function mcqPaid(c: Ctx, p: Row, ok: boolean) {
-  const pack = c.db.update("mcq_packs", { status: ok ? "active" : "awaiting_payment", started_at: ok ? c.db.now : null }, { id: p.ref_id })[0];
-  if (pack && ok) notify(c, p.user_id, "mcq", "Model Test pack চালু হয়েছে", "১০টা Model Test, ভুলের খাতা আর topic বিশ্লেষণ এখন খোলা।", { link: `/boostedly-mcq?s=${pack.subject}` });
-  return !!pack;
+  const D = c.db;
+  if (!ok) return;
+  const last = D.val<string>("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ? AND status = 'active'", p.user_id), start = last && last > D.now ? last : D.now;
+  D.update("mcq_plans", { status: "active", starts_at: start, ends_at: new Date(Date.parse(start) + MONTH * DAY).toISOString() }, { id: p.ref_id });
+  notify(c, p.user_id, "mcq", "TSC MCQ Premium চালু হয়েছে", "এখন ৩০ দিন যত খুশি পরীক্ষা দাও। সব বিষয়, নিজের Test আর ভুলের খাতা খোলা।", { link: "/mcq" });
+}
+
+/** Approved questions that are in no exam yet become new exams, ten at a time: by topic where a topic has ten, mixed otherwise. */
+export function buildTests(c: Ctx, subject: string): number {
+  const D = c.db, used = new Set(D.all("SELECT j.value AS q FROM mcq_tests t, json_each(t.paper) j").map((r) => r.q));
+  const free = D.all("SELECT id, topic FROM quiz_questions WHERE subject = ? AND is_active AND review = 'ok' ORDER BY created_at, id", subject).filter((q) => !used.has(q.id));
+  const by = new Map<string, string[]>(), rest: string[] = [];
+  for (const q of free) by.set(q.topic ?? "", [...(by.get(q.topic ?? "") ?? []), q.id]);
+  let made = 0;
+  const add = (topic: string, paper: string[]) => {
+    const no = (D.val<number>("SELECT max(no) FROM mcq_tests WHERE subject = ? AND topic = ?", subject, topic) ?? 0) + 1;
+    D.insert("mcq_tests", { id: crypto.randomUUID().slice(0, 13), subject, topic, kind: "set", no, paper, minutes: MINUTES, mark: 1, neg: NEG, active: 1, created_at: D.now });
+    made++;
+  };
+  for (const [topic, list] of by) {
+    while (topic && list.length >= SIZE) add(topic, list.splice(0, SIZE));
+    rest.push(...list);
+  }
+  // Leftovers of many topics are dealt out in turn, so a mixed exam is really mixed.
+  while (rest.length >= SIZE) add("মিশ্র", Array.from({ length: SIZE }, (_, i) => rest.splice(Math.floor((i * rest.length) / SIZE) % rest.length, 1)[0]));
+  return made;
 }
 
 export const mcq: Record<string, (c: Ctx, a: any) => any> = {
+  /** Visitors see what there is; a student also sees today's use, marks, places and weak topics. */
   mcq_home(c) {
-    const D = c.db, b = bank(c), price = D.get("service_prices", { code: "mcq_pack", is_active: true })?.price_bdt ?? null;
-    const subjects = MCQ_SUBJECTS.map((code) => ({ code, questions: b.get(code)!.length, open: b.get(code)!.length >= SIZE, pack: price !== null && b.get(code)!.length >= PACK_AT }));
-    if (!c.uid) return { subjects, price, tests: TESTS, me: null };
-    const all = sets(c), today = dhakaDay(D.now), daily = all.find((s) => s.kind === "daily" && s.day === today);
-    const packs = new Map(D.find("mcq_packs", { user_id: c.uid }).map((p) => [p.subject, p]));
-    const topicOf = new Map<string, string>();
-    const done = all.filter((s) => s.status === "done"), ids = [...new Set(done.filter((s) => owns(c, s.subject)).flatMap((s) => s.paper as string[]))];
-    // One bound value however many ids: a query here takes 100 at most.
-    for (const q of ids.length ? D.all("SELECT id, topic FROM quiz_questions WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify(ids)) : []) topicOf.set(q.id, q.topic);
-    const per = MCQ_SUBJECTS.flatMap((subject) => {
-      const own = done.filter((s) => s.subject === subject), p = packs.get(subject), active = owns(c, subject);
-      if (!own.length && !p && !active) return [];
-      const topics = new Map<string, [right: number, all: number]>();
-      if (active) for (const s of own) s.paper.forEach((q: string, i: number) => {
-        const t = topicOf.get(q);
-        if (t) topics.set(t, [(topics.get(t)?.[0] ?? 0) + (s.marks[i] === 1 ? 1 : 0), (topics.get(t)?.[1] ?? 0) + 1]);
+    const D = c.db, all = tests(c).all, price = D.get("service_prices", { code: "mcq_month", is_active: true })?.price_bdt ?? null;
+    const subjects = MCQ_SUBJECTS.map((code) => { const l = all.filter((t) => t.subject === code); return { code, tests: l.length, questions: l.reduce((n, t) => n + t.n, 0) }; });
+    const base = { subjects, price, free_per_day: freeLimit(c) };
+    if (!c.uid) return { ...base, me: null };
+    const done = mySets(c), today = dhakaDay(D.now), exams = done.filter((s) => s.test_id), open = premium(c), plan = D.one("SELECT payment_request_id FROM mcq_plans WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", c.uid);
+    const topics = new Map<string, [right: number, all: number, subject: string]>();
+    if (open && done.length) {
+      const topicOf = new Map(D.all("SELECT id, topic FROM quiz_questions WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify([...new Set(done.flatMap((s) => s.paper))])).map((q) => [q.id, q.topic]));
+      for (const s of done) s.paper.forEach((q: string, i: number) => {
+        const t = topicOf.get(q), was = topics.get(t) ?? [0, 0, s.subject];
+        if (t) topics.set(t, [was[0] + (s.marks[i] === 1 ? 1 : 0), was[1] + 1, s.subject]);
       });
-      return [{
-        subject, sets: own.length, answered: own.length * SIZE, correct: own.reduce((n, s) => n + s.correct, 0), active, payment_request_id: active ? null : (p?.payment_request_id ?? null), pack_status: active ? "active" : (p?.status ?? null),
-        wrong: active ? wrongIds(own).length : null, topics: [...topics].map(([topic, [right, n]]) => ({ topic, right, n })).filter((t) => t.n >= 3).sort((x, y) => x.right / x.n - y.right / y.n).slice(0, 6),
-        tests: active ? Array.from({ length: TESTS }, (_, i) => { const t = all.find((s) => s.subject === subject && s.kind === "test" && s.no === i + 1); return { no: i + 1, id: t?.id ?? null, status: t?.status ?? null, score: t?.score ?? null }; }) : [],
-      }];
-    });
-    return { subjects, price, tests: TESTS, me: { daily: daily ? { id: daily.id, subject: daily.subject, status: daily.status, score: daily.score } : null, per } };
-  },
-  /** `_kind`: daily (one a day, free) · test (pack, `_no` 1–10) · wrong (pack, the questions got wrong). Opens a started one again. */
-  mcq_start(c, a) {
-    const me = mustLogin(c), D = c.db, subject = str(a._subject) ?? "", kind = str(a._kind) ?? "daily", day = dhakaDay(D.now), no = kind === "test" ? int(a._no) : null;
-    if (!MCQ_SUBJECTS.includes(subject) || !["daily", "test", "wrong"].includes(kind)) fail("unknown subject", "TS404");
-    if (kind === "test" && !(no && no >= 1 && no <= TESTS)) fail("no such test", "TS422");
-    if (kind !== "daily" && !owns(c, subject)) fail("pack needed", "TS402");
-    const have = kind === "daily" ? D.get("mcq_sets", { user_id: me, kind, day }) : kind === "test" ? D.get("mcq_sets", { user_id: me, kind, subject, no }) : D.get("mcq_sets", { user_id: me, kind, subject, status: "open" });
-    if (have) return show(c, have);
-    const pool = bank(c).get(subject)!, past = sets(c, subject);
-    if (pool.length < SIZE) fail("no questions yet", "TS404");
-    let paper: string[];
-    if (kind === "wrong") {
-      const live = new Set(pool);
-      paper = wrongIds(past).filter((q) => live.has(q)).slice(0, SIZE);
-      if (!paper.length) fail("nothing wrong", "TS404");
-    } else {
-      // Tests of one pack never repeat a question; a free set prefers what the student has not met.
-      const seen = new Map<string, number>();
-      for (const s of past) for (const q of s.paper) seen.set(q, (seen.get(q) ?? 0) + (kind === "test" && s.kind === "test" ? 100 : 1));
-      paper = pool.map((id) => ({ id, k: (seen.get(id) ?? 0) + Math.random() * 0.99 })).sort((x, y) => x.k - y.k).slice(0, SIZE).map((x) => x.id);
     }
-    return show(c, D.insert("mcq_sets", { id: crypto.randomUUID(), user_id: me, subject, kind, no, day, paper, picked: null, marks: null, status: "open", score: null, correct: 0, wrong: 0, started_at: D.now, finished_at: null })!);
+    const days = Array.from({ length: 7 }, (_, i) => dhakaDay(ago(c, (6 - i) * DAY)));
+    return {
+      ...base,
+      me: {
+        premium: open, premium_until: premiumUntil(c), payment: plan && D.has("payment_requests", { id: plan.payment_request_id, status: "pending" }) ? plan.payment_request_id : null, used: usedToday(c),
+        total: exams.length, today: exams.filter((s) => s.day === today).length, days: days.map((day) => ({ day, n: exams.filter((s) => s.day === day).length })),
+        right: done.reduce((n, s) => n + s.correct, 0), answered: done.reduce((n, s) => n + s.correct + s.wrong, 0), wrong: wrongIds(done).length,
+        recent: exams.slice(0, 6).map((s) => { const t = tests(c).by.get(s.test_id); return { id: s.id, test: s.test_id, subject: s.subject, topic: t?.topic ?? null, no: t?.no ?? null, score: s.score, full: s.paper.length * s.mark, day: s.day, ...place(c, s) }; }),
+        topics: [...topics].map(([topic, [right, n, subject]]) => ({ topic, subject, right, n })).filter((t) => t.n >= 3).sort((x, y) => x.right / x.n - y.right / y.n).slice(0, 6),
+      },
+    };
+  },
+  /** Every exam of one subject, with my best marks. */
+  mcq_subject(c, a) {
+    const subject = str(a._subject) ?? "", all = tests(c).all.filter((t) => t.subject === subject);
+    if (!MCQ_SUBJECTS.includes(subject)) fail("unknown subject", "TS404");
+    const my = new Map(c.uid ? c.db.all("SELECT test_id, status, max(score) AS score FROM mcq_sets WHERE user_id = ? AND subject = ? AND test_id IS NOT NULL GROUP BY test_id", c.uid, subject).map((r) => [r.test_id, r]) : []);
+    const by = new Map<string, Row[]>();
+    for (const t of all) by.set(t.topic, [...(by.get(t.topic) ?? []), { ...title(t), done: my.get(t.id)?.score != null, open: my.get(t.id)?.status === "open", score: my.get(t.id)?.score ?? null }]);
+    // As the exams were laid out.
+    return { subject, topics: [...by].map(([topic, list]) => ({ topic, kind: list[0].kind, tests: list })) };
+  },
+  /** Starts an exam (`_test`), ten questions from my mistakes ("wrong") or my own mix ("build", with `_value`: subject, level, n). An open one is opened again. */
+  mcq_start(c, a) {
+    const me = mustLogin(c), D = c.db, id = str(a._test) ?? "", day = dhakaDay(D.now), row = { id: crypto.randomUUID(), user_id: me, day, picked: null, marks: null, status: "open", score: null, correct: 0, wrong: 0, ms: null, ranked: 0, started_at: D.now, finished_at: null };
+    if (id === "wrong" || id === "build") {
+      if (!premium(c)) fail("premium needed", "TS402");
+      const v = a._value, wrong = id === "wrong", n = [10, 20, 30].includes(v?.n) ? (v.n as number) : 20;
+      const have = D.one("SELECT * FROM mcq_sets WHERE user_id = ? AND test_id IS NULL AND status = 'open' AND (subject = 'mixed') = ? ORDER BY started_at DESC", me, wrong ? 1 : 0);
+      if (have && (wrong || !v) && deadline(have) > D.now) return show(c, have);
+      const subject = MCQ_SUBJECTS.includes(v?.subject) ? (v.subject as string) : null, level = ["E", "M", "H"].includes(v?.level) ? (v.level as string) : null;
+      const paper = wrong ? wrongIds(mySets(c)).slice(0, SIZE)
+        : D.all("SELECT id FROM quiz_questions WHERE review = 'ok' AND (?1 IS NULL OR subject = ?1) AND (?2 IS NULL OR level = ?2) ORDER BY random() LIMIT ?3", subject, level, n).map((q) => q.id as string);
+      if (!paper.length) fail("no questions", "TS404");
+      return show(c, D.insert("mcq_sets", { ...row, test_id: null, subject: wrong ? "mixed" : (subject ?? "all"), paper, minutes: wrong ? MINUTES : Math.max(5, Math.ceil(paper.length * 0.65)), mark: 1, neg: NEG, first: 0 })!);
+    }
+    const t = D.one("SELECT * FROM mcq_tests WHERE id = ? AND active", id) ?? fail("no such exam", "TS404");
+    const before = D.all("SELECT * FROM mcq_sets WHERE user_id = ? AND test_id = ? ORDER BY started_at DESC", me, id);
+    if (before[0]?.status === "open") return show(c, before[0]);
+    if (!premium(c) && usedToday(c) >= freeLimit(c)) fail("free exams of today are used", "TS429");
+    return show(c, D.insert("mcq_sets", { ...row, test_id: id, subject: t.subject, paper: ids(t.paper), minutes: t.minutes, mark: t.mark, neg: t.neg, first: before.length ? 0 : 1 })!);
   },
   mcq_set: (c, a) => show(c, mine(c, a._id)),
-  /** Marks the whole set. Handing in twice changes nothing. */
+  /** Marks the whole exam. Handing in twice changes nothing. */
   mcq_submit(c, a) {
-    const r = mine(c, a._id);
+    const r = mine(c, a._id), D = c.db;
     if (r.status === "done") return show(c, r);
-    const given: unknown[] = Array.isArray(a._value) ? a._value : [], qs = new Map(questions(c, r.paper).map((q) => [q.id, q]));
-    const picked = r.paper.map((id: string, i: number) => { const v = int(given[i]), n = qs.has(id) ? JSON.parse(qs.get(id)!.options).length : 0; return v !== null && v >= 0 && v < n ? v : null; });
+    const paper = ids(r.paper), given: unknown[] = Array.isArray(a._value) ? a._value : [], qs = new Map(questions(c, paper).map((q) => [q.id, q]));
+    const picked = paper.map((id, i) => { const v = int(given[i]), n = qs.has(id) ? JSON.parse(qs.get(id)!.options).length : 0; return v !== null && v >= 0 && v < n ? v : null; });
     // 1 right, 0 wrong, null left out.
-    const marks = r.paper.map((id: string, i: number) => (picked[i] === null ? null : picked[i] === qs.get(id)!.answer ? 1 : 0));
-    const correct = marks.filter((m: number | null) => m === 1).length, wrong = marks.filter((m: number | null) => m === 0).length;
-    return show(c, c.db.update("mcq_sets", { status: "done", picked: JSON.stringify(picked), marks: JSON.stringify(marks), correct, wrong, score: correct - wrong * WRONG, finished_at: c.db.now }, { id: r.id })[0]);
+    const marks = paper.map((id, i) => (picked[i] === null ? null : picked[i] === qs.get(id)!.answer ? 1 : 0));
+    const correct = marks.filter((m) => m === 1).length, wrong = marks.filter((m) => m === 0).length, took = Date.parse(D.now) - Date.parse(r.started_at), limit = r.minutes * 60e3;
+    // Ranked: a student's first attempt, handed in on time, and not faster than anyone can read.
+    const ranked = r.first && took <= limit + GRACE && took >= correct * 1800 && D.has("student_profiles", { user_id: r.user_id }) ? 1 : 0;
+    return show(c, D.update("mcq_sets", { status: "done", picked: JSON.stringify(picked), marks: JSON.stringify(marks), correct, wrong, score: Math.round((correct * r.mark - wrong * r.neg) * 100) / 100, ms: Math.min(took, limit), ranked, finished_at: D.now }, { id: r.id })[0]);
   },
   mcq_report(c, a) {
     const q = str(a._question), D = c.db;
-    if (!q || !sets(c).some((s) => s.status === "done" && s.paper.includes(q))) fail("not yours", "TS403");
+    if (!q || !D.has("mcq_sets", ["user_id = ? AND status = 'done' AND instr(paper, ?) > 0", mustLogin(c), JSON.stringify(q)])) fail("not yours", "TS403");
     if (D.insert("quiz_reports", { question_id: q, user_id: c.uid, created_at: D.now }, true)) D.update("quiz_questions", { reports: D.count("quiz_reports", { question_id: q }) }, { id: q });
     return true;
   },
-  /** The pack exists only where ten full tests exist. */
+  /** Thirty days, every subject. Nothing renews by itself; buying early adds to the days left. */
   mcq_buy(c, a) {
-    const me = mustLogin(c), D = c.db, subject = str(a._subject) ?? "";
-    if (!MCQ_SUBJECTS.includes(subject) || bank(c).get(subject)!.length < PACK_AT) fail("not on sale yet", "TS404");
-    let p = D.get("mcq_packs", { user_id: me, subject });
-    if (p?.status === "active") fail("already yours", "TS409");
-    if (p && D.has("payment_requests", { id: p.payment_request_id, status: "pending" })) return { payment_request_id: p.payment_request_id };
-    p ??= D.insert("mcq_packs", { id: crypto.randomUUID(), user_id: me, subject, payment_request_id: null, status: "awaiting_payment", started_at: null, created_at: D.now })!;
-    const pay = createPayment(c, "mcq_pack", "mcq_packs", p.id, a._voucher);
-    D.update("mcq_packs", { payment_request_id: pay.id }, { id: p.id });
+    const me = mustLogin(c), D = c.db, old = D.one("SELECT * FROM mcq_plans WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", me);
+    if (old && D.has("payment_requests", { id: old.payment_request_id, status: "pending" })) return { payment_request_id: old.payment_request_id };
+    const plan = old ?? D.insert("mcq_plans", { id: crypto.randomUUID(), user_id: me, payment_request_id: null, status: "awaiting_payment", starts_at: null, ends_at: null, created_at: D.now })!;
+    const pay = createPayment(c, "mcq_month", "mcq_plans", plan.id, a._voucher);
+    D.update("mcq_plans", { payment_request_id: pay.id }, { id: plan.id });
     return { payment_request_id: pay.id };
+  },
+  admin_mcq(c) {
+    mustAdmin(c);
+    const D = c.db, today = dhakaDay(D.now), week = dhakaDay(ago(c, 6 * DAY)), all = tests(c).all;
+    return {
+      tests: all.length, today: D.count("mcq_sets", { day: today, status: "done" }), week: D.count("mcq_sets", ["day >= ? AND status = 'done'", week]), players: D.val("SELECT count(DISTINCT user_id) FROM mcq_sets WHERE day >= ? AND status = 'done'", week),
+      premium: D.val("SELECT count(DISTINCT user_id) FROM mcq_plans WHERE status = 'active' AND ends_at > ?", D.now), full: D.val("SELECT count(*) FROM (SELECT 1 FROM mcq_sets WHERE day = ? AND test_id IS NOT NULL GROUP BY user_id HAVING count(*) >= ?)", today, freeLimit(c)),
+      top: D.all("SELECT test_id, count(*) AS n, avg(score / mark) AS score FROM mcq_sets WHERE day >= ? AND status = 'done' AND test_id IS NOT NULL GROUP BY test_id ORDER BY n DESC LIMIT 8", week).map((x) => { const t = tests(c).by.get(x.test_id); return { subject: t?.subject ?? null, topic: t?.topic ?? null, no: t?.no ?? null, n: x.n, score: Math.round(x.score * 10) / 10 }; }),
+    };
   },
 };

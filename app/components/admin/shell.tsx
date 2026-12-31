@@ -69,7 +69,7 @@ export function useAdminNav() {
     ] },
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
-      { to: "/admin/league", label: "TSC League", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
+      { to: "/admin/league", label: "Quiz Vault", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },
       { to: "/admin/content", label: x.content, icon: LayoutDashboard },
       { to: "/admin/tutorials", label: bn ? "Video Tutorial" : "Video tutorials", icon: PlayCircle },

@@ -1,61 +1,103 @@
-// BoostEdly MCQ: answers stay on the server until a set is handed in, one free set a day, packs only after payment.
+// TSC MCQ: answers stay on the server until an exam is handed in; the same exam ranks everyone; free limit, then Premium.
 import { beforeAll, expect, it } from "vitest";
 import { call } from "../app.ts";
+import { buildTests } from "../mcq.ts";
 // @ts-expect-error plain module
 import { openCore } from "./load.mjs";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-let core: any, admin: string, me: string;
+let core: any, admin: string, me: string, two: string, set: string[];
 const as = (uid: string | null, fn: string, args = {}) => core.tx(uid, (c: any) => call(c, fn, args));
+/** Pretend an exam was started some seconds ago. */
+const back = (id: string, s: number) => core.raw.prepare("UPDATE mcq_sets SET started_at = ? WHERE id = ?").run(new Date(Date.now() - s * 1000).toISOString(), id);
+const play = (uid: string, test: string, value: any[], secs = 60) => {
+  const s = as(uid, "mcq_start", { _test: test });
+  back(s.id, secs);
+  return as(uid, "mcq_submit", { _id: s.id, _value: value });
+};
 beforeAll(() => {
   core = openCore();
-  const one = (q: string) => core.raw.prepare(q).get();
-  admin = one("SELECT user_id FROM user_roles WHERE role = 'super_admin'").user_id;
-  me = one("SELECT s.user_id FROM student_profiles s JOIN user_profiles u ON u.user_id = s.user_id AND u.user_status = 'active' LIMIT 1").user_id;
-  core.raw.exec("DELETE FROM quiz_questions");
+  const all = (q: string) => core.raw.prepare(q).all().map((r: any) => r.user_id);
+  admin = all("SELECT user_id FROM user_roles WHERE role = 'super_admin'")[0];
+  [me, two] = all("SELECT s.user_id FROM student_profiles s JOIN user_profiles u ON u.user_id = s.user_id AND u.user_status = 'active' LIMIT 2");
+  core.raw.exec("DELETE FROM quiz_questions; DELETE FROM mcq_tests");
   const add = core.raw.prepare("INSERT INTO quiz_questions (id, subject, topic, q, options, answer, explain, is_active, reports, created_at, review) VALUES (?, ?, ?, ?, ?, 0, 'why', ?, 0, '2027-01-01', 'ok')");
-  for (let i = 0; i < 100; i++) add.run(`p${i}`, "physics", `t${i % 4}`, `Q${i}`, '["a","b","c","d"]', 1);
-  for (let i = 0; i < 30; i++) add.run(`h${i}`, "history", "t", `H${i}`, '["a","b","c","d"]', 1);
-  add.run("off", "physics", "t", "hidden", '["a","b"]', 0);
+  for (let i = 0; i < 45; i++) add.run(`p${i}`, "physics", i < 25 ? "আলো" : `t${i % 5}`, `Q${i}`, '["a","b","c","d"]', 1);
+  add.run("off", "physics", "আলো", "hidden", '["a","b"]', 0);
 });
 
-let daily: any;
-it("a free set shows no answers, and the same day gives the same set", () => {
-  daily = as(me, "mcq_start", { _subject: "physics", _kind: "daily" });
-  expect(daily.questions).toHaveLength(10);
-  expect(JSON.stringify(daily)).not.toMatch(/"answer"|"explain"|hidden/);
-  expect(as(me, "mcq_start", { _subject: "history", _kind: "daily" }).id).toBe(daily.id);
+it("approved questions become exams of ten, each question once", () => {
+  expect(core.tx(admin, (c: any) => buildTests(c, "physics"))).toBe(4);
+  expect(core.tx(admin, (c: any) => buildTests(c, "physics"))).toBe(0);
+  const s = as(null, "mcq_subject", { _subject: "physics" });
+  expect(s.topics.map((t: any) => [t.topic, t.tests.length]).sort()).toEqual([["আলো", 2], ["মিশ্র", 2]].sort());
+  set = s.topics.flatMap((t: any) => t.tests.map((x: any) => x.id));
+  const q = core.raw.prepare("SELECT paper FROM mcq_tests").all().flatMap((r: any) => JSON.parse(r.paper));
+  expect(new Set(q).size).toBe(40);
+  expect(q).not.toContain("off");
 });
-it("right +1, wrong −0.25, left out 0, bad values count as left out", () => {
-  const r = as(me, "mcq_submit", { _id: daily.id, _value: [0, 0, 0, 0, 1, 1, null, 9, -1] });
-  expect([r.correct, r.wrong, r.score]).toEqual([4, 2, 3.5]);
-  expect(r.questions[0].answer).toBe(0);
-  expect(as(me, "mcq_submit", { _id: daily.id, _value: Array(10).fill(0) }).score).toBe(3.5);
+it("an open exam shows no answers and is the same for everyone", () => {
+  const s = as(me, "mcq_start", { _test: set[0] });
+  expect(JSON.stringify(s)).not.toMatch(/"answer"|"explain"/);
+  expect(as(me, "mcq_start", { _test: set[0] }).id).toBe(s.id);
+  expect(as(two, "mcq_start", { _test: set[0] }).questions.map((q: any) => q.id)).toEqual(s.questions.map((q: any) => q.id));
 });
-it("nobody opens another person's set", () => expect(() => as(admin, "mcq_set", { _id: daily.id })).toThrow());
-it("a pack is sold only where ten tests exist, and opens only after the admin approves the payment", () => {
-  expect(() => as(me, "mcq_buy", { _subject: "history" })).toThrow();
-  expect(() => as(me, "mcq_start", { _subject: "physics", _kind: "test", _no: 1 })).toThrow();
-  const { payment_request_id: id } = as(me, "mcq_buy", { _subject: "physics" });
-  expect(as(me, "mcq_buy", { _subject: "physics" }).payment_request_id).toBe(id);
+it("right +1, wrong −0.25, left out 0; handing in twice changes nothing", () => {
+  const r = play(me, set[0], [0, 0, 0, 0, 1, 1, null, 9, -1]);
+  expect([r.correct, r.wrong, r.score, r.rank, r.players]).toEqual([4, 2, 3.5, 1, 1]);
+  expect(as(me, "mcq_submit", { _id: r.id, _value: Array(10).fill(0) }).score).toBe(3.5);
+});
+it("ranks by marks, then time, over first attempts only", () => {
+  const r = play(two, set[0], Array(10).fill(0));
+  expect([r.rank, r.players]).toEqual([1, 2]);
+  const again = play(me, set[0], Array(10).fill(0), 30);
+  expect([again.score, again.rank, again.players]).toEqual([10, null, 2]);
+  expect(as(me, "mcq_home").me.recent.at(-1)).toMatchObject({ rank: 2, players: 2 });
+  expect(again.board.map((b: any) => b.score)).toEqual([10, 3.5]);
+});
+it("too late or too fast is marked but not ranked", () => {
+  expect(play(two, set[1], Array(10).fill(0), 700).rank).toBeNull();
+  expect(play(two, set[2], Array(10).fill(0), 2).rank).toBeNull();
+});
+it("free exams a day follow the admin's setting, Premium has no limit", () => {
+  play(me, set[1], []);
+  expect(() => as(me, "mcq_start", { _test: set[2] })).toThrow(/used/);
+  expect(() => as(me, "mcq_start", { _test: "wrong" })).toThrow(/premium/);
+  as(admin, "admin_set_setting", { _key: "mcq", _value: { free_per_day: 4 } });
+  expect(as(me, "mcq_home")).toMatchObject({ free_per_day: 4, me: { used: 3, premium: false } });
+  play(me, set[2], [1, 1]);
+  const { payment_request_id: id } = as(me, "mcq_buy");
+  expect(as(me, "mcq_buy").payment_request_id).toBe(id);
   expect(as(me, "get_payment_request", { _id: id }).amount_bdt).toBe(100);
   as(me, "submit_payment_proof", { _request: id, _trx: "QAMCQ12345", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: id, _approve: false, _note: "x" });
-  expect(() => as(me, "mcq_start", { _subject: "physics", _kind: "test", _no: 1 })).toThrow();
-  const next = as(me, "mcq_buy", { _subject: "physics" }).payment_request_id;
+  expect(() => as(me, "mcq_start", { _test: set[3] })).toThrow(/used/);
+  const next = as(me, "mcq_buy").payment_request_id;
   as(me, "submit_payment_proof", { _request: next, _trx: "QAMCQ12345", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: next, _approve: true, _note: null });
-  expect(() => as(me, "mcq_buy", { _subject: "physics" })).toThrow();
-});
-it("ten tests hold a hundred different questions", () => {
-  const all = Array.from({ length: 10 }, (_, i) => as(me, "mcq_start", { _subject: "physics", _kind: "test", _no: i + 1 }).questions.map((q: any) => q.id)).flat();
-  expect(new Set(all).size).toBe(100);
+  play(me, set[3], []);
+  const days = (Date.parse(as(me, "mcq_home").me.premium_until) - Date.now()) / 864e5;
+  expect(Math.round(days)).toBe(30);
 });
 it("the mistake book holds what was wrong last time, until it is right", () => {
-  const w = as(me, "mcq_start", { _subject: "physics", _kind: "wrong" });
-  expect(w.questions).toHaveLength(2);
+  const n = as(me, "mcq_home").me.wrong;
+  expect(n).toBe(2);
+  const w = as(me, "mcq_start", { _test: "wrong" });
   as(me, "mcq_submit", { _id: w.id, _value: [0, 0] });
-  expect(as(me, "mcq_home").me.per.find((p: any) => p.subject === "physics").wrong).toBe(0);
-  expect(() => as(me, "mcq_start", { _subject: "physics", _kind: "wrong" })).toThrow();
+  expect(as(me, "mcq_home").me.wrong).toBe(0);
 });
-it("visitors see subjects only", () => expect(as(null, "mcq_home").me).toBeNull());
+it("my own test needs Premium and follows my choice", () => {
+  expect(() => as(two, "mcq_start", { _test: "build", _value: { n: 10 } })).toThrow(/premium/);
+  const b = as(me, "mcq_start", { _test: "build", _value: { subject: "physics", n: 30 } });
+  expect([b.kind, b.subject, b.questions.length]).toEqual(["build", "physics", 30]);
+});
+it("nobody opens another person's exam; a hidden student stays nameless", () => {
+  const id = as(me, "mcq_home").me.recent[0].id;
+  expect(() => as(two, "mcq_set", { _id: id })).toThrow();
+  as(two, "student_hide", { _hidden: true });
+  expect(as(me, "mcq_set", { _id: as(me, "mcq_home").me.recent.at(-1).id }).board[0].name).toBeNull();
+});
+it("the admin sees the numbers, nobody else", () => {
+  expect(as(admin, "admin_mcq")).toMatchObject({ tests: 4, premium: 1 });
+  expect(() => as(me, "admin_mcq")).toThrow();
+});

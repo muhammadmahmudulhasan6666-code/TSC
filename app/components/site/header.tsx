@@ -63,8 +63,8 @@ export function SiteHeader() {
   ];
   // Extra destinations shown only in the phone menu (the footer lists them on desktop).
   const more: [string, string][] = [
-    ["/boostedly-mcq", "BoostEdly MCQ"],
-    ["/league", "TSC League"],
+    ["/mcq", "TSC MCQ"],
+    ["/league", "Quiz Vault"],
     ["/smart-match", "Smart Match"],
     ["/free-materials", t.mod.materialsTitle],
     ["/alap-salap", t.mod.communityTitle],

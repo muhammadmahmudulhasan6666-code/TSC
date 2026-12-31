@@ -16,7 +16,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { SUBJECT_LOOK } from "./league";
 
-export const meta = () => [{ title: "TSC League" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Quiz Vault" }, { name: "robots", content: "noindex" }];
 
 export default function LeaguePlay() {
   const { locale, href } = useLocale();

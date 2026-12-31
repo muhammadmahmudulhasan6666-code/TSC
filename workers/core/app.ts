@@ -40,7 +40,7 @@ const reads: Record<string, Fn> = {
   admin_prices: (c) => (isAdmin(c) ? c.db.all("SELECT code, name_bn, name_en, price_bdt, is_active FROM service_prices ORDER BY code") : null),
   admin_settings(c) {
     if (!isAdmin(c)) return null;
-    const rows = c.db.all("SELECT key, value, description FROM platform_settings WHERE key NOT IN ('registration', 'notifications', 'maintenance_mode') ORDER BY key");
+    const rows = c.db.all("SELECT key, value, description FROM platform_settings WHERE key NOT IN ('registration', 'notifications', 'maintenance_mode', 'mcq') ORDER BY key");
     return [...rows, ...Object.keys(SETTING_DEFAULTS).map((key) => ({ key, value: settingOr(c, key), description: null }))];
   },
 };
@@ -51,7 +51,7 @@ export const FNS: Record<string, Fn> = Object.assign(Object.create(null), accoun
 export const PUBLIC = new Set(
   ("service_prices list_portfolio_slugs portfolio_offer get_portfolio submit_portfolio_lead get_public_settings get_home_stats search_teachers get_teacher_filters list_public_teacher_ids get_public_teacher resolve_teacher_ref " +
     "resolve_portfolio_slug note_facets note_seller list_notes list_tuition_posts ms_overview get_teacher_reviews count_material_download get_teacher_extras submit_support_request log_profile_view ms_leaderboard ms_certificate " +
-    "list_free_materials get_note community_feed list_success_stories list_tutorials league_overview mcq_home ms_schools").split(" "),
+    "list_free_materials get_note community_feed list_success_stories list_tutorials league_overview mcq_home mcq_subject ms_schools").split(" "),
 );
 
 /** Arguments that may hold a list or an object; all others must be plain values, so an id can never turn into a wider query. */
