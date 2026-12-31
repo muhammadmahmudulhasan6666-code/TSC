@@ -25,6 +25,8 @@ export interface MyReg {
   status: "awaiting_payment" | "payment_review" | "registered" | "cancelled";
   registration_id: string;
   payment_request_id: string | null;
+  /** Optional Preparation Companion purchase (2026-12-31 migration); missing on the older backend. */
+  companion_status?: "none" | "awaiting_payment" | "payment_review" | "paid";
   attempt: { id: string; status: string; score: number; total_ms: number; rank: number | null } | null;
 }
 export interface Overview {
@@ -66,6 +68,10 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
 /** Signed-in → includes "me"; build time / logged out → public part only. */
 export const msOverview = (signedIn = false) => (signedIn ? call<Overview>("ms_overview") : publicRpc<Overview>("ms_overview"));
 export const msRegister = (edition: string, p: Record<string, unknown>) => call<{ registration_id: string; payment_request_id?: string; status?: string }>("ms_register", { _edition: edition, _p: p });
+export const msBuyCompanion = (reg: string) =>
+  call<{ payment_request_id: string | null; companion_status?: string }>("ms_buy_companion", { _registration: reg }).catch(async () => ({
+    payment_request_id: await call<string>("ms_renew_payment", { _registration: reg }),
+  }));
 export const msRenewPayment = (reg: string) => call<string>("ms_renew_payment", { _registration: reg });
 export const msStart = (edition: string, device: string) => call<ExamState>("ms_start", { _edition: edition, _device: device });
 export const msState = (attempt: string) => call<ExamState>("ms_state", { _attempt: attempt });
