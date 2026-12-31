@@ -18,6 +18,9 @@ name = "PASSWORD"
 class_name = "PasswordHasher"
 script_name = "tsc-password"
 
+[ai]
+binding = "AI" # TSCI reads new posts and comments (workers/core/guard.ts)
+
 [[r2_buckets]]
 binding = "BACKUP"
 bucket_name = "tsc-private"

@@ -12,10 +12,6 @@ export function formatTaka(amount: number, locale: Locale): string {
   return `৳${formatNumber(amount, locale)}`;
 }
 
-/** Connects with unit: 15 → "১৫ কানেক্ট" / "15 Connects". */
-export function formatConnects(n: number, locale: Locale): string {
-  return locale === "bn" ? `${formatNumber(n, "bn")} কানেক্ট` : `${formatNumber(n, "en")} Connect${n === 1 ? "" : "s"}`;
-}
 
 /** Dates are shown in Bangladesh time regardless of the device timezone. */
 export function formatDate(d: Date | string, locale: Locale, opts: Intl.DateTimeFormatOptions = { dateStyle: "long" }): string {

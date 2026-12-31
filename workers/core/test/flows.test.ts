@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { JOBS, call, openSession, resetUser, sessionUser, setPassword, signUp, startReset } from "../app";
 import { Db, type Row } from "../db";
 import { newsMail } from "../deliver";
+import { guardRead, guardTake } from "../guard";
 import { doneMail, takeMail } from "../outbox";
 
 const H = 36e5, DAY = 24 * H;
@@ -523,7 +524,7 @@ describe("League, badges and student profiles", () => {
     for (let i = 0; i < n; i++) db.insert("quiz_questions", { id: `${subject}${i}`, subject, topic: "x", q: `q${i}`, options: '["a","b","c","d"]', answer: 2, explain: "e", level: null, year: null, is_active: true, reports: 0, created_at: db.now });
   };
   const school = (u: string, name: string) => db.update("student_profiles", { institution_name: name }, { user_id: u });
-  function play(u: string, right = 10, secs = 0) {
+  function play(u: string, right = 10, secs = 9) {
     let s = rpc(u, "league_start", { _subject: "math" });
     for (let i = 0; i < 10; i++) {
       at += secs * 1000;
@@ -544,12 +545,12 @@ describe("League, badges and student profiles", () => {
     rpc(student, "league_next", { _run: s.run });
     at += 60e3; // too late
     expect(rpc(student, "league_answer", { _run: s.run, _index: 1, _choice: 2 })).toMatchObject({ correct: false, points: 0 });
-    for (let i = 2; i < 10; i++) { rpc(student, "league_next", { _run: s.run }); rpc(student, "league_answer", { _run: s.run, _index: i, _choice: 2 }); }
-    expect(rpc(student, "league_next", { _run: s.run })).toMatchObject({ status: "done", correct: 9, score: 135 });
+    for (let i = 2; i < 10; i++) { rpc(student, "league_next", { _run: s.run }); at += 9e3; rpc(student, "league_answer", { _run: s.run, _index: i, _choice: 2 }); }
+    expect(rpc(student, "league_next", { _run: s.run })).toMatchObject({ status: "done", correct: 9, score: 127 });
     play(student); play(student);
     expect(play(student).counted).toBe(false);
     const o = rpc(student, "league_overview");
-    expect(o.me).toMatchObject({ points: 435, rank: 1, school_rank: 1, left: { math: 0 } });
+    expect(o.me).toMatchObject({ points: 407, rank: 1, school_rank: 1, left: { math: 0 } });
     expect(o.players[0]).toMatchObject({ name: "rafi", me: true });
   });
   it("adds up one school under different spellings and rewards it when the week ends", () => {
@@ -559,7 +560,7 @@ describe("League, badges and student profiles", () => {
     ids.forEach((u) => play(u, 8));
     play(teacher); // a teacher may practise, but never counts
     const o = rpc(null, "league_overview");
-    expect(o.schools).toEqual([{ rank: 1, name: "Govt. Model School", points: 360, players: 3, mine: false }]);
+    expect(o.schools).toEqual([{ rank: 1, name: "Govt. Model School", score: 24.7, points: 321, players: 3, mine: false }]);
     expect(o.total_players).toBe(3);
     expect(JSON.stringify(o)).not.toContain(ids[0]);
     at += 7 * DAY; jobs(); jobs();
@@ -591,6 +592,61 @@ describe("League, badges and student profiles", () => {
     expect(rpc(teacher, "get_student", { _tsc_id: S })).toBeNull();
     expect(rpc(teacher, "search_students", { _q: S }).total).toBe(0);
     expect(rpc(student, "get_student", { _tsc_id: S }).name).toBe("Rafi Ahmed Khan");
+  });
+  it("lifts a school with every classmate, and keeps schools and colleges apart", () => {
+    seed();
+    const a = person("student", "a1"), b = person("student", "b1"), c1 = person("student", "c1");
+    school(a, "Small High School"); school(b, "Big College");
+    play(a, 10); play(b, 10);
+    const one = rpc(null, "league_overview").schools[0].score;
+    school(c1, "Small High School"); play(c1, 5); // weaker than the first player, and still a help
+    const o = rpc(null, "league_overview");
+    expect(o.schools[0]).toMatchObject({ name: "Small High School", players: 2 });
+    expect(o.schools[0].score).toBeGreaterThan(one);
+    expect(rpc(null, "league_overview", { _kind: "college" }).schools.map((x: Row) => x.name)).toEqual(["Big College"]);
+  });
+  it("lets a skipped question cost nothing and a wrong one a quarter", () => {
+    seed();
+    const s = rpc(student, "league_start", { _subject: "math" });
+    expect(rpc(student, "league_answer", { _run: s.run, _index: 0, _choice: null }).points).toBe(0);
+    rpc(student, "league_next", { _run: s.run });
+    expect(rpc(student, "league_answer", { _run: s.run, _index: 1, _choice: 1 }).points).toBe(-2.5);
+  });
+  it("holds a run that is too fast until the admin clears it", () => {
+    seed(); school(student, "ABC School");
+    expect(play(student, 10, 0).held).toBe(true);
+    expect(rpc(null, "league_overview").total_players).toBe(0);
+    const f = rpc(admin, "admin_guard").rows[0];
+    expect(f).toMatchObject({ kind: "quiz", source: "quiz_runs" });
+    expect(code(() => rpc(student, "admin_guard"))).not.toBe("no error");
+    rpc(admin, "admin_guard_decide", { _id: f.id, _ok: true });
+    expect(rpc(null, "league_overview").total_players).toBe(1);
+  });
+  it("gives a friend the same questions in a challenge, outside the board", () => {
+    seed(30); const b = person("student", "b2"), mine = play(student, 9);
+    const paper = (u: string) => db.get("quiz_runs", { user_id: u })!.paper;
+    expect(rpc(b, "league_challenge", { _run: mine.run })).toMatchObject({ name: "rafi", correct: 9, mine: false });
+    expect(rpc(b, "league_challenge", { _run: mine.run, _start: true })).toMatchObject({ status: "playing", counted: false });
+    expect(paper(b)).toEqual(paper(student));
+    expect(rpc(student, "league_challenge", { _run: mine.run, _start: true }).mine).toBe(true);
+  });
+  it("opens a waiting question only after the admin's yes", () => {
+    seed(9); db.insert("quiz_questions", { id: "w", subject: "math", topic: "x", q: "w", options: '["a","b"]', answer: 0, explain: "e", level: null, year: null, is_active: false, review: "pending", reports: 0, created_at: db.now });
+    expect(rpc(null, "league_overview").subjects).toEqual([]);
+    rpc(admin, "admin_quiz_review", { _id: "w", _ok: true });
+    expect(rpc(null, "league_overview").subjects).toEqual([{ code: "math", questions: 10 }]);
+    expect(code(() => rpc(admin, "admin_quiz_review", { _id: "w", _ok: false }))).toBe("TS409");
+  });
+  it("marks bad words and contact details, hides a bad comment, and trusts only clean labels from the model", () => {
+    tx(null, guardTake); at += 1000;
+    const id = db.insert("community_posts", { user_id: admin, category: "thought", body: "প্রথম কথা", image_url: null, status: "approved" })!.id as string;
+    for (const t of ["তুই একটা হারামজাদা", "আমার নম্বর 01712345678", "খুব ভালো লেখা", "চোদ্দটা অঙ্ক করলাম, it feels like magic"]) at += 1000, db.now = new Date(at).toISOString(), db.insert("community_comments", { post_id: id, user_id: student, body: t });
+    const rest = tx(null, guardTake);
+    expect(rest.map((p) => p.text)).toContain("খুব ভালো লেখা");
+    expect(db.all("SELECT kind FROM guard_flags ORDER BY kind").map((f) => f.kind)).toEqual(["abuse", "contact"]);
+    expect(db.count("community_comments", { status: "hidden" })).toBe(1);
+    expect(guardRead('ok {"found":[{"i":0,"kind":"spam","high":false,"why":"<b>x"},{"i":99,"kind":"abuse"},{"i":0,"kind":"delete_user"}]}', rest)).toHaveLength(1);
+    expect(guardRead("no json", rest)).toEqual([]);
   });
   it("joins two schools when the admin says so", () => {
     seed(); const b = person("student", "b");

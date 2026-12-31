@@ -19,6 +19,7 @@ let skipped = 0;
 for (const s of JSON.parse(fs.readFileSync(bank, "utf8")).subjects) {
   if (!SUBJECT[s.key]) continue;
   for (const q of s.topics.flatMap((t) => t.sets.flat())) {
+    if (String(q.src).startsWith("jnu_book")) continue; // out of a guide book: not ours to use
     const o = q.o?.map((x) => String(x).trim());
     if (!q.q || !o || o.length < 2 || o.length > 5 || new Set(o).size !== o.length || !(q.a >= 0 && q.a < o.length) || NEEDS_MORE.test(q.q)) { skipped++; continue; }
     const id = crypto.createHash("sha256").update(`${SUBJECT[s.key]}|${q.q}|${o}`).digest("hex").slice(0, 24);

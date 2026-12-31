@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Merge, Pencil, Plus, Save, Search, X } from "lucide-react";
+import { Check, Eye, EyeOff, Merge, Pencil, Plus, Save, Search, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
@@ -13,19 +13,20 @@ export const meta = () => [{ title: "League: TSC Admin" }, { name: "robots", con
 
 interface Q { id?: string; subject: string; topic: string | null; q: string; options: string[]; answer: number; explain: string | null; is_active: number | boolean; reports?: number }
 interface Data {
-  counts: { subject: string; active: number; total: number; reported: number }[];
-  week: { runs: number; players: number; schools: { name: string; points: number; players: number }[] };
+  counts: { subject: string; active: number; total: number; reported: number; pending: number }[];
+  pending: Q[];
+  week: { runs: number; players: number; schools: { name: string; score: number; players: number }[] };
   questions: Q[];
   schools: { key: string; name: string; players: number }[];
 }
-const CODES = ["math", "physics", "chemistry", "biology", "ict"];
+const CODES = ["math", "physics", "chemistry", "biology", "ict", "bangla", "english", "gk"];
 const box = "w-full rounded-[14px] border border-border-strong bg-surface/80 p-3 text-base focus:border-primary focus:outline-none";
 
 export default function AdminLeague() {
   const { locale } = useLocale();
   const bn = locale === "bn", x = leagueText(locale), n = (v: number) => formatNumber(v ?? 0, locale), ok = bn ? "হয়ে গেছে" : "Done";
   const [d, setD] = useState<Data | null>(null);
-  const [tab, setTab] = useState<"questions" | "schools">("questions");
+  const [tab, setTab] = useState<"review" | "questions" | "schools">("review");
   const [subject, setSubject] = useState("math");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Q | null>(null);
@@ -43,6 +44,17 @@ export default function AdminLeague() {
     load();
   });
 
+  // Opens on a subject that still has something to decide.
+  const next = d && tab === "review" && d.pending.length === 0 ? d.counts.find((c) => c.pending > 0 && c.subject !== subject)?.subject : undefined;
+  useEffect(() => {
+    if (next && d?.counts.find((c) => c.subject === subject)?.pending === 0) setSubject(next);
+  }, [next, subject, d]);
+  const judge = async (r: Q, yes: boolean) => {
+    // The next one appears at once; the list is read again when this one is saved.
+    setD((v) => v && { ...v, pending: v.pending.filter((p) => p.id !== r.id), counts: v.counts.map((c) => (c.subject === r.subject ? { ...c, pending: c.pending - 1, active: c.active + (yes ? 1 : 0) } : c)) });
+    await rpc("admin_quiz_review", { _id: r.id, _ok: yes }).catch(() => void load());
+  };
+
   return (
     <AdminPage title="TSC League">
       {!d ? (
@@ -57,8 +69,34 @@ export default function AdminLeague() {
               [bn ? "ভুল বলে জানানো প্রশ্ন" : "Reported questions", n(d.counts.reduce((a, c) => a + c.reported, 0)), d.counts.some((c) => c.reported > 0)],
             ]}
           />
-          <Tabs value={tab} onChange={setTab} items={[["questions", bn ? "প্রশ্নভান্ডার" : "Questions"], ["schools", bn ? "প্রতিষ্ঠানের নাম" : "School names", d.schools.length]]} />
-          {tab === "questions" ? (
+          <Tabs value={tab} onChange={setTab} items={[["review", bn ? "আপনার হ্যাঁ / না" : "Your yes / no", d.counts.reduce((a, c) => a + (c.pending ?? 0), 0)], ["questions", bn ? "প্রশ্নভান্ডার" : "Questions"], ["schools", bn ? "প্রতিষ্ঠানের নাম" : "School names", d.schools.length]]} />
+          {tab === "review" ? (
+            <Card>
+              <CardBody className="grid gap-4">
+                <Tabs value={subject} onChange={setSubject} items={CODES.map((s) => [s, x.subjects[s][1], count(s)?.pending] as [string, string, number])} />
+                {d.pending.length === 0 ? (
+                  <p className="py-8 text-center text-muted">{bn ? "এই বিষয়ে যাচাই বাকি নেই। অন্য বিষয় দেখুন।" : "Nothing to check in this subject."}</p>
+                ) : (
+                  <div className="grid gap-4">
+                    <p className="text-sm text-muted">{bn ? `বাকি ${n(d.pending.length)}টা। হ্যাঁ দিলেই প্রশ্নটা League-এ চলে যাবে।` : `${n(d.pending.length)} left. Yes puts the question in the League.`}</p>
+                    <div className="grid gap-3 rounded-3xl bg-surface/80 p-4 ring-1 ring-border sm:p-6">
+                      <span className="text-xs font-bold text-muted">{d.pending[0].topic}</span>
+                      <p className="whitespace-pre-line text-xl font-bold [overflow-wrap:anywhere]">{d.pending[0].q}</p>
+                      <ul className="grid gap-2 sm:grid-cols-2">
+                        {d.pending[0].options.map((o, i) => <li key={i} className={cn("rounded-2xl px-4 py-2.5", i === d.pending[0].answer ? "bg-brand-soft font-bold text-brand ring-1 ring-brand/40" : "bg-text/5")}>{"ABCDE"[i]}. {o}</li>)}
+                      </ul>
+                      {d.pending[0].explain && <p className="text-muted">{d.pending[0].explain}</p>}
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <Button size="lg" onClick={() => judge(d.pending[0], true)}><Check aria-hidden />{bn ? "হ্যাঁ" : "Yes"}</Button>
+                      <Button size="lg" variant="secondary" onClick={() => judge(d.pending[0], false)}><X aria-hidden />{bn ? "না" : "No"}</Button>
+                      <Button size="lg" variant="ghost" onClick={() => { setEdit({ ...d.pending[0], is_active: true }); setTab("questions"); }}><Pencil aria-hidden />{bn ? "ঠিক করে নিই" : "Fix it"}</Button>
+                    </div>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          ) : tab === "questions" ? (
             <Card>
               <CardBody className="grid gap-4">
                 <Tabs value={subject} onChange={setSubject} items={CODES.map((s) => [s, x.subjects[s][1], count(s)?.active] as [string, string, number])} />

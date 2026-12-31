@@ -1,6 +1,6 @@
-import { Check, CheckCircle2, Clock, Flag, Loader2, Play, RotateCcw, Share2, Trophy, X } from "lucide-react";
+import { Check, CheckCircle2, Clock, Flag, Image, Loader2, Play, RotateCcw, SkipForward, Swords, Trophy, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
@@ -8,7 +8,8 @@ import { useRequireAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
-import { answerQuestion, getLeague, nextQuestion, startRun, type Done, type Marked, type Playing } from "~/lib/league";
+import { answerQuestion, getChallenge, getLeague, nextQuestion, startChallenge, startRun, type Done, type Marked, type Playing, type Versus } from "~/lib/league";
+import { shareCard } from "~/components/league/card";
 import { shareLink } from "~/components/league/share";
 import { CountUp } from "~/components/fx/count-up";
 import { Button } from "~/components/ui/button";
@@ -22,6 +23,8 @@ export default function LeaguePlay() {
   const x = leagueText(locale);
   const n = (v: number) => formatNumber(v, locale);
   const { subject = "math" } = useParams();
+  const vsRun = useSearchParams()[0].get("vs");
+  const [vs, setVs] = useState<Versus | null>(null);
   const { me } = useRequireAuth();
   const [s, setS] = useState<Playing | Done | null>(null);
   const [mark, setMark] = useState<(Marked & { pick: number | null }) | null>(null);
@@ -34,6 +37,9 @@ export default function LeaguePlay() {
   useEffect(() => {
     if (me) getLeague().then((l) => setSchool(l.me?.school ?? null)).catch(() => {});
   }, [me]);
+  useEffect(() => {
+    if (me && vsRun) getChallenge(vsRun).then(setVs).catch(() => {});
+  }, [me, vsRun]);
   const show = useCallback((r: Playing | Done) => {
     if (r.status === "playing") {
       skew.current = Date.parse(r.server_now) - Date.now();
@@ -89,6 +95,18 @@ export default function LeaguePlay() {
     return () => clearInterval(id);
   }, [playing, mark]);
 
+  // Leaving the page in the middle of a question is noted; the board wants a fair race.
+  const run = playing && !mark ? playing.run : null;
+  useEffect(() => {
+    if (!run) return;
+    const seen = () => {
+      if (document.visibilityState === "hidden") call("league_away", { _run: run }).catch(() => {});
+      else toast(x.stay);
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, [run, x]);
+
   if (!me) return <div className="min-h-[60svh]" aria-busy="true" />;
   const name = x.subjects[subject]?.[0] ?? x.name;
 
@@ -102,9 +120,10 @@ export default function LeaguePlay() {
               <Icon className="size-10" aria-hidden />
             </span>
             <h1 className="text-3xl">{name}</h1>
-            <p className="text-lg font-bold">{x.ready}</p>
+            <p className="text-lg font-bold">{vs ? (vs.mine ? x.vsOwn : x.vsIntro(vs.name ?? x.vsFriend)) : x.ready}</p>
+            {vs && !vs.mine && <p className="tabular text-primary font-bold">{x.vsBody(n(vs.score))}</p>}
             <p className="max-w-sm text-muted">{x.readyBody}</p>
-            <Button size="lg" disabled={busy} onClick={() => go(() => startRun(subject))}>
+            <Button size="lg" disabled={busy} onClick={() => go(() => (vs && !vs.mine ? startChallenge(vs.run) : startRun(subject)))}>
               {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Play aria-hidden />}
               {x.start}
             </Button>
@@ -116,6 +135,7 @@ export default function LeaguePlay() {
   }
 
   if (s.status === "done") {
+    const text = s.score > 0 ? x.challengeText(name, n(s.score)) : x.challengeZero(name), path = href(`/league/play/${subject}?vs=${s.run}`);
     return (
       <div className="container-page grid max-w-2xl grid-cols-1 gap-6 pb-28 pt-8 [&>*]:min-w-0">
         <Card tint="gold">
@@ -126,7 +146,13 @@ export default function LeaguePlay() {
             <p className="text-muted">
               {x.points} · {n(s.correct)}/{n(s.total)} {x.correct}
             </p>
-            <span className={cn("rounded-full px-3 py-1 text-sm font-bold", s.counted ? "bg-brand-soft text-brand" : "bg-text/6 text-muted")}>{s.counted ? x.counted : x.practiceRun}</span>
+            <span className={cn("rounded-full px-3 py-1 text-sm font-bold", s.counted ? "bg-brand-soft text-brand" : "bg-text/6 text-muted")}>{s.held ? x.held : s.counted ? x.counted : x.practiceRun}</span>
+            {s.vs && (
+              <p className="grid gap-0.5 rounded-2xl bg-surface/70 px-5 py-3">
+                <b className="text-xl text-brand">{s.score > s.vs.score ? x.vsWon : s.score < s.vs.score ? x.vsLost : x.vsTie}</b>
+                <span className="tabular text-sm text-muted">{x.you} {n(s.score)} · {s.vs.name ?? x.vsFriend} {n(s.vs.score)}</span>
+              </p>
+            )}
             <div className="flex flex-wrap justify-center gap-2">
               <Button disabled={busy} onClick={() => go(() => startRun(subject))}>
                 <RotateCcw aria-hidden />
@@ -138,10 +164,14 @@ export default function LeaguePlay() {
                   {x.board}
                 </Link>
               </Button>
-              <Button variant="secondary" onClick={() => shareLink(x.shareText(school), href("/league"), x.copied)}>
-                <Share2 aria-hidden />
-                {x.invite}
+              <Button variant="secondary" onClick={() => shareLink(text, path, x.copied)}>
+                <Swords aria-hidden />
+                {x.challenge}
               </Button>
+              {s.score > 0 && <Button variant="secondary" onClick={() => shareCard({ title: name, name: me.fullName ?? x.private, school, score: n(s.score), line: x.cardLine(n(s.correct), n(s.total)), foot: x.cardFoot }, text, path)}>
+                <Image aria-hidden />
+                {x.card}
+              </Button>}
             </div>
           </CardBody>
         </Card>
@@ -170,7 +200,7 @@ export default function LeaguePlay() {
 
   const secs = Math.ceil(left / 1000);
   return (
-    <div className="container-page grid max-w-2xl grid-cols-1 content-start gap-4 pb-32 pt-6 sm:pt-10 [&>*]:min-w-0">
+    <div onCopy={(e) => e.preventDefault()} onContextMenu={(e) => e.preventDefault()} className="container-page grid max-w-2xl select-none grid-cols-1 content-start gap-4 pb-32 pt-6 sm:pt-10 [&>*]:min-w-0">
       <div className="flex items-center justify-between gap-3">
         <span className="min-w-0 truncate font-bold">
           {name} · {n(s.index + 1)}/{n(s.total)}
@@ -209,11 +239,17 @@ export default function LeaguePlay() {
           );
         })}
       </div>
+      {!mark && (
+        <Button variant="secondary" className="justify-self-center" disabled={busy} onClick={() => answer(null)}>
+          <SkipForward aria-hidden />
+          {x.skip}
+        </Button>
+      )}
       {mark && (
         <div className="glass glass-strong sticky bottom-3 z-20 grid max-h-[55svh] gap-3 overflow-y-auto rounded-2xl p-4 shadow-[var(--shadow-lift)]" role="status">
           <p className={cn("text-lg font-bold", mark.correct ? "text-brand" : "text-text")}>
-            {mark.correct ? x.right : mark.pick === null ? x.late : x.wrong}
-            {mark.points > 0 && <span className="tabular ml-2 rounded-full bg-brand-soft px-2.5 py-0.5 text-base">+{n(mark.points)}</span>}
+            {mark.correct ? x.right : mark.pick === null && left <= 0 ? x.late : x.wrong}
+            {mark.points !== 0 && <span className={cn("tabular ml-2 rounded-full px-2.5 py-0.5 text-base", mark.points > 0 ? "bg-brand-soft" : "bg-primary/10 text-primary")}>{mark.points > 0 ? "+" : "−"}{n(Math.abs(mark.points))}</span>}
           </p>
           {mark.explain && <p className="whitespace-pre-line text-sm text-muted">{mark.explain}</p>}
           <Button block autoFocus disabled={busy} onClick={() => go(() => nextQuestion(s.run))}>

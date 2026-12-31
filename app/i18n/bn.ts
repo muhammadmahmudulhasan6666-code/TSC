@@ -1,6 +1,6 @@
 // Bangla is the source dictionary. Every other locale must match its shape exactly
 // (enforced by the `Dict` type in ./index.ts), so a missing key fails the typecheck.
-// Voice: smart, warm, Gen-Z friendly; product terms stay in English (Teacher, Trial, Connects…).
+// Voice: smart, warm, Gen-Z friendly; product terms stay in English (Teacher, Trial…).
 export const bn = {
   meta: {
     siteName: "TSC",
@@ -25,7 +25,6 @@ export const bn = {
   },
   common: {
     tscId: "TSC ID",
-    connects: "Connects",
     verified: "Verified",
     certified: "TSC Certified",
     premium: "Premium",
@@ -141,8 +140,8 @@ export const bn = {
     welcomeBack: "নতুন TSC-তে আপনাকে স্বাগতম, আপনার সব তথ্য নিরাপদে আছে।",
     yourId: "আপনার TSC ID",
     role: { student: "Student", teacher: "Teacher", admin: "Admin", super_admin: "Super Admin" },
-    voucherTitle: "Welcome Back ছাড়",
-    voucherBody: "আপনার পুরনো Connects এখন প্রথম Service-এ ছাড় হিসেবে আছে:",
+    voucherTitle: "আপনার ছাড়",
+    voucherBody: "পরের paid service-এ কাজে লাগান:",
     adminTitle: "Admin Control",
     adminUsers: "মোট user",
     adminTeachers: "Teacher",
@@ -461,7 +460,7 @@ export const bn = {
     note: "আর কিছু? (ঐচ্ছিক, ১৫০ অক্ষর)",
     notePh: "যেমন: student একটু shy, ধীরে বোঝাতে হবে",
     summary: "সারসংক্ষেপ",
-    useVoucher: "পুরনো Connects voucher ব্যবহার করুন",
+    useVoucher: "আমার ছাড় ব্যবহার করুন",
     submit: "Payment-এ যান",
     submitting: "তৈরি হচ্ছে…",
     teachersCannot: "Teacher account দিয়ে Smart Match নেওয়া যায় না",
@@ -764,7 +763,6 @@ export const bn = {
     tabs: { home: "Home", find: "খুঁজুন", trials: "Trial", messages: "বার্তা", me: "আমি", posts: "Post" },
     payments: "Payment ও Receipt",
     paymentsEmpty: "আপনার payment-এর হিসাব এখানেই থাকবে।",
-    legacyTitle: "পুরনো TSC-র লেনদেন (Connects)",
     receipt: "Receipt",
     print: "Print / PDF",
     receiptTitle: "Payment Receipt",

@@ -27,13 +27,6 @@ interface Pay {
   created_at: string;
   reviewed_at: string | null;
 }
-interface Legacy {
-  transaction_type: string;
-  amount_connects: number | null;
-  amount_bdt: number | null;
-  payment_status: string | null;
-  created_at: string;
-}
 
 const tone: Record<string, string> = {
   approved: "bg-brand-soft text-brand",
@@ -114,10 +107,10 @@ export default function MyPayments() {
   const { t, href, locale } = useLocale();
   const x = t.hub;
   const { me } = useRequireAuth();
-  const [data, setData] = useState<{ payments: Pay[]; legacy: Legacy[] } | null>(null);
+  const [data, setData] = useState<{ payments: Pay[] } | null>(null);
   const [receipt, setReceipt] = useState<Pay | null>(null);
   useEffect(() => {
-    if (me) rpc("my_payments").then(({ data: d }) => setData((d as typeof data) ?? { payments: [], legacy: [] }));
+    if (me) rpc("my_payments").then(({ data: d }) => setData((d as typeof data) ?? { payments: [] }));
   }, [me]);
 
   return (
@@ -167,23 +160,6 @@ export default function MyPayments() {
             </Card>
           ))}
         </Stagger>
-      )}
-      {data && data.legacy.length > 0 && (
-        <Card className="print:hidden">
-          <CardBody>
-            <h2 className="text-lg">{x.legacyTitle}</h2>
-            <ul className="mt-3 grid gap-1.5 text-sm">
-              {data.legacy.map((l, i) => (
-                <li key={i} className="flex justify-between gap-3 rounded-xl bg-surface/70 px-3 py-2">
-                  <span className="min-w-0 truncate">
-                    {l.transaction_type} · {formatDate(l.created_at, locale, { dateStyle: "medium" })}
-                  </span>
-                  <span className="tabular shrink-0">{l.amount_connects != null ? `${formatNumber(Number(l.amount_connects), locale)} C` : l.amount_bdt != null ? formatTaka(Number(l.amount_bdt), locale) : "—"}</span>
-                </li>
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
       )}
       {receipt && <ReceiptView p={receipt} onClose={() => setReceipt(null)} />}
     </div>

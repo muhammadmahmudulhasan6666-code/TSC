@@ -1,4 +1,4 @@
-import { ArrowRight, Atom, Calculator, Clock, Cpu, Crown, Dna, ExternalLink, Flame, FlaskConical, Landmark, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
+import { ArrowRight, Atom, BookOpen, Calculator, Clock, Cpu, Crown, Dna, ExternalLink, Flame, FlaskConical, Globe, Landmark, Languages, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -31,6 +31,7 @@ export const meta: Route.MetaFunction = ({ location }) =>
 
 export const SUBJECT_LOOK: Record<string, { icon: typeof Atom; tint: "rose" | "mint" | "gold" | "violet" }> = {
   math: { icon: Calculator, tint: "gold" }, physics: { icon: Atom, tint: "violet" }, chemistry: { icon: FlaskConical, tint: "mint" }, biology: { icon: Dna, tint: "rose" }, ict: { icon: Cpu, tint: "violet" },
+  bangla: { icon: BookOpen, tint: "rose" }, english: { icon: Languages, tint: "mint" }, gk: { icon: Globe, tint: "gold" },
 };
 
 function WeekClock({ to }: { to: string }) {
@@ -106,6 +107,7 @@ function SchoolForm({ onSaved }: { onSaved: () => void }) {
   );
 }
 
+const ARTS = ["bangla", "english", "gk"];
 const PLACE = ["bg-gold-soft ring-1 ring-gold/40", "bg-text/7", "bg-[#c27a3c]/12"];
 function Place({ rank }: { rank: number }) {
   const { locale } = useLocale();
@@ -120,7 +122,8 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
   const [d, setD] = useState<League>(loaderData.league);
   const [subject, setSubject] = useState("all");
   const [board, setBoard] = useState<"schools" | "players">("schools");
-  const load = useCallback(() => getLeague(subject === "all" ? null : subject).then(setD).catch(() => {}), [subject]);
+  const [kind, setKind] = useState("all");
+  const load = useCallback(() => getLeague(subject === "all" ? null : subject, kind === "all" ? null : kind).then(setD).catch(() => {}), [subject, kind]);
   useEffect(() => void load(), [load, me]);
   const playTo = (s: string) => (me ? href(`/league/play/${s}`) : `${href("/login")}?next=${encodeURIComponent(href(`/league/play/${s}`))}`);
   const mine = d.me;
@@ -201,8 +204,11 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
           <h2 className="text-3xl sm:text-4xl">{x.subjectsTitle}</h2>
           <p className="mt-2 text-muted">{x.subjectsBody}</p>
         </Reveal>
-        <Stagger orbit className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {d.subjects.map((s) => {
+        {([[x.science, d.subjects.filter((s) => !ARTS.includes(s.code))], [x.arts, d.subjects.filter((s) => ARTS.includes(s.code))]] as const).filter(([, l]) => l.length > 0).map(([title, list]) => (
+        <div key={title} className="mt-8">
+        <h3 className="text-xl text-muted">{title}</h3>
+        <Stagger orbit className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((s) => {
             const { icon: Icon, tint } = SUBJECT_LOOK[s.code], left = mine?.left[s.code];
             return (
               <Card key={s.code} tint={tint} className="lift h-full">
@@ -228,12 +234,15 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
             );
           })}
         </Stagger>
+        </div>
+        ))}
       </section>
 
       <section id="board" className="container-page max-w-3xl scroll-mt-24">
         <div className="grid gap-4">
           <Tabs value={board} onChange={setBoard} items={[["schools", x.schoolBoard, d.total_schools], ["players", x.playerBoard, d.total_players]]} />
           <Tabs value={subject} onChange={setSubject} items={[["all", x.all], ...d.subjects.map((s) => [s.code, x.subjects[s.code][1]] as [string, string])]} />
+          {board === "schools" && <Tabs value={kind} onChange={setKind} items={(["all", "school", "college"] as const).map((k, i) => [k, x.kinds[i]] as [string, string])} />}
           <Card>
             <CardBody className="p-2 sm:p-4">
               {(board === "schools" ? d.schools : d.players).length === 0 ? (
@@ -254,7 +263,7 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
                           {r.mine && ` · ${x.mySchool}`}
                         </span>
                       </span>
-                      <b className="tabular shrink-0 text-lg">{n(r.points)}</b>
+                      <b className="tabular shrink-0 text-lg">{n(r.score)}</b>
                     </li>
                   ))}
                 </ol>
@@ -277,6 +286,7 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
               )}
             </CardBody>
           </Card>
+          {board === "schools" && <p className="px-2 text-sm text-muted">{x.avgNote}</p>}
         </div>
       </section>
 

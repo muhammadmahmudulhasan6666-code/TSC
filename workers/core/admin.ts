@@ -50,6 +50,8 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
       verified_teachers: n("teacher_profiles", VSQL),
       pending_verification: n("teacher_profiles", "verification_status IN ('pending', 'under_review')"),
       under_review: n("teacher_profiles", "verification_status = 'under_review'"),
+      guard_open: n("guard_flags", "status = 'open'"),
+      quiz_pending: n("quiz_questions", "review = 'pending'"),
       signups_7d: n("auth_users", "created_at > ?", ago(c, 7 * DAY)),
       active_30d: n("auth_users", "last_sign_in_at > ?", ago(c, 30 * DAY)),
       payments_to_review: n("payment_requests", "status = 'pending' AND (trx_id IS NOT NULL OR amount_bdt = 0)"),

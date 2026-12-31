@@ -12,7 +12,7 @@ import { Reveal, Stagger } from "~/components/fx/reveal";
 import { TiltCard } from "~/components/fx/tilt-card";
 import { ScrollText } from "~/components/fx/scroll-text";
 import { Hero } from "~/components/home/hero";
-import { formatConnects, formatDate, formatNumber, formatTaka } from "~/lib/format";
+import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 
 export const meta = () => [{ title: "Design System — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -184,10 +184,7 @@ export default function Styleguide() {
                 <p className="text-sm text-muted">
                   {s.walletTitle} · {s.balance}
                 </p>
-                <p className="tabular mt-2 text-4xl font-bold">
-                  <CountUp value={125} locale={locale} /> <span className="text-2xl">{t.common.connects}</span>
-                </p>
-                <p className="tabular mt-1 text-muted">≈ {formatTaka(1250, locale)}</p>
+                <p className="tabular mt-2 text-4xl font-bold">{formatTaka(1250, locale)}</p>
               </CardBody>
             </TiltCard>
             <TiltCard tint="gold" className="h-full">
@@ -265,8 +262,8 @@ export default function Styleguide() {
             <Card className="max-w-md">
               <CardBody>
                 <dl className="tabular grid grid-cols-[auto_1fr] gap-x-6 gap-y-3">
-                  <dt className="text-muted">{t.common.connects}</dt>
-                  <dd>{formatConnects(125, locale)}</dd>
+                  <dt className="text-muted">n</dt>
+                  <dd>{formatNumber(125, locale)}</dd>
                   <dt className="text-muted">৳</dt>
                   <dd>{formatTaka(2000, locale)}</dd>
                   <dt className="text-muted">#</dt>

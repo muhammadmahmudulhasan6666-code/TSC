@@ -1,6 +1,6 @@
 import {
   BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, FileSearch, Headphones, History, LayoutDashboard, LineChart,
-  Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, Star, Trophy, Users, X, Zap,
+  Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, ShieldCheck, Star, Trophy, Users, X, Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -51,6 +51,7 @@ export function useAdminNav() {
       { to: "/admin/users", label: x.users, icon: Users },
       { to: "/admin/verification", label: x.verification, icon: BadgeCheck, count: (k) => k.under_review ?? 0 },
       { to: "/admin/moderation", label: x.moderation, icon: FileSearch, count: (k) => (k.changes_pending ?? 0) + (k.media_pending ?? 0) },
+      { to: "/admin/guard", label: bn ? "TSCI-র পাহারা" : "TSCI guard", icon: ShieldCheck, count: (k) => k.guard_open ?? 0 },
     ] },
     { group: bn ? "টাকা ও সেবা" : "Money & services", items: [
       { to: "/admin/payments", label: x.payments, icon: CreditCard, count: (k) => (k.payments_to_review ?? 0) + (k.refunds_due ?? 0) },
@@ -69,7 +70,7 @@ export function useAdminNav() {
     ] },
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
-      { to: "/admin/league", label: "TSC League", icon: Trophy },
+      { to: "/admin/league", label: "TSC League", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },
       { to: "/admin/content", label: x.content, icon: LayoutDashboard },
       { to: "/admin/tutorials", label: bn ? "Video Tutorial" : "Video tutorials", icon: PlayCircle },

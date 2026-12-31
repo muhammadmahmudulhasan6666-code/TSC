@@ -18,7 +18,7 @@ const OLD_SOURCE: Record<string, string> = {
 const OLD_KINDS: Record<string, string> = {
   admin_message: "/dashboard/messages", quick_request: "/admin/support", payment_review: "/admin/payments", contact_unlock_request: "/dashboard/requests", contact_unlock_accepted: "/dashboard/unlocks",
   booking_request: "/dashboard/trials", booking_confirmed: "/dashboard/trials", payment_completed: "/dashboard/trials", payment_verified: "/dashboard/portfolio", match_confirmation: "/dashboard",
-  gift_approved: "/dashboard", gift_request: "/dashboard", gift_connects: "/dashboard", gift_rejected: "/dashboard", content_moderation: "/dashboard/posts",
+  content_moderation: "/dashboard/posts",
   mynotes_payout: "/dashboard/selling", mynotes_sale: "/dashboard/selling", mynotes_sale_earnings: "/dashboard/selling", mynotes_purchase_approved: "/dashboard/library", mynotes_review_approved: "/dashboard/library",
   ambassador_approved: "/dashboard/referral", ambassador_referral_received: "/dashboard/referral",
 };

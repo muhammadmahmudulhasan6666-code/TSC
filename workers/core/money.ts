@@ -19,7 +19,6 @@ export function createPayment(c: Ctx, service: string, refTable: string, refId: 
   mustLogin(c);
   const price = c.db.get("service_prices", { code: service, is_active: true }) ?? fail("unknown service");
   const v = usableVoucher(c, voucher);
-  if (v?.reason === "legacy_connects" && c.db.has("payment_requests", { user_id: c.uid, status: "approved" })) fail("this voucher is only for your first service");
   const discount = v ? Math.min(v.amount_bdt, price.price_bdt) : 0;
   return newPayment(c, {
     service_code: service, ref_table: refTable, ref_id: refId, list_price_bdt: price.price_bdt, discount_bdt: discount, amount_bdt: price.price_bdt - discount, voucher_id: v?.id ?? null,
@@ -122,7 +121,6 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
   },
   my_payments: (c) => ({
     payments: c.db.all(`SELECT ${PAY} ${FROM} WHERE p.user_id = ? ORDER BY p.created_at DESC`, c.uid),
-    legacy: c.db.all("SELECT transaction_type, amount_connects, amount_bdt, payment_status, created_at FROM legacy_payments WHERE user_id = ? ORDER BY created_at DESC", c.uid),
   }),
 
   request_contact_unlock(c, a) {

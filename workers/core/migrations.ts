@@ -34,4 +34,19 @@ export const MIGRATIONS: string[][] = [
     "CREATE TABLE user_badges (user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, code TEXT NOT NULL, ref TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (user_id, code, ref))",
     "CREATE TABLE student_privacy (user_id TEXT PRIMARY KEY REFERENCES auth_users (id) ON DELETE CASCADE, hidden INTEGER NOT NULL)",
   ],
+  [
+    // Mahmud, 1 January 2027: nobody ever paid for Connects, they were gifts. All of their balances and records go.
+    "DELETE FROM vouchers WHERE reason = 'legacy_connects' AND redeemed_at IS NULL AND id NOT IN (SELECT voucher_id FROM payment_requests WHERE voucher_id IS NOT NULL)",
+    "DELETE FROM legacy_payments WHERE amount_connects > 0",
+    "DELETE FROM notifications WHERE type IN ('gift_request', 'gift_connects', 'gift_approved', 'gift_rejected') OR (type IN ('payment_completed', 'match_confirmation') AND (message LIKE '%Connect%' OR title LIKE '%Connect%'))",
+    "ALTER TABLE quiz_questions ADD COLUMN review TEXT NOT NULL DEFAULT 'ok'",
+    // Questions without an exam year came out of a guide book: off until they are replaced by our own.
+    "UPDATE quiz_questions SET is_active = 0, review = 'hold' WHERE subject = 'math' AND year IS NULL",
+    "ALTER TABLE quiz_runs ADD COLUMN away INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE quiz_runs ADD COLUMN flag TEXT",
+    "ALTER TABLE quiz_runs ADD COLUMN vs TEXT",
+    "CREATE TABLE guard_marks (source TEXT PRIMARY KEY, at TEXT NOT NULL)",
+    "CREATE TABLE guard_flags (id TEXT PRIMARY KEY, source TEXT NOT NULL, ref TEXT NOT NULL, user_id TEXT REFERENCES auth_users (id) ON DELETE CASCADE, kind TEXT NOT NULL, high INTEGER NOT NULL, why TEXT NOT NULL, excerpt TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (source, ref))",
+    "CREATE INDEX guard_open_idx ON guard_flags (status, created_at)",
+  ],
 ];

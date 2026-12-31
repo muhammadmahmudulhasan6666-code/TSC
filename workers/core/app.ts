@@ -4,6 +4,7 @@ import { account, newUserRows, qualifyReferrals } from "./account.ts";
 import { admin, autoUnsuspend } from "./admin.ts";
 import { alertAdmins, control, SETTING_DEFAULTS, settingOr, tellAdmins } from "./control.ts";
 import { content } from "./content.ts";
+import { guard } from "./guard.ts";
 import { league, leagueTick } from "./league.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
@@ -42,7 +43,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, league, mathsprint, money, suggest, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, guard, league, mathsprint, money, suggest, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(

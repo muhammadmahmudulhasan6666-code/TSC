@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatConnects, formatTaka, isTscId } from "./format";
+import { formatTaka, isTscId } from "./format";
 import { localeFromPath, localizePath, stripLocale } from "~/i18n";
 
 describe("format", () => {
   it("uses Bangla numerals in bn", () => {
     expect(formatTaka(1200, "bn")).toBe("৳১,২০০");
     expect(formatTaka(1200, "en")).toBe("৳1,200");
-    expect(formatConnects(15, "bn")).toBe("১৫ কানেক্ট");
-    expect(formatConnects(1, "en")).toBe("1 Connect");
   });
 
   it("validates unpadded TSC IDs", () => {
