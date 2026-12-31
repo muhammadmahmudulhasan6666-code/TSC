@@ -12,7 +12,7 @@ import { Reveal, Stagger } from "~/components/fx/reveal";
 import { TiltCard } from "~/components/fx/tilt-card";
 
 export async function loader() {
-  const prices = await getPrices().catch(() => ({}) as Awaited<ReturnType<typeof getPrices>>);
+  const prices = await getPrices();
   return { price: prices.smart_match?.price_bdt ?? 300 };
 }
 

@@ -1,14 +1,14 @@
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import type { Route } from "./+types/pricing";
 import { useLocale } from "~/i18n";
-import { getPrices, type ServicePrice } from "~/lib/api";
+import { getPrices } from "~/lib/api";
 import { formatTaka } from "~/lib/format";
 import { pageMeta } from "~/lib/seo";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 
 export async function loader() {
-  return { prices: await getPrices().catch(() => ({}) as Record<string, ServicePrice>) };
+  return { prices: await getPrices() };
 }
 
 export const meta: Route.MetaFunction = ({ location }) =>
