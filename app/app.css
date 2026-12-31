@@ -364,3 +364,55 @@
   .orbit > .sat > * { animation: tsc-spin-plain var(--orbit-speed, 24s) linear infinite reverse; }
   .orbit.reverse > .sat > * { animation-direction: normal; }
 }
+
+/* ── Performance pass (2026-12-30): same look, far less work per frame ─────────────────────────
+   The aurora blobs used to drift forever under a 70px blur, so every glass card had to re-blur its
+   backdrop on every frame. Blobs are now static soft gradients (no filter), glass skips the costly
+   backdrop blur on touch/small screens, and entrance reveals are CSS scroll-driven (content is
+   visible in the server HTML, so nothing waits for JavaScript). */
+@layer components {
+  .tsc-blob { filter: none; animation: none; will-change: auto; }
+  .tsc-blob-1 { background: radial-gradient(circle, var(--aurora-1), transparent 70%); }
+  .tsc-blob-2 { background: radial-gradient(circle, var(--aurora-2), transparent 70%); }
+  .tsc-blob-3 { background: radial-gradient(circle, var(--aurora-3), transparent 70%); }
+
+  @media (pointer: coarse), (max-width: 767px) {
+    .glass, .glow-frame > * { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--glass-strong); }
+    .hero-beam { animation: none; filter: blur(48px); }
+    .hero-cursor { animation: none; }
+    .logo-ring::after { filter: none; opacity: 0.35; }
+    .float-a, .float-b, .float-c { animation: none; }
+  }
+
+  @keyframes tsc-rise { from { opacity: 0; transform: translateY(18px); } }
+
+  /* Scroll-driven reveal: progressive enhancement. Browsers without scroll timelines (or with
+     reduced motion) simply show the content. Elements already on screen at load are fully shown. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal { animation: var(--reveal-kf, tsc-reveal-up) linear both; animation-timeline: view(); animation-range: entry 0% entry var(--reveal-end, 55%); }
+      .reveal-down { --reveal-kf: tsc-reveal-down; }
+      .reveal-left { --reveal-kf: tsc-reveal-left; }
+      .reveal-right { --reveal-kf: tsc-reveal-right; }
+      .reveal-scale { --reveal-kf: tsc-reveal-scale; }
+    }
+  }
+  @keyframes tsc-reveal-up { from { opacity: 0; transform: translateY(28px); } }
+  @keyframes tsc-reveal-down { from { opacity: 0; transform: translateY(-28px); } }
+  @keyframes tsc-reveal-left { from { opacity: 0; transform: translateX(-40px); } }
+  @keyframes tsc-reveal-right { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes tsc-reveal-scale { from { opacity: 0; transform: scale(0.94); } }
+
+  /* Hover lift for cards (replaces the per-card spring tilt). */
+  .lift { transition: transform 0.35s var(--ease-spring), box-shadow 0.35s ease; }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover { transform: translateY(-6px); box-shadow: var(--shadow-lift); }
+    .lift .spot { background: radial-gradient(420px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in srgb, var(--accent, #ffffff) 16%, transparent), transparent 45%); }
+  }
+  .lift:active { transform: scale(0.985); }
+}
+
+/* Keep the WhatsApp button clear of a page's sticky buy bar on phones. */
+@media (max-width: 639px) {
+  body:has(.sticky-buy) .wa-fab { bottom: calc(5.5rem + env(safe-area-inset-bottom) + var(--tabbar-h, 0px)); }
+}

@@ -17,14 +17,14 @@ const KINDS: Record<string, Kind> = {
   video: { private: false, max: 80 << 20, types: /^video\/(mp4|webm|quicktime)$/, folder: "videos" },
   community: { private: false, max: 4 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "community" },
   material: { private: false, max: 30 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "materials" },
-  brand: { private: false, max: 3 << 20, types: /^image\/(jpeg|png|webp|svg\+xml)$/, folder: "brand" },
+  brand: { private: false, max: 3 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "brand" },
   document: { private: true, max: 10 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "documents" },
   payment: { private: true, max: 6 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "payments" },
   note: { private: true, max: 40 << 20, types: /^application\/pdf$/, folder: "notes" },
   question: { private: true, max: 6 << 20, types: /^(image\/(jpeg|png|webp)|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/, folder: "mathsprint" },
 };
 const EXT: Record<string, string> = {
-  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg", "application/pdf": "pdf",
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf",
   "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
@@ -50,6 +50,22 @@ async function userId(env: Env, token: string | null) {
   return ((await res.json()) as { id?: string }).id ?? null;
 }
 
+/** The declared Content-Type must match the file's real first bytes (stops HTML/script uploads disguised as images). */
+function looksLike(type: string, b: Uint8Array): boolean {
+  const at = (o: number, ...xs: number[]) => xs.every((x, i) => b[o + i] === x);
+  const ascii = (o: number, str: string) => [...str].every((c, i) => b[o + i] === c.charCodeAt(0));
+  switch (type) {
+    case "image/jpeg": return at(0, 0xff, 0xd8, 0xff);
+    case "image/png": return at(0, 0x89, 0x50, 0x4e, 0x47);
+    case "image/webp": return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "application/pdf": return ascii(0, "%PDF");
+    case "video/mp4": case "video/quicktime": return ascii(4, "ftyp");
+    case "video/webm": return at(0, 0x1a, 0x45, 0xdf, 0xa3);
+    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document": return at(0, 0x50, 0x4b, 0x03, 0x04);
+    default: return false;
+  }
+}
+
 const bearer = (req: Request) => req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;
 
 async function upload(req: Request, env: Env, url: URL) {
@@ -67,6 +83,7 @@ async function upload(req: Request, env: Env, url: URL) {
   const bucket = kind.private ? env.PRIVATE_BUCKET : env.PUBLIC_BUCKET;
   const body = await req.arrayBuffer();
   if (body.byteLength > kind.max) return json({ error: "file too large", max: kind.max }, 413);
+  if (!looksLike(type, new Uint8Array(body, 0, Math.min(16, body.byteLength)))) return json({ error: "file content does not match its type" }, 415);
   await bucket.put(key, body, {
     httpMetadata: { contentType: type, cacheControl: kind.private ? "private, no-store" : "public, max-age=31536000, immutable" },
     customMetadata: { owner: uid },
@@ -141,6 +158,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     if (url.pathname === "/api/note" && request.method === "GET") return await note(request, env, url);
     return json({ error: "not found" }, 404);
   } catch (e) {
-    return json({ error: "server error", detail: String(e).slice(0, 200) }, 500);
+    console.error(e);
+    return json({ error: "server error" }, 500);
   }
 };

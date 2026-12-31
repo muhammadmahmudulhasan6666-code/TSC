@@ -52,6 +52,7 @@ const appPages: [path: string, file: string][] = [
   ["admin/mathsprint", "routes/admin-mathsprint.tsx"],
   ["admin/mynotes", "routes/admin-mynotes.tsx"],
   ["admin/content", "routes/admin-content.tsx"],
+  ["mynotes/seller/:tscId", "routes/note-seller.tsx"],
   ["mynotes/:code", "routes/note-detail.tsx"],
   ["dashboard/library", "routes/my-library.tsx"],
   ["dashboard/selling", "routes/my-selling.tsx"],
@@ -76,6 +77,7 @@ const appPages: [path: string, file: string][] = [
   ["mathsprint/leaderboard/:edition", "routes/mathsprint-leaderboard.tsx"],
   ["dashboard/payments", "routes/my-payments.tsx"],
   ["dashboard/messages", "routes/my-messages.tsx"],
+  ["teachers/:tscId/portfolio", "routes/teacher-portfolio-redirect.tsx"],
 ];
 
 /** Pages with a URL parameter: routed in both languages, pre-rendered from live data in react-router.config.ts. */

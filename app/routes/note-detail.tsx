@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Download, Eye, Heart, Loader2, ShoppingBag, Star } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, Download, Eye, Heart, Loader2, ShieldCheck, ShoppingBag, Star, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
 import { StarInput } from "./review-new";
+import { NoteCover } from "~/components/notes/note-card";
 
 export const meta = () => [{ title: "MyNotes — TSC" }];
 
@@ -70,13 +71,19 @@ export default function NoteDetail() {
       </Link>
       <Reveal from="blur">
         <Card tint="violet">
+          <NoteCover note={n as never} className="max-h-72" />
           <CardBody className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="min-w-0">
               <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{n.code}</span>
               <h1 className="mt-3 text-3xl leading-tight sm:text-4xl">{n.title}</h1>
               {n.seller_name && (
                 <p className="mt-2 text-muted">
-                  {x.by}: <b className="text-text">{n.seller_name}</b>
+                  {x.by}:{" "}
+                  {n.seller_tsc_id ? (
+                    <Link to={href(`/mynotes/seller/${n.seller_tsc_id}`)} className="font-bold text-text hover:text-primary hover:underline">{n.seller_name}</Link>
+                  ) : (
+                    <b className="text-text">{n.seller_name}</b>
+                  )}
                 </p>
               )}
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
@@ -118,6 +125,21 @@ export default function NoteDetail() {
           </CardBody>
         </Card>
       </Reveal>
+      <Card tint="mint">
+        <CardBody className="grid gap-3">
+          <h2 className="flex items-center gap-2 text-xl"><ShieldCheck className="size-5 text-brand" aria-hidden />{x.whatYouGet}</h2>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {x.getList.map((g) => (
+              <li key={g} className="flex items-start gap-2 text-sm"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />{g}</li>
+            ))}
+          </ul>
+          {!owned && <p className="text-sm text-muted">{x.paySafe}</p>}
+          <p className="text-xs text-muted">
+            {x.refundNote}{" "}
+            <Link to={href("/refund-policy")} className="font-bold text-primary hover:underline">Refund Policy</Link>
+          </p>
+        </CardBody>
+      </Card>
       {n.description && (
         <Card>
           <CardBody>
@@ -155,6 +177,24 @@ export default function NoteDetail() {
           )}
         </CardBody>
       </Card>
+      {n.seller_tsc_id && (
+        <Link to={href(`/mynotes/seller/${n.seller_tsc_id}`)} className="glass flex items-center justify-between gap-3 rounded-[22px] p-4 font-bold hover:text-primary">
+          <span className="flex items-center gap-2"><UserRound className="size-5" aria-hidden />{x.moreFromSeller}</span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+      {/* Phone: the price and the buy button stay in reach while reading the preview. */}
+      {!owned && n.my_purchase !== "payment_review" && (
+        <div className="sticky-buy fixed inset-x-0 bottom-[calc(var(--tabbar-h,0px)+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface/95 px-4 py-3 sm:hidden">
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
+            <span className="tabular text-2xl font-bold text-primary">{formatTaka(n.price_bdt, locale)}</span>
+            <Button onClick={buy} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" aria-hidden /> : <ShoppingBag aria-hidden />}
+              {x.buy}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
