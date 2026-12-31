@@ -1,12 +1,11 @@
-import { ArrowLeft, Download, Loader2, ShieldAlert } from "lucide-react";
-import { Link } from "react-router";
+import { Download, Loader2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { supabase } from "~/lib/supabase";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
-import { Reveal } from "~/components/fx/reveal";
+import { AdminShell } from "./shell";
 
 export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await supabase().rpc(fn, args);
@@ -86,7 +85,6 @@ export function Spinner() {
 
 /** Page shell for every admin screen: guards the role and links back to the admin home. */
 export function AdminPage({ title, actions, children, wide = true }: { title: string; actions?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
-  const { href, t } = useLocale();
   const { me, ready } = useRequireAuth();
   if (ready && me && !isAdminRole(me)) {
     return (
@@ -97,18 +95,14 @@ export function AdminPage({ title, actions, children, wide = true }: { title: st
   }
   if (!me) return <Spinner />;
   return (
-    <div className={cn("container-page grid grid-cols-1 gap-5 pb-28 pt-6 sm:pt-10 [&>*]:min-w-0", !wide && "max-w-3xl")}>
-      <Reveal from="blur">
-        <Link to={href("/admin")} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-text/5 hover:text-text">
-          <ArrowLeft className="size-4" aria-hidden />
-          {t.admin.title}
-        </Link>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+    <AdminShell>
+      <div className={cn("grid grid-cols-1 gap-5 pb-28 pt-2 lg:pt-0 [&>*]:min-w-0", !wide && "max-w-3xl")}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 className="text-3xl sm:text-4xl">{title}</h1>
           {actions}
         </div>
-      </Reveal>
-      {children}
-    </div>
+        {children}
+      </div>
+    </AdminShell>
   );
 }

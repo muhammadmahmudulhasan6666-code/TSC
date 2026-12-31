@@ -14,8 +14,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Pricing — স্বচ্ছ, halal মূল্য | TSC", description: "খোঁজা, Tuition Post আর Trial free। নম্বর Unlock, Smart Match, MathSprint, Boost আর Portfolio-র নির্দিষ্ট ফি — ফেরতের নিশ্চয়তাসহ।" },
-    en: { title: "Pricing — transparent, halal fees | TSC", description: "Searching, tuition posts and trials are free. Fixed fees for unlocks, Smart Match, MathSprint, Boost and Portfolio — with refund guarantees." },
+    bn: { title: "Pricing — স্বচ্ছ মূল্য, লুকানো ফি নেই | TSC", description: "খোঁজা, Tuition Post আর Trial free। নম্বর Unlock, Smart Match, MathSprint, Boost আর Portfolio-র নির্দিষ্ট ফি — ফেরতের নিশ্চয়তাসহ।" },
+    en: { title: "Pricing — transparent fees, nothing hidden | TSC", description: "Searching, tuition posts and trials are free. Fixed fees for unlocks, Smart Match, MathSprint, Boost and Portfolio — with refund guarantees." },
   });
 
 export default function Pricing({ loaderData }: Route.ComponentProps) {
@@ -59,8 +59,8 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
         <p className="mt-4 flex items-start gap-2 text-lg text-muted">
           <ShieldCheck className="mt-1 size-6 shrink-0 text-brand" aria-hidden />
           {bn
-            ? "Halal নীতিতে: সুদ নেই, জুয়া-ধরনের কিছু নেই, অনিশ্চিত কিছুর জন্য টাকা নেই — সেবা না পেলে টাকা ফেরত। সব পরিশোধ bKash-এ, প্রতিটার receipt।"
-            : "Halal principles: no interest, nothing gambling-like, no paying for uncertain outcomes — no service, money back. All payments via bKash, each with a receipt."}
+            ? "সুদ নেই, লুকানো ফি নেই, অনিশ্চিত কিছুর জন্য টাকা নেই। সেবা না পেলে টাকা ফেরত। সব পরিশোধ bKash-এ, প্রতিটার receipt।"
+            : "No interest, no hidden fees, no paying for uncertain outcomes. No service, money back. All payments via bKash, each with a receipt."}
         </p>
       </Reveal>
       <Stagger className="grid grid-cols-1 gap-5">

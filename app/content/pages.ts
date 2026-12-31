@@ -116,7 +116,7 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "Trust · Success · Care",
       lead: "TSC শুরু হয়েছিল একটা সহজ প্রশ্ন থেকে: ভালো teacher খুঁজতে কেন এত অনিশ্চয়তা? আমরা প্রতিটা teacher যাচাই করি, প্রতিটা ফি স্বচ্ছ রাখি, আর student-এর সাফল্যকেই আসল মাপকাঠি মানি।",
       blocks: [
-        { h: "আমাদের নীতি", list: ["Halal ও স্বচ্ছ মূল্য — সুদ নেই, জুয়া নেই, লুকানো ফি নেই", "Student-বান্ধব: খোঁজা আর post করা সবসময় free", "Teacher-দের জন্য ০% commission", "প্রতিটা অভিযোগ মানুষ দেখে, মেশিন না"] },
+        { h: "আমাদের নীতি", list: ["স্বচ্ছ মূল্য — সুদ নেই, জুয়া নেই, লুকানো ফি নেই", "Student-বান্ধব: খোঁজা আর post করা সবসময় free", "Teacher-দের জন্য ০% commission", "প্রতিটা অভিযোগ মানুষ দেখে, মেশিন না"] },
         { h: "যোগাযোগ", p: "Email: tsc.mmh.bd@gmail.com · WhatsApp: নিচের সবুজ বাটন · চট্টগ্রাম, বাংলাদেশ" },
       ],
     },
@@ -126,7 +126,7 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "Trust · Success · Care",
       lead: "TSC began with a simple question: why is finding a good teacher so uncertain? We verify every teacher, keep every fee transparent, and measure ourselves by students' success.",
       blocks: [
-        { h: "Our principles", list: ["Halal, transparent pricing — no interest, no gambling, no hidden fees", "Student-friendly: searching and posting are always free", "0% commission for teachers", "Every complaint is handled by a person, not a bot"] },
+        { h: "Our principles", list: ["Transparent pricing — no interest, no gambling, no hidden fees", "Student-friendly: searching and posting are always free", "0% commission for teachers", "Every complaint is handled by a person, not a bot"] },
         { h: "Contact", p: "Email: tsc.mmh.bd@gmail.com · WhatsApp: the green button below · Chattogram, Bangladesh" },
       ],
     },

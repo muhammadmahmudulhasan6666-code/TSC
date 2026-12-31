@@ -1,6 +1,6 @@
 import { Ban, Gift, KeyRound, Loader2, MessageCircle, RotateCcw, Search, StickyNote, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
 import { formatDate, formatTaka } from "~/lib/format";
 import { supabase } from "~/lib/supabase";
@@ -210,11 +210,12 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
 export default function AdminUsers() {
   const { t, locale } = useLocale();
   const x = t.admin;
-  const [q, setQ] = useState("");
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get("q") ?? "");
   const [role, setRole] = useState<string>("all");
   const [data, setData] = useState<{ total: number; items: U[] } | null>(null);
   const [limit, setLimit] = useState(50);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(params.get("open"));
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
