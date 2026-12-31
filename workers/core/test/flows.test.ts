@@ -637,14 +637,12 @@ describe("League, badges and student profiles", () => {
     expect(rpc(null, "league_overview").subjects).toEqual([{ code: "math", questions: 10 }]);
     expect(code(() => rpc(admin, "admin_quiz_review", { _id: "w", _ok: false }))).toBe("TS409");
   });
-  it("marks bad words and contact details, hides a bad comment, and trusts only clean labels from the model", () => {
+  it("marks bad words in what members send, and trusts only clean labels from the model", () => {
     tx(null, guardTake); at += 1000;
-    const id = db.insert("community_posts", { user_id: admin, category: "thought", body: "প্রথম কথা", image_url: null, status: "approved" })!.id as string;
-    for (const t of ["তুই একটা হারামজাদা", "আমার নম্বর 01712345678", "খুব ভালো লেখা", "চোদ্দটা অঙ্ক করলাম, it feels like magic"]) at += 1000, db.now = new Date(at).toISOString(), db.insert("community_comments", { post_id: id, user_id: student, body: t });
+    for (const t of ["তুই একটা হারামজাদা", "আমার নম্বর 01712345678", "খুব ভালো লেখা", "চোদ্দটা অঙ্ক করলাম, it feels like magic"]) at += 1000, db.now = new Date(at).toISOString(), db.insert("support_requests", { user_id: student, name: "rafi", kind: "contact", details: "{}", status: "new", message: t });
     const rest = tx(null, guardTake);
     expect(rest.map((p) => p.text)).toContain("খুব ভালো লেখা");
-    expect(db.all("SELECT kind FROM guard_flags ORDER BY kind").map((f) => f.kind)).toEqual(["abuse", "contact"]);
-    expect(db.count("community_comments", { status: "hidden" })).toBe(1);
+    expect(db.all("SELECT kind FROM guard_flags ORDER BY kind").map((f) => f.kind)).toEqual(["abuse"]); // a phone number is fine in a letter to the admin
     expect(guardRead('ok {"found":[{"i":0,"kind":"spam","high":false,"why":"<b>x"},{"i":99,"kind":"abuse"},{"i":0,"kind":"delete_user"}]}', rest)).toHaveLength(1);
     expect(guardRead("no json", rest)).toEqual([]);
   });

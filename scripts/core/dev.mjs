@@ -9,6 +9,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { JOBS, call, openSession, sessionUser, whoAmI } from "../../workers/core/app.ts";
 import { Db } from "../../workers/core/db.ts";
+import { talkDone, talkTake } from "../../workers/core/talk.ts";
 import { buildTests } from "../../workers/core/mcq.ts";
 import { COLS, readQuestions } from "./question-file.mjs";
 import { noEmoji } from "../../workers/core/plain.ts";
@@ -63,7 +64,12 @@ http.createServer(async (q, r) => {
     if (p === "/api/auth/me") return send(me ? as(whoAmI) : null);
     if (p === "/api/auth/logout") return send(true, 200, { "set-cookie": "tsc_session=; Path=/; Max-Age=0" });
     const fn = p.match(/^\/api\/rpc\/([a-z_]+)$/)?.[1];
-    if (fn) return send(as((c) => call(c, fn, json())));
+    if (fn) {
+      const out = as((c) => call(c, fn, json()));
+      if (out?.state !== "check") return send(out);
+      tx(null, (c) => { const l = talkTake(c); talkDone(c, l, new Map()); }); // no model here: what the rules let pass is clean
+      return send({ ...out, state: fn === "comment_post" ? "live" : "check" });
+    }
     if (p === "/api/upload") {
       const kind = url.searchParams.get("kind"), uid = as((c) => c.uid), type = q.headers["content-type"], key = `${FOLDER[kind]}/${uid}/${crypto.randomUUID()}.${EXT[type] ?? "bin"}`;
       as((c) => call(c, "register_upload", { _key: key, _kind: kind, _mime: type, _size: body.length, _private: PRIVATE.has(kind) }));

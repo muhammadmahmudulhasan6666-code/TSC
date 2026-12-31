@@ -8,13 +8,13 @@ export interface CourseCard {
 }
 export interface Lesson { id: string; module: string; title: string; kind: LessonKind; seconds: number | null; free: boolean; open: boolean; video_id: string | null; done: boolean; at: number }
 export interface Course extends CourseCard {
-  about: string; goals: string[]; status: string; own: boolean; back_days: number; items: Lesson[];
-  buy: { id: string; status: string; payment_request_id: string | null; can_refund: boolean; paid_at: string | null } | null;
+  about: string; goals: string[]; status: string; own: boolean; items: Lesson[];
+  buy: { id: string; status: string; payment_request_id: string | null; paid_at: string | null } | null;
   comments: { name: string; rating: number; comment: string | null; mine: boolean }[];
 }
 export interface MyCourse extends CourseCard { status: string; payment_request_id: string | null; done: number; month: { lessons: number; seconds: number } }
 export interface TeachLesson extends Omit<Lesson, "done" | "at"> { status: string; note: string | null; changes: Partial<Lesson> & { new_file?: boolean } | null }
-export interface TeachCourse extends CourseCard { about: string; goals_text: string | null; status: string; note: string | null; changes: Record<string, string | number | null> | null; waiting: number; earned: number; items: TeachLesson[] }
+export interface TeachCourse extends CourseCard { about: string; goals_text: string | null; status: string; note: string | null; changes: Record<string, string | number | null> | null; earned: number; items: TeachLesson[] }
 
 export const listCourses = (a: { q?: string; subject?: string; teacher?: string } = {}) => call<CourseCard[]>("list_courses", { _q: a.q ?? null, _subject: a.subject ?? null, _teacher: a.teacher ?? null });
 export const getCourse = (code: string) => call<Course | null>("get_course", { _code: code });

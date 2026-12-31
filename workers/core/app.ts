@@ -4,12 +4,11 @@ import { account, newUserRows, qualifyReferrals } from "./account.ts";
 import { admin, autoUnsuspend } from "./admin.ts";
 import { alertAdmins, control, SETTING_DEFAULTS, settingOr, tellAdmins } from "./control.ts";
 import { content } from "./content.ts";
-import { courseTick, courses } from "./courses.ts";
+import { courses } from "./courses.ts";
 import { guard } from "./guard.ts";
 import { league, leagueTick } from "./league.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
-import { rooms } from "./rooms.ts";
 import { mcq } from "./mcq.ts";
 import { review } from "./review.ts";
 import { suggest } from "./suggest.ts";
@@ -47,7 +46,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, courses, guard, league, mathsprint, mcq, money, review, rooms, suggest, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, courses, guard, league, mathsprint, mcq, money, review, suggest, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(
@@ -159,5 +158,4 @@ export const JOBS: [string, (c: Ctx) => unknown][] = [
   ["suspensions", autoUnsuspend],
   ["referrals", qualifyReferrals],
   ["league", leagueTick],
-  ["courses", courseTick],
 ];

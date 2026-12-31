@@ -1,4 +1,4 @@
-import { ArrowLeft, BadgeCheck, Check, CheckCircle2, Clock, CreditCard, FileText, Loader2, Lock, Play, PlayCircle, RotateCcw, Star, Users } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, CheckCircle2, Clock, CreditCard, FileText, Loader2, Lock, Play, PlayCircle, Star, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -74,13 +74,6 @@ export default function CoursePage() {
     if (r.payment_request_id) navigate(href(`/pay/${r.payment_request_id}`));
     else load();
   }
-  async function giveBack() {
-    if (!window.confirm(x.refundAsk)) return;
-    const { error } = await rpc("course_refund", { _id: c!.buy!.id });
-    if (error) toast.error(t.auth.genericError);
-    else toast.success(x.refunded);
-    load();
-  }
   async function rate() {
     const { error } = await rpc("course_review", { _id: c!.id, _rating: stars, _comment: say });
     if (error) return toast.error(error.code === "TS422" ? t.account.errContact : t.auth.genericError);
@@ -133,8 +126,7 @@ export default function CoursePage() {
             {cta}
             {!active && sample && <Button asChild variant="secondary" block><Link to={href(`/learn/${c.code}?l=${sample.id}`)}><PlayCircle aria-hidden />{x.watchFree}</Link></Button>}
             <ul className="grid gap-2 text-sm">{x.promise.map((p) => <li key={p} className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />{p}</li>)}</ul>
-            {c.price_bdt > 0 && !c.own && (!active || c.buy?.can_refund) && <p className="text-sm text-muted">{x.back(n(c.back_days))}</p>}
-            {c.buy?.can_refund && <Button variant="ghost" size="sm" onClick={giveBack}><RotateCcw aria-hidden />{x.refund}</Button>}
+            {c.price_bdt > 0 && !active && <p className="text-sm text-muted">{x.final}</p>}
           </CardBody>
         </Card>
       </div>

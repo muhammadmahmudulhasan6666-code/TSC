@@ -135,7 +135,7 @@ function One({ c, share, reload }: { c: TeachCourse; share: number; reload: () =
         <div className="flex flex-wrap gap-2">{c.changes && <Badge s="wait">{x.waits}</Badge>}<Badge s={c.status}>{x.status[c.status]}</Badge></div>
       </div>
       {c.note && <p className="rounded-2xl bg-danger/8 p-3"><b>{x.noteFrom}: </b>{c.note}</p>}
-      {live && <dl className="grid grid-cols-3 gap-2 text-center">{([[x.students, n(c.students)], [x.earned, formatTaka(c.earned, locale)], [x.waiting, formatTaka(c.waiting, locale)]] as const).map(([k, v]) => <div key={k} className="rounded-2xl bg-text/5 p-3"><dd className="tabular text-xl font-bold">{v}</dd><dt className="text-xs text-muted">{k}</dt></div>)}</dl>}
+      {live && <dl className="grid grid-cols-2 gap-2 text-center">{([[x.students, n(c.students)], [x.earned, formatTaka(c.earned, locale)]] as const).map(([k, v]) => <div key={k} className="rounded-2xl bg-text/5 p-3"><dd className="tabular text-xl font-bold">{v}</dd><dt className="text-xs text-muted">{k}</dt></div>)}</dl>}
       <div className="flex flex-wrap gap-2">
         {c.status !== "pending" && <Button size="sm" variant="secondary" onClick={() => setEdit(true)}><Pencil aria-hidden />{x.edit}</Button>}
         <Button size="sm" variant="ghost" asChild><Link to={href(`/courses/${c.code}`)}><Eye aria-hidden />{x.view}</Link></Button>

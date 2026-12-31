@@ -1,4 +1,4 @@
-import { Check, Pin, X } from "lucide-react";
+import { Check, Pin, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "~/i18n";
 import { formatDate } from "~/lib/format";
@@ -51,11 +51,14 @@ export default function AdminContent() {
                     {p.author?.full_name} ({p.author?.tsc_id}) · {m.categories[p.category as keyof typeof m.categories]} · {formatDate(p.created_at, locale, { dateStyle: "medium" })}
                   </p>
                   <p className="whitespace-pre-line [overflow-wrap:anywhere]">{p.body}</p>
+                  {p.status === "pending" && (p.found
+                    ? <p className="flex gap-2 rounded-xl bg-gold-soft p-2.5 text-sm font-bold text-gold-text"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />TSCI: {p.found}</p>
+                    : <p className="flex gap-2 text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />{p.reading ? (locale === "bn" ? "TSCI এখনো পড়ছে" : "TSCI is still reading") : (locale === "bn" ? "TSCI পড়েছে, লেখায় ব্যক্তিগত তথ্য পায়নি" : "TSCI read it and found nothing private")}</p>)}
                   {p.image_url && <img src={p.image_url} alt="" className="max-h-60 rounded-xl object-contain" />}
                   <div className="flex flex-wrap gap-2">
                     {p.status === "pending" && (
                       <>
-                        <Button size="sm" onClick={() => run(() => rpc("admin_moderate_post", { _id: p.id, _status: "approved" }))}><Check aria-hidden />{x.approveTeacher}</Button>
+                        <Button size="sm" onClick={() => run(() => rpc("admin_moderate_post", { _id: p.id, _status: "approved" }))}><Check aria-hidden />{locale === "bn" ? "Approve, live করুন" : "Approve and publish"}</Button>
                         <Button size="sm" variant="secondary" onClick={() => run(() => rpc("admin_moderate_post", { _id: p.id, _status: "rejected", _reason: window.prompt(x.suspendReason) }))}><X aria-hidden /></Button>
                       </>
                     )}

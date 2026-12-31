@@ -4,8 +4,8 @@ _Last updated: 2027-01-01_
 
 ## Branch `next`, waiting for deploy (nothing of this is live yet)
 - **TSC MCQ**: only exams of exactly ten questions are shown (1,239); 3 free a day (number in Admin > Settings), Premium ৳100 for 30 days. Likes and 1 to 5 stars per exam, exam diary at `/dashboard/mcq`.
-- **Recorded courses**: teacher studio, admin review, player with moving TSC ID, refund within 3 days if at most 20% of the paid lessons were opened.
-- **Rooms** (`/rooms`): SSC, HSC, Admission for students, one room for verified teachers. No private chat, numbers or links; two reports hide a message; admin decides in TSCI guard and can mute.
+- **Recorded courses**: teacher studio, admin review, player with moving TSC ID. Bought once, kept for life, no refund (Mahmud, 1 January 2027); the page says so before paying, and the teacher's 70% is added at once.
+- **Alap-Salap**: every text is read before it opens (`workers/core/talk.ts`). A clean comment opens in seconds; private details, or no answer from the model, wait for an admin in TSCI guard. Posts always wait for an admin, with what TSCI found beside them. Chat rooms were dropped (Mahmud, 1 January 2027).
 - **Home**: free exams banner, benefits by role. **TSCI logo**: `app/components/site/tsci-mark.tsx`, drawn, animated, follows the theme.
 - Deploy order: backup of main, core, test site, checks, live; then rebuild `mcq-import.json` on the fresh backup and send with `ops add`.
 - Not built yet: TSC Pro ৳200, one-click send in Smart Match, live courses, books to questions (`docs/COWORK-BOOKS.md`).

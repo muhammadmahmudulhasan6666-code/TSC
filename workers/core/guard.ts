@@ -1,24 +1,21 @@
 // TSCI's watch: reads what members write, a quarter hour at a time, and marks what a person should look at.
-// Fixed rules run first; the model then reads the rest. It can only label: the worst comments are hidden until an
-// admin decides, and nobody's account is ever closed by a machine.
+// Fixed rules run first; the model then reads the rest. It can only label: an admin decides, and nobody's account is ever closed by a machine.
 import type { Row } from "./db.ts";
 import { type Ctx, H, ago, audit, card, fail, findContact, mustAdmin, str } from "./util.ts";
 import { tellAdmins } from "./control.ts";
+import { talkDecide } from "./talk.ts";
 
-export const KINDS = ["abuse", "contact", "link", "secret", "false_info", "spam", "quiz"] as const;
+export const KINDS = ["abuse", "contact", "link", "secret", "false_info", "spam", "quiz", "unread"] as const;
 type Kind = (typeof KINDS)[number];
 export interface Found { source: string; ref: string; kind: Kind; high: boolean; why: string }
 export interface Piece { source: string; ref: string; user: string | null; text: string }
 
-/** What is read: table, the row's key, its writer, its words, and whether contact details are out of place there. */
+/** What is read: table, the row's key, its writer, its words, and whether contact details are out of place there. Alap-Salap is read before it opens: talk.ts. */
 const SOURCES: { t: string; ref: string; user: string; text: string; open: boolean }[] = [
-  { t: "community_posts", ref: "id", user: "user_id", text: "body", open: true },
-  { t: "community_comments", ref: "id", user: "user_id", text: "body", open: true },
   { t: "tuition_posts", ref: "id", user: "author_id", text: "note", open: true },
   { t: "reviews", ref: "id", user: "reviewer_id", text: "comment", open: true },
   { t: "notes", ref: "id", user: "seller_id", text: "title || ' ' || coalesce(description, '')", open: true },
   { t: "course_reviews", ref: "course_id || ':' || user_id", user: "user_id", text: "comment", open: true },
-  { t: "room_messages", ref: "id", user: "user_id", text: "body", open: true },
   { t: "trial_bookings", ref: "id", user: "student_id", text: "coalesce(topic, '') || ' ' || coalesce(note, '')", open: true },
   { t: "profile_change_requests", ref: "id", user: "user_id", text: "changes", open: false },
   { t: "messages", ref: "id", user: "user_id", text: "CASE WHEN from_admin THEN NULL ELSE body END", open: false },
@@ -40,13 +37,8 @@ function rules(p: Piece, open: boolean): Omit<Found, "source" | "ref"> | null {
 export function flag(c: Ctx, f: Found, user: string | null, excerpt: string) {
   const D = c.db;
   if (!D.insert("guard_flags", { id: crypto.randomUUID(), source: f.source, ref: f.ref, user_id: user, kind: f.kind, high: f.high ? 1 : 0, why: f.why.slice(0, 200), excerpt: excerpt.slice(0, 400), status: "open", created_at: D.now }, true)) return;
-  let hid = false;
-  if (f.source === "community_comments" && (f.high || f.kind === "secret")) {
-    const m = D.update("community_comments", { status: "hidden" }, { id: f.ref, status: "approved" })[0];
-    if (m) hid = true, D.update("community_posts", { comment_count: D.count("community_comments", { post_id: m.post_id, status: "approved" }) }, { id: m.post_id });
-  }
-  if (f.source === "room_messages" && (f.high || f.kind === "secret")) hid = D.update("room_messages", { status: "hidden" }, { id: f.ref, status: "shown" }).length > 0;
-  if (f.high) tellAdmins(c, "TSCI একটা জিনিস ধরেছে", `${f.why}${hid ? "। লেখাটা আপাতত লুকানো আছে, সিদ্ধান্ত আপনার।" : "। একবার দেখে নিন।"}`, "/admin/guard");
+  if (f.source === "community_comments") tellAdmins(c, "আলাপ-সালাপে একটা মন্তব্য আটকানো আছে", `${f.why}। আপনি approve করলে তবেই live হবে।`, "/admin/guard");
+  else if (f.high && f.source !== "community_posts") tellAdmins(c, "TSCI একটা জিনিস ধরেছে", `${f.why}। একবার দেখে নিন।`, "/admin/guard"); // a waiting post is announced already
 }
 
 /** New texts since the last look: marks what the rules catch, returns the rest for the model. */
@@ -108,11 +100,7 @@ export const guard: Record<string, (c: Ctx, a: any) => any> = {
   admin_guard_decide(c, a) {
     mustAdmin(c);
     const D = c.db, f = D.get("guard_flags", { id: str(a._id) }) ?? fail("not found", "TS404"), ok = a._ok === true;
-    if (f.source === "community_comments") {
-      const m = D.update("community_comments", { status: ok ? "approved" : "hidden" }, { id: f.ref })[0];
-      if (m) D.update("community_posts", { comment_count: D.count("community_comments", { post_id: m.post_id, status: "approved" }) }, { id: m.post_id });
-    }
-    if (f.source === "room_messages" && D.has("room_messages", ["id = ? AND status <> 'removed'", f.ref])) D.update("room_messages", { status: ok ? "shown" : "hidden" }, { id: f.ref });
+    if (f.source === "community_comments" || f.source === "community_posts") talkDecide(c, f.source, f.ref, ok);
     if (f.source === "quiz_runs") D.update("quiz_runs", { flag: ok ? null : "rejected" }, { id: f.ref });
     D.update("guard_flags", { status: ok ? "fine" : "acted" }, { id: f.id });
     audit(c, ok ? "guard_cleared" : "guard_upheld", "guard_flags", f.user_id, { source: f.source, kind: f.kind });

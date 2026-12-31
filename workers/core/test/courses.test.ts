@@ -1,7 +1,6 @@
 // Recorded courses: only an admin opens them, only buyers play them, and the money goes where it was promised.
 import { beforeAll, expect, it } from "vitest";
 import { call } from "../app.ts";
-import { courseTick } from "../courses.ts";
 // @ts-expect-error plain module
 import { openCore } from "./load.mjs";
 
@@ -64,33 +63,21 @@ it("a visitor sees the free lesson only; no answer ever carries a file's place",
   expect(as(me, "course_file", { _lesson: ls[1].id })).toBeNull();
   expect(() => as(me, "course_open", { _lesson: ls[1].id })).toThrow(/buyers/);
 });
-it("a buyer watches; the teacher is paid 70% after three days, once", () => {
+it("a buyer watches for life; the teacher gets 70% at once; nothing takes the sale back", () => {
+  const bal = () => as(teacher, "seller_dashboard").balance, was = bal();
   pay(me, "QACOURSE01");
+  expect(bal()).toBe(was + 350);
   expect(as(me, "course_open", { _lesson: ls[1].id }).stamp).toMatch(/^S/);
   expect(as(me, "course_file", { _lesson: ls[1].id }).key).toMatch(/^courses\//);
   as(me, "course_progress", { _lesson: ls[1].id, _seconds: 600, _done: true });
   expect(as(me, "my_courses")[0]).toMatchObject({ done: 1, lessons: 7, status: "active", month: { lessons: 1, seconds: 600 } });
-  const bal = () => as(teacher, "seller_dashboard").balance, was = bal();
-  core.tx(null, courseTick);
-  expect(bal()).toBe(was);
-  core.raw.prepare("UPDATE course_buys SET paid_at = ? WHERE buyer_id = ?").run(new Date(Date.now() - 4 * 864e5).toISOString(), me);
-  core.tx(null, courseTick);
-  core.tx(null, courseTick);
-  expect(bal()).toBe(was + 350);
-  expect(get(me).buy.can_refund).toBe(false);
-});
-it("money back inside three days, until a fifth of it was opened", () => {
-  const r = pay(two, "QACOURSE02");
-  for (const i of [1, 2]) as(two, "course_open", { _lesson: ls[i].id });
-  const b = get(two).buy;
-  expect(b.can_refund).toBe(true);
-  as(two, "course_open", { _lesson: ls[3].id });
-  expect(() => as(two, "course_refund", { _id: b.id })).toThrow(/over/);
-  core.raw.prepare("DELETE FROM course_seen WHERE user_id = ?").run(two);
-  as(two, "course_refund", { _id: b.id });
-  expect(core.raw.prepare("SELECT status FROM payment_requests WHERE id = ?").get(r).status).toBe("refund_due");
-  expect(as(two, "course_file", { _lesson: ls[1].id })).toBeNull();
-  expect(as(two, "course_buy", { _id: id }).payment_request_id).not.toBe(r);
+  const b = get(me).buy;
+  expect(b).not.toHaveProperty("can_refund");
+  expect(() => as(me, "course_refund", { _id: b.id })).toThrow(/unknown function/);
+  core.raw.prepare("UPDATE course_buys SET paid_at = '2020-01-01T00:00:00.000Z' WHERE id = ?").run(b.id);
+  expect(as(me, "course_file", { _lesson: ls[1].id })).not.toBeNull();
+  pay(two, "QACOURSE02");
+  expect(bal()).toBe(was + 700);
 });
 it("changes to a live course wait for the admin; sold lessons cannot vanish", () => {
   as(teacher, "course_save", { _p: { ...base, id, price_bdt: 700 } });
@@ -113,7 +100,7 @@ it("changes to a live course wait for the admin; sold lessons cannot vanish", ()
   expect(as(me, "course_file", { _lesson: ls[1].id }).key).toMatch(/better$/);
 });
 it("buyers review; a closed course stays open for them", () => {
-  expect(() => as(two, "course_review", { _id: id, _rating: 5 })).toThrow(/buyers/);
+  expect(() => as(admin, "course_review", { _id: id, _rating: 5 })).toThrow(/buyers/);
   as(me, "course_review", { _id: id, _rating: 4, _comment: "ভালো" });
   expect(get(null)).toMatchObject({ rating: 4, reviews: 1 });
   as(teacher, "course_submit", { _id: id, _close: true });

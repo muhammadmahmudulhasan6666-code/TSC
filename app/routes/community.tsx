@@ -1,13 +1,11 @@
-import { ArrowRight, Heart, ImagePlus, Loader2, MessageCircle, Pin, Send } from "lucide-react";
+import { Heart, ImagePlus, Loader2, MessageCircle, Pin, Send, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/community";
-import { roomText } from "~/content/rooms";
 import { useLocale } from "~/i18n";
 import { publicRpc } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
-import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber } from "~/lib/format";
 import type { PersonCard } from "~/lib/money";
 import { pageMeta } from "~/lib/seo";
@@ -41,7 +39,7 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "আলাপ-সালাপ: TSC পরিবারের আড্ডা | TSC", description: "চিন্তা, অনুপ্রেরণা, সাফল্যের গল্প আর অভিজ্ঞতা, student, অভিভাবক আর teacher-দের moderated community।" },
+    bn: { title: "আলাপ-সালাপ: TSC পরিবারের কথা | TSC", description: "চিন্তা, অনুপ্রেরণা, সাফল্যের গল্প আর অভিজ্ঞতা, student, অভিভাবক আর teacher-দের moderated community।" },
     en: { title: "Alap-Salap: the TSC community | TSC", description: "Thoughts, inspiration, success stories and experiences, a moderated community of students, guardians and teachers." },
   });
 
@@ -53,6 +51,7 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
   const { me } = useAuth();
   const [open, setOpen] = useState(false);
   const [c, setC] = useState("");
+  const [sending, setSending] = useState(false);
   return (
     <Card tint={p.pinned ? "gold" : undefined}>
       <CardBody className="grid gap-3">
@@ -99,15 +98,21 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!c.trim()) return;
-                  if (findContact(c)) return toast.error(t.account.errContact);
-                  rpc("comment_post", { _post: p.id, _body: c })
-                    .then(({ error }) => (error ? toast.error(t.auth.genericError) : (setC(""), reload())));
+                  if (!c.trim() || sending) return;
+                  setSending(true);
+                  rpc("comment_post", { _post: p.id, _body: c }).then(({ data, error }) => {
+                    setSending(false);
+                    if (error) return toast.error(t.auth.genericError);
+                    setC("");
+                    const state = (data as { state: string }).state;
+                    if (state === "live") reload();
+                    else toast.success(state === "wait" ? x.commentHeld : x.commentReading, { duration: 7000 });
+                  });
                 }}
               >
                 <input value={c} onChange={(e) => setC(e.target.value)} placeholder={x.comment} className="h-11 min-w-0 flex-1 rounded-full border border-border-strong bg-surface/80 px-4" />
-                <Button size="sm" type="submit" aria-label={x.send}>
-                  <Send aria-hidden />
+                <Button size="sm" type="submit" aria-label={x.send} disabled={sending}>
+                  {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
                 </Button>
               </form>
             )}
@@ -138,12 +143,11 @@ export default function Community({ loaderData }: Route.ComponentProps) {
   }, [load]);
 
   async function post() {
-    if (findContact(body)) return toast.error(t.account.errContact);
     setBusy(true);
-    const { error } = await rpc("create_post", { _category: newCat, _body: body, _image_key: img });
+    const { data, error } = await rpc("create_post", { _category: newCat, _body: body, _image_key: img });
     setBusy(false);
     if (error) return toast.error(error.code === "TS429" ? error.message : t.auth.genericError);
-    toast.success(x.postSent);
+    toast.success((data as { state: string }).state === "live" ? x.postLive : x.postSent, { duration: 7000 });
     setBody("");
     setImg(null);
     load();
@@ -155,13 +159,6 @@ export default function Community({ loaderData }: Route.ComponentProps) {
         <h1 className="text-4xl sm:text-5xl">{x.communityTitle}</h1>
         <p className="mt-3 text-lg text-muted">{x.communitySubtitle}</p>
       </Reveal>
-      <Link to={href("/rooms")} className="block">
-        <Card tint="mint" className="lift"><CardBody className="flex items-center gap-4 p-5">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)]"><MessageCircle className="size-6" aria-hidden /></span>
-          <span className="min-w-0 flex-1"><b className="block text-xl">{roomText(locale).title}</b><span className="text-muted">{roomText(locale).lead}</span></span>
-          <ArrowRight className="size-5 text-[var(--accent)]" aria-hidden />
-        </CardBody></Card>
-      </Link>
       {me ? (
         <Card tint="violet">
           <CardBody className="grid gap-3">
@@ -195,6 +192,7 @@ export default function Community({ loaderData }: Route.ComponentProps) {
                 {x.postIt}
               </Button>
             </div>
+            <p className="flex gap-2 text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />{x.wallSafe}</p>
           </CardBody>
         </Card>
       ) : (

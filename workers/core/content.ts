@@ -2,6 +2,7 @@
 import type { Row } from "./db.ts";
 import { ownFile } from "./account.ts";
 import { newPayment } from "./money.ts";
+import { recount, talkDecide, talkIn } from "./talk.ts";
 import { alertTeachers } from "./tuition.ts";
 import { BD_PHONE, type Ctx, DAY, MEDIA, ago, audit, card, digits, fail, int, isAdmin, left, mustAdmin, mustLogin, ne, noContact, notify, nt, num, round, setting, str, tscIdOf, words } from "./util.ts";
 
@@ -10,7 +11,6 @@ const SELLER = `coalesce(n.byline, t.full_name, s.full_name) AS seller_name, CAS
   FROM notes n LEFT JOIN teacher_profiles t ON t.user_id = n.seller_id LEFT JOIN student_profiles s ON s.user_id = n.seller_id`;
 const noteBy = (c: Ctx, code: any) => c.db.get("notes", ["upper(code) = upper(?)", str(code)]);
 const balance = (c: Ctx, user: string | null) => c.db.val<number>("SELECT coalesce(sum(amount_bdt), 0) FROM note_ledger WHERE seller_id = ?", user)!;
-const recount = (c: Ctx, post: string) => c.db.update("community_posts", { comment_count: c.db.count("community_comments", { post_id: post, status: "approved" }) }, { id: post });
 const price10 = (v: any) => {
   const n = num(v);
   return n === null ? fail("price required", "TS422") : Math.round(n / 10) * 10;
@@ -172,19 +172,22 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
       comments: D.all("SELECT id, body, created_at, user_id FROM community_comments WHERE post_id = ? AND status = 'approved' ORDER BY created_at", p.id).map(({ user_id: u, ...x }) => ({ ...x, author: card(c, u) })),
     }));
   },
+  /** Goes live after an admin's yes; TSCI marks private details for them. */
   create_post(c, a) {
-    const me = mustLogin(c);
-    noContact(a._body);
-    if (c.db.count("community_posts", ["user_id = ? AND created_at > ?", me, ago(c, DAY)]) >= 5) fail("too many posts today", "TS429");
+    const me = mustLogin(c), D = c.db, admin = isAdmin(c);
+    if (D.count("community_posts", ["user_id = ? AND created_at > ?", me, ago(c, DAY)]) >= 5) fail("too many posts today", "TS429");
     if (a._image_key) ownFile(c, a._image_key, "community");
-    return c.db.insert("community_posts", { user_id: me, category: a._category, body: str(a._body)?.trim(), image_url: a._image_key ? MEDIA + a._image_key : null, status: isAdmin(c) ? "approved" : "pending" })!.id;
+    const p = D.insert("community_posts", { user_id: me, category: a._category, body: str(a._body)?.trim(), image_url: a._image_key ? MEDIA + a._image_key : null, status: admin ? "approved" : "pending" })!;
+    return { id: p.id, state: admin ? "live" : talkIn(c, "community_posts", p) };
   },
+  /** Out of sight until it is read: "live" now, "wait" for an admin, or "check" while TSCI reads. */
   comment_post(c, a) {
-    const me = mustLogin(c);
-    noContact(a._body);
-    if (!c.db.has("community_posts", { id: a._post, status: "approved" })) fail("post not found");
-    c.db.insert("community_comments", { post_id: a._post, user_id: me, body: left(str(a._body)?.trim(), 1000) });
-    recount(c, a._post);
+    const me = mustLogin(c), D = c.db, admin = isAdmin(c);
+    if (!D.has("community_posts", { id: a._post, status: "approved" })) fail("post not found");
+    if (D.count("community_comments", ["user_id = ? AND created_at > ?", me, ago(c, DAY)]) >= 60) fail("too many comments today", "TS429");
+    const m = D.insert("community_comments", { post_id: a._post, user_id: me, body: left(str(a._body)?.trim(), 1000), status: admin ? "approved" : "hidden" })!;
+    if (admin) recount(c, a._post);
+    return { id: m.id, state: admin ? "live" : talkIn(c, "community_comments", m) };
   },
 
   // ── Admin ──
@@ -199,8 +202,8 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
       notify(c, p.author_id, "tuition_post", ok ? "Tuition Post চালু হয়েছে" : "Tuition Post প্রকাশ করা যায়নি", ok ? `${p.code} এখন teacher-রা দেখতে পাচ্ছেন।` : why === null ? "নোটে যোগাযোগের তথ্য ছিল।" : `কারণ: ${why}`, { post_id: p.id });
       return audit(c, ok ? "post_approved" : "post_rejected", "tuition_posts", p.id, { reason: why });
     }
-    const p = D.update("community_posts", { status: a._status ?? undefined, pinned: a._pinned ?? undefined, rejection_reason: why }, { id: a._id })[0] ?? fail("post not found");
-    if (["approved", "rejected"].includes(a._status)) notify(c, p.user_id, "community", a._status === "approved" ? "আপনার post আলাপ-সালাপে প্রকাশিত" : "Post প্রকাশ করা যায়নি", why ?? left(p.body, 80)!);
+    if (a._pinned != null) D.update("community_posts", { pinned: a._pinned }, { id: a._id });
+    if (["approved", "rejected"].includes(a._status)) talkDecide(c, "community_posts", a._id, a._status === "approved", why) ?? fail("post not found");
   },
   admin_hide_comment(c, a) {
     mustAdmin(c);
@@ -212,7 +215,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     const who = (k: string, to: string) => ({ [k]: u, ...r }: Row) => ({ ...r, [to]: card(c, u) });
     return {
       materials: c.db.all("SELECT id, title, subject, file_url, status, created_at, uploader_id FROM free_materials WHERE status = 'pending' ORDER BY created_at DESC").map(who("uploader_id", "uploader")),
-      posts: c.db.all("SELECT id, category, body, image_url, pinned, status, created_at, user_id FROM community_posts WHERE status = 'pending' OR pinned ORDER BY created_at DESC").map(who("user_id", "author")),
+      posts: c.db.all("SELECT id, category, body, image_url, pinned, status, created_at, user_id FROM community_posts WHERE status = 'pending' OR pinned ORDER BY created_at DESC").map(who("user_id", "author")).map((p: Row) => ({ ...p, found: c.db.val("SELECT why FROM guard_flags WHERE source = 'community_posts' AND ref = ?", p.id), reading: c.db.has("talk_queue", { ref: p.id }) })),
       stories: c.db.all("SELECT id, student_name, achievement, institution, story, teacher_id FROM success_stories WHERE status = 'pending' ORDER BY created_at DESC").map(who("teacher_id", "teacher")),
     };
   },

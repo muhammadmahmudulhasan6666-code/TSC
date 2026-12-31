@@ -1,13 +1,11 @@
-// Recorded courses: a verified teacher makes lessons, an admin opens them, students buy once and keep them.
+// Recorded courses: a verified teacher makes lessons, an admin opens them, students buy once and keep them for life: a sale is final, and the course page says so before paying.
 // Paid videos stay in the private bucket and play only for a buyer; the free sample may be a YouTube video.
 import { ownFile } from "./account.ts";
 import { tellAdmins } from "./control.ts";
 import type { Row } from "./db.ts";
-import { newPayment, refund } from "./money.ts";
+import { newPayment } from "./money.ts";
 import { type Ctx, DAY, ago, audit, card, fail, int, isAdmin, left, mustAdmin, mustLogin, notify, nt, round, setting, str, tscIdOf, verifiedTeacher, words, noContact } from "./util.ts";
 
-/** Days a buyer may change their mind, and the part of the course they may have opened by then. */
-const BACK_DAYS = 3, BACK_PART = 0.2;
 /** The free plan of the file store ends at 10 GB. */
 const ROOM = 9 * 2 ** 30, ONE = 600 * 2 ** 20;
 const LIVE = ["live", "closed"]; // a closed course takes no new students; the old ones keep it
@@ -16,8 +14,6 @@ const pct = (c: Ctx) => Number(setting(c, "mynotes")?.seller_share_pct ?? 70);
 const lessons = (c: Ctx, id: string, all = false): Row[] => c.db.all(`SELECT * FROM course_lessons WHERE course_id = ? ${all ? "" : "AND status = 'live'"} ORDER BY sort, created_at`, id);
 const mine = (c: Ctx, id: any): Row => c.db.get("courses", { id: str(id), teacher_id: mustLogin(c) }) ?? fail("not yours", "TS403");
 const bought = (c: Ctx, course: string) => (c.uid ? c.db.get("course_buys", { course_id: course, buyer_id: c.uid, status: "active" }) : null);
-const opened = (c: Ctx, course: string, user: string) => c.db.val<number>("SELECT count(*) FROM course_seen s JOIN course_lessons l ON l.id = s.lesson_id WHERE l.course_id = ? AND s.user_id = ? AND NOT l.free", course, user)!;
-const canRefund = (c: Ctx, b: Row) => b.status === "active" && b.price_bdt > 0 && !b.share_at && b.paid_at > ago(c, BACK_DAYS * DAY) && opened(c, b.course_id, b.buyer_id) <= Math.ceil(lessons(c, b.course_id).filter((l) => !l.free).length * BACK_PART);
 const fields = (p: Row) => {
   const price = int(p.price_bdt) ?? fail("price needed", "TS422"), row = { title: left(nt(p.title), 120), about: left(nt(p.about), 3000), goals_text: left(nt(p.goals_text), 1500), subject: str(p.subject), level: left(nt(p.level), 60), price_bdt: Math.round(price / 10) * 10 };
   if (!row.title || !row.about || !row.subject || !row.level) fail("title, description, subject and class needed", "TS422");
@@ -44,21 +40,12 @@ const inside = (l: Row) => {
 export function coursePaid(c: Ctx, p: Row, ok: boolean, no: boolean) {
   const D = c.db, b = D.get("course_buys", { id: p.ref_id })!, x = D.get("courses", { id: b.course_id })!;
   if (ok) {
-    D.update("course_buys", { status: "active", paid_at: D.now }, { id: b.id });
+    D.update("course_buys", { status: "active", paid_at: D.now, share_at: D.now }, { id: b.id });
     D.update("courses", { sales: x.sales + 1 }, { id: x.id });
+    if (b.teacher_bdt > 0) D.insert("note_ledger", { seller_id: x.teacher_id, entry_type: "sale", amount_bdt: b.teacher_bdt, note: x.code });
     notify(c, b.buyer_id, "course", "Course খুলে গেছে", `${x.title}: এখনই প্রথম lesson শুরু করুন।`, { link: `/courses/${x.code}` });
-    notify(c, x.teacher_id, "course", "নতুন student ভর্তি হয়েছে", `${x.title}। আপনার ৳${b.teacher_bdt} ${BACK_DAYS} দিন পর balance-এ যোগ হবে।`, { link: "/dashboard/teaching" });
+    notify(c, x.teacher_id, "course", "নতুন student ভর্তি হয়েছে", b.teacher_bdt > 0 ? `${x.title}। আপনার balance-এ +৳${b.teacher_bdt}।` : x.title, { link: "/dashboard/teaching" });
   } else D.update("course_buys", { status: no ? "awaiting_payment" : "refunded" }, { id: b.id });
-}
-
-/** After the days to change one's mind, the teacher's share goes to the same balance as sold notes. */
-export function courseTick(c: Ctx) {
-  const D = c.db;
-  for (const b of D.all("SELECT b.*, x.teacher_id, x.code, x.title FROM course_buys b JOIN courses x ON x.id = b.course_id WHERE b.status = 'active' AND b.share_at IS NULL AND b.price_bdt > 0 AND b.paid_at < ?", ago(c, BACK_DAYS * DAY))) {
-    D.update("course_buys", { share_at: D.now }, { id: b.id });
-    D.insert("note_ledger", { seller_id: b.teacher_id, entry_type: "sale", amount_bdt: b.teacher_bdt, note: b.code });
-    notify(c, b.teacher_id, "course", `আপনার balance-এ +৳${b.teacher_bdt}`, b.title, { link: "/dashboard/selling" });
-  }
 }
 
 export const courses: Record<string, (c: Ctx, a: any) => any> = {
@@ -74,8 +61,8 @@ export const courses: Record<string, (c: Ctx, a: any) => any> = {
     if (x.status !== "live" && !open) return null;
     const list = lessons(c, x.id, own), seen = new Map(c.uid ? D.all("SELECT s.* FROM course_seen s JOIN course_lessons l ON l.id = s.lesson_id WHERE l.course_id = ? AND s.user_id = ?", x.id, c.uid).map((s) => [s.lesson_id, s]) : []);
     return {
-      ...head(c, x), about: x.about, goals: String(x.goals_text ?? "").split("\n").map((s) => s.trim()).filter(Boolean), status: x.status, own, back_days: BACK_DAYS,
-      buy: b && { id: b.id, status: b.status, payment_request_id: b.payment_request_id, can_refund: canRefund(c, b), paid_at: b.paid_at },
+      ...head(c, x), about: x.about, goals: String(x.goals_text ?? "").split("\n").map((s) => s.trim()).filter(Boolean), status: x.status, own,
+      buy: b && { id: b.id, status: b.status, payment_request_id: b.payment_request_id, paid_at: b.paid_at },
       items: list.map((l) => ({ ...row(l, open || !!l.free), done: !!seen.get(l.id)?.done, at: seen.get(l.id)?.seconds ?? 0 })),
       comments: D.all("SELECT r.*, s.full_name FROM course_reviews r LEFT JOIN student_profiles s ON s.user_id = r.user_id WHERE r.course_id = ? ORDER BY r.created_at DESC LIMIT 30", x.id).map((r) => ({ name: String(r.full_name ?? "TSC").split(" ")[0], rating: r.rating, comment: r.comment, mine: r.user_id === c.uid })),
     };
@@ -122,16 +109,6 @@ export const courses: Record<string, (c: Ctx, a: any) => any> = {
     c.db.update("course_seen", { seconds: Math.max(0, int(a._seconds) ?? 0), done: s.done || a._done === true ? 1 : 0, at: c.db.now }, { user_id: c.uid, lesson_id: s.lesson_id });
     return true;
   },
-  course_refund(c, a) {
-    const D = c.db, b = D.get("course_buys", { id: str(a._id), buyer_id: mustLogin(c) }) ?? fail("not yours", "TS403"), x = D.get("courses", { id: b.course_id })!;
-    if (!canRefund(c, b)) fail("the time to return this course is over", "TS409");
-    D.update("course_buys", { status: "refunded" }, { id: b.id });
-    D.update("courses", { sales: Math.max(0, x.sales - 1) }, { id: x.id });
-    refund(c, b.payment_request_id);
-    notify(c, b.buyer_id, "refund", "Course ফেরত নেওয়া হয়েছে", "আপনার দেওয়া পুরো টাকা একই bKash নম্বরে ফেরত যাবে।", { link: "/dashboard/payments" });
-    tellAdmins(c, "Course-এর টাকা ফেরত দিতে হবে", x.title, "/admin/payments", true);
-    return true;
-  },
   course_review(c, a) {
     const D = c.db, x = D.get("courses", { id: str(a._id) }) ?? fail("no such course", "TS404"), me = mustLogin(c), n = int(a._rating);
     if (!bought(c, x.id)) fail("buyers only", "TS403");
@@ -158,7 +135,7 @@ export const courses: Record<string, (c: Ctx, a: any) => any> = {
       verified: verifiedTeacher(c, me), share_pct: pct(c),
       courses: D.all("SELECT * FROM courses WHERE teacher_id = ? ORDER BY created_at DESC", me).map((x) => ({
         ...head(c, x), about: x.about, goals_text: x.goals_text, status: x.status, note: x.note, changes: x.changes,
-        waiting: D.val("SELECT coalesce(sum(teacher_bdt), 0) FROM course_buys WHERE course_id = ? AND status = 'active' AND share_at IS NULL", x.id), earned: D.val("SELECT coalesce(sum(teacher_bdt), 0) FROM course_buys WHERE course_id = ? AND share_at IS NOT NULL", x.id),
+        earned: D.val("SELECT coalesce(sum(teacher_bdt), 0) FROM course_buys WHERE course_id = ? AND share_at IS NOT NULL", x.id),
         items: lessons(c, x.id, true).map((l) => ({ ...row(l, true), ...inside(l) })),
       })),
     };

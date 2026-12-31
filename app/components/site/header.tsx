@@ -2,7 +2,6 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/
 import { LayoutDashboard, LogIn, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { roomText } from "~/content/rooms";
 import { localizePath, stripLocale, useLocale } from "~/i18n";
 import { Button } from "~/components/ui/button";
 import { isAdminRole, useAuth } from "~/lib/auth";
@@ -70,7 +69,6 @@ export function SiteHeader() {
     ["/smart-match", "Smart Match"],
     ["/free-materials", t.mod.materialsTitle],
     ["/alap-salap", t.mod.communityTitle],
-    ["/rooms", roomText(locale).title],
     ["/how-it-works", t.nav.howItWorks],
     ["/support", t.mod.supportTitle],
   ];

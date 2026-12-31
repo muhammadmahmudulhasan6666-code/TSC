@@ -6,6 +6,7 @@ import { JOBS, blocked, call, mail, openSession, resetUser, sessionUser, setPass
 import { Db, type Row } from "./db.ts";
 import { sendNews, sendPush, sendReset } from "./deliver.ts";
 import { flag, guardPrompt, guardRead, guardTake } from "./guard.ts";
+import { talkDone, talkPrompt, talkRead, talkTake } from "./talk.ts";
 import { doneMail, logMail, mailDue, takeMail } from "./outbox.ts";
 import { TABLES } from "./schema.ts";
 import type { TsciFacts } from "./tsci.ts";
@@ -28,7 +29,7 @@ const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 /** Kept out of dumps and backups. */
 const SECRET = new Set(["sessions", "password_resets", "login_failures"]);
 /** Tables made by migrations.ts, on top of the generated schema. */
-const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "room_messages", "room_reports", "room_mutes", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews"];
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews"];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -110,6 +111,12 @@ export class Core extends DurableObject<Env> {
   rpc(session: string | null, fn: string, args: Row) {
     return this.safe(async () => {
       const out = this.tx(null, (c) => call(this.who(c, session), fn, args));
+      if (fn === "comment_post" && out?.state === "check") {
+        await this.talk(12e3);
+        if (this.db.has("community_comments", { id: out.id, status: "approved" })) return { ...out, state: "live" };
+        return { ...out, state: this.db.has("talk_queue", { ref: out.id }) ? "check" : "wait" };
+      }
+      if (fn === "create_post") this.ctx.waitUntil(this.talk(25e3));
       return fn === "admin_health" && out ? { ...out, live: this.live(), size: this.ctx.storage.sql.databaseSize, sockets: this.ctx.getWebSockets().length, backup: (await this.ctx.storage.get<string>("backup")) ?? null } : out;
     });
   }
@@ -255,21 +262,35 @@ export class Core extends DurableObject<Env> {
       await this.ctx.storage.put("jobs", Date.now());
       for (const [name, job] of JOBS)
         try { this.tx(null, job); } catch (e) { console.error("job", name, e); }
+      await this.talk(40e3);
       try { await this.watch(); } catch (e) { console.error("guard", e); }
       try { await this.backup(); } catch (e) { console.error("backup", e); }
     }
     try { await this.sendMail(); } catch (e) { console.error("mail", e); }
     await this.wakeForMail();
   }
+  private async ask(messages: { role: string; content: string }[], ms: number): Promise<string> {
+    if (!this.env.AI) throw new Error("no model");
+    const out = await Promise.race([
+      this.env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages, max_tokens: 700, temperature: 0, chat_template_kwargs: { enable_thinking: false } }),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error("too slow")), ms)),
+    ]);
+    return String(out?.choices?.[0]?.message?.content ?? out?.response ?? "");
+  }
+  /** Reads waiting Alap-Salap texts. No answer keeps them out of sight for the next round. */
+  private async talk(ms: number) {
+    try {
+      const list = this.tx(null, talkTake);
+      if (!list.length) return;
+      const raw = await this.ask(talkPrompt(list), ms).catch((e) => (console.error("talk", e), ""));
+      this.tx(null, (c) => talkDone(c, list, talkRead(raw, list)));
+    } catch (e) { console.error("talk", e); }
+  }
   /** TSCI reads what is new. Rules mark at once; the model gets the rest, and only its labels come back. */
   private async watch() {
     const list = this.tx(null, guardTake);
     if (!list.length || !this.env.AI) return;
-    const out = await Promise.race([
-      this.env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages: guardPrompt(list), max_tokens: 700, temperature: 0, chat_template_kwargs: { enable_thinking: false } }),
-      new Promise<never>((_, no) => setTimeout(() => no(new Error("too slow")), 40e3)),
-    ]);
-    const found = guardRead(String(out?.choices?.[0]?.message?.content ?? out?.response ?? ""), list);
+    const found = guardRead(await this.ask(guardPrompt(list), 40e3), list);
     if (found.length) this.tx(null, (c) => found.forEach(({ user, text, ...f }) => flag(c, f, user, text)));
   }
   private async wakeForMail() {
