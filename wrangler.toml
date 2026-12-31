@@ -3,10 +3,6 @@ name = "tscmmh"
 pages_build_output_dir = "build/client"
 compatibility_date = "2026-09-01"
 
-[vars]
-SUPABASE_URL = "https://ijfjncsdkhnqpjdgjupo.supabase.co"
-SUPABASE_KEY = "sb_publishable_TUIzr6wsu8QgUUhSZ16uSw_ICDx7ltA"
-
 [[r2_buckets]]
 binding = "PUBLIC_BUCKET"
 bucket_name = "tsc-public"
@@ -15,14 +11,8 @@ bucket_name = "tsc-public"
 binding = "PRIVATE_BUCKET"
 bucket_name = "tsc-private"
 
-# TSC database (D1). Schema changes live in ./migrations.
-[[d1_databases]]
-binding = "DB"
-database_name = "tsc-db"
-database_id = "c09d754b-7fcf-465a-ae70-2cdd5681db17"
-
-# Password hashing worker (workers/password). Deploy it before the site.
+# TSC's live data and login (workers/core). Deploy it before the site.
 [[durable_objects.bindings]]
-name = "PASSWORD"
-class_name = "PasswordHasher"
-script_name = "tsc-password"
+name = "CORE"
+class_name = "Core"
+script_name = "tsc-core"

@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -117,7 +117,7 @@ export default function MyPayments() {
   const [data, setData] = useState<{ payments: Pay[]; legacy: Legacy[] } | null>(null);
   const [receipt, setReceipt] = useState<Pay | null>(null);
   useEffect(() => {
-    if (me) supabase().rpc("my_payments").then(({ data: d }) => setData((d as typeof data) ?? { payments: [], legacy: [] }));
+    if (me) rpc("my_payments").then(({ data: d }) => setData((d as typeof data) ?? { payments: [], legacy: [] }));
   }, [me]);
 
   return (

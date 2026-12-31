@@ -5,7 +5,7 @@ import { useLocale } from "~/i18n";
 import { LEVELS } from "~/data/education";
 import { useRequireAuth } from "~/lib/auth";
 import { TIERS, msOverview, msRegister, type Overview, type Tier } from "~/lib/mathsprint";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
@@ -32,8 +32,7 @@ export default function MathSprintRegister() {
     if (!me) return;
     msOverview(true).then(setOv);
     // Prefill from the student's profile.
-    supabase()
-      .rpc("get_my_profile")
+    rpc("get_my_profile")
       .then(({ data }) => {
         const s = (data as { student?: Record<string, string>; student_private?: Record<string, string>; phone?: string } | null) ?? {};
         setP((c) => ({

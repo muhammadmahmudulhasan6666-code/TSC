@@ -1,4 +1,4 @@
-import { BadgeCheck, BookOpen, GraduationCap, HeartHandshake, Headset, Percent, Search, ShieldCheck, Star, UserPlus, Wallet, Zap } from "lucide-react";
+import { ArrowDown, BadgeCheck, BookOpen, GraduationCap, HeartHandshake, Headset, Percent, Search, ShieldCheck, Star, UserPlus, Wallet, Zap } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
@@ -123,6 +123,12 @@ export function Hero() {
             </svg>
           </span>
         </h1>
+
+        <a href="#same-tsc" className="rise mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-brand/30 bg-brand-soft/80 px-4 py-2 text-sm font-bold text-brand sm:text-base" style={d(0.5)}>
+          <HeartHandshake className="size-4 shrink-0" aria-hidden />
+          {t.same.pill}
+          <ArrowDown className="size-4 shrink-0" aria-hidden />
+        </a>
 
         <p className="rise mx-auto mt-7 max-w-2xl text-lg text-muted sm:text-xl" style={d(0.55)}>
           {h.body}

@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
 import { authErrorKey, passwordStrength, useAuth } from "~/lib/auth";
-import { supabase } from "~/lib/supabase";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField, TextField } from "~/components/auth/parts";
+import { auth } from "~/lib/backend";
 
 export const meta = () => [{ title: "Sign up — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -37,14 +37,8 @@ export default function Register() {
     if (!agree) return setError(a.termsRequired);
     setBusy(true);
     setError(null);
-    const { data, error: err } = await supabase().auth.signUp({
-      email: email.trim(),
-      password,
-      options: { data: { role, full_name: name.trim() }, emailRedirectTo: window.location.origin + href("/dashboard") },
-    });
+    const { error: err } = await auth.signUp({ email: email.trim(), password, role, full_name: name.trim() });
     setBusy(false);
-    // Supabase returns a user with no identities when the email is already registered.
-    if (!err && data.user && data.user.identities?.length === 0) return setError(a.emailTaken);
     if (err) return setError(a[authErrorKey(err)] ?? a.genericError);
     await refresh();
   }

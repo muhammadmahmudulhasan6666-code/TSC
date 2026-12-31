@@ -4,11 +4,11 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatDate } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
+import { onLive, rpc } from "~/lib/backend";
 
 export const meta = () => [{ title: "Messages — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -79,22 +79,16 @@ export default function MyMessages() {
   const { me } = useRequireAuth();
   const [items, setItems] = useState<Msg[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => supabase().rpc("my_messages").then(({ data }) => setItems((data as Msg[]) ?? [])), []);
+  const load = useCallback(() => rpc("my_messages").then(({ data }) => setItems((data as Msg[]) ?? [])), []);
   useEffect(() => {
     if (!me) return;
     load();
-    const ch = supabase()
-      .channel(`msg-${me.userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `user_id=eq.${me.userId}` }, () => load())
-      .subscribe();
-    return () => {
-      supabase().removeChannel(ch);
-    };
+    return onLive("messages", load);
   }, [me, load]);
 
   async function send(body: string) {
     setBusy(true);
-    const { error } = await supabase().rpc("send_message", { _body: body });
+    const { error } = await rpc("send_message", { _body: body });
     setBusy(false);
     if (error) toast.error(t.auth.genericError);
     else load();

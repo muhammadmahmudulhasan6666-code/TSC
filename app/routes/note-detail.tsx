@@ -6,7 +6,7 @@ import { useLocale } from "~/i18n";
 import { publicRpc } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { noteFileUrl } from "~/lib/upload";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -29,7 +29,7 @@ export default function NoteDetail() {
   const [busy, setBusy] = useState(false);
   const [rating, setRating] = useState(0);
   const load = () =>
-    Promise.resolve(me ? supabase().rpc("get_note", { _code: code }).then((r) => r.data) : publicRpc<N>("get_note", { _code: code }))
+    Promise.resolve(me ? rpc("get_note", { _code: code }).then((r) => r.data) : publicRpc<N>("get_note", { _code: code }))
       .then((r: any) => setD(r?.note ? r : null))
       .catch(() => setD(null));
   useEffect(() => {
@@ -45,7 +45,7 @@ export default function NoteDetail() {
   async function buy() {
     if (!me) return navigate(`${href("/login")}?next=${encodeURIComponent(href(`/mynotes/${code}`))}`);
     setBusy(true);
-    const { data, error } = await supabase().rpc("buy_note", { _note: n.id });
+    const { data, error } = await rpc("buy_note", { _note: n.id });
     setBusy(false);
     if (error) return toast.error(t.auth.genericError);
     const r = data as { payment_request_id?: string; status?: string };
@@ -91,7 +91,7 @@ export default function NoteDetail() {
                 {n.class_level && <span>{n.class_level}</span>}
                 {n.pages && <span>{formatNumber(n.pages, locale)} {x.pages}</span>}
                 <span className="inline-flex items-center gap-1"><ShoppingBag className="size-4" aria-hidden />{formatNumber(n.sales_count, locale)} {x.sold}</span>
-                <button type="button" className="inline-flex items-center gap-1" onClick={() => me && supabase().rpc("toggle_love", { _type: "note", _id: n.id }).then(load)}>
+                <button type="button" className="inline-flex items-center gap-1" onClick={() => me && rpc("toggle_love", { _type: "note", _id: n.id }).then(load)}>
                   <Heart className="size-4" aria-hidden />
                   {formatNumber(n.love_count, locale)}
                 </button>
@@ -159,7 +159,7 @@ export default function NoteDetail() {
           {n.my_purchase === "paid" && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface/70 p-3">
               <span className="font-bold">{x.rate}</span>
-              <StarInput value={rating} size={26} label={x.rate} onChange={(r) => { setRating(r); supabase().rpc("review_note", { _code: n.code, _rating: r }).then(() => { toast.success(t.account.saved); load(); }); }} />
+              <StarInput value={rating} size={26} label={x.rate} onChange={(r) => { setRating(r); rpc("review_note", { _code: n.code, _rating: r }).then(() => { toast.success(t.account.saved); load(); }); }} />
             </div>
           )}
           {d.reviews.length === 0 ? (

@@ -1,7 +1,7 @@
 // Trials (free), reviews, match outcomes and saved teachers. See migration 1400.
-import { SUPABASE_KEY, SUPABASE_URL, supabase } from "./supabase";
 import type { TeacherProfile } from "./api";
 import type { PersonCard } from "./money";
+import { call } from "./backend";
 
 export type TrialStatus = "requested" | "accepted" | "rejected" | "cancelled" | "expired" | "awaiting_confirmation" | "completed" | "no_show" | "disputed";
 export type TrialAnswer = "happened" | "no_show" | "problem";
@@ -78,12 +78,6 @@ export interface AdminOutcome {
   updated_at: string;
 }
 
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
-
 export const requestTrial = (tscId: string, p: NewTrial) => call<{ id: string; code: string }>("request_trial", { _teacher_tsc: tscId, _p: p });
 export const respondTrial = (id: string, accept: boolean, reason?: string) => call<void>("respond_trial", { _trial: id, _accept: accept, _reason: reason || null });
 export const cancelTrial = (id: string, reason?: string) => call<void>("cancel_trial", { _trial: id, _reason: reason || null });
@@ -93,16 +87,8 @@ export const myTrials = () => call<Trial[]>("my_trials");
 export const submitReview = (tscId: string, p: NewReview) => call<string>("submit_review", { _teacher_tsc: tscId, _p: p });
 export const myReviewFor = (tscId: string) => call<{ eligible: boolean; review: (NewReview & { status: string }) | null } | null>("my_review_for", { _teacher_tsc: tscId });
 
-/** Public: approved reviews (plain fetch so it also works logged out). */
-export async function getTeacherReviews(tscId: string): Promise<PublicReview[]> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_teacher_reviews`, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ _tsc_id: tscId }),
-  });
-  if (!res.ok) return [];
-  return res.json();
-}
+/** Public: approved reviews. */
+export const getTeacherReviews = (tscId: string) => call<PublicReview[] | null>("get_teacher_reviews", { _tsc_id: tscId }).then((r) => r ?? []);
 
 export const pendingOutcomes = () => call<{ person: PersonCard; my_role: "student" | "teacher" }[]>("pending_outcomes");
 export const answerOutcome = (tscId: string, answer: "matched" | "talking" | "not_matched") => call<string>("answer_outcome", { _other_tsc: tscId, _answer: answer });

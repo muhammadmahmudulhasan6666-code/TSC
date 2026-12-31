@@ -7,12 +7,12 @@ import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { TIERS, msOverview, msBuyCompanion, type Edition, type Overview } from "~/lib/mathsprint";
 import { pageMeta } from "~/lib/seo";
-import { supabase } from "~/lib/supabase";
 import { privateFileUrl } from "~/lib/upload";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Magnetic } from "~/components/fx/magnetic";
 import { Reveal, Stagger } from "~/components/fx/reveal";
+import { call } from "~/lib/backend";
 
 export async function loader() {
   return { overview: await msOverview(false).catch(() => ({ editions: [], prices: {}, me: null }) as Overview) };
@@ -81,8 +81,7 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   const examLive = current && now >= examStart && now <= examStart + (current.late_start_minutes + current.questions_per_paper * current.seconds_per_question / 60 + 2) * 6e4;
 
   async function companion() {
-    const { data } = await supabase().from("ms_editions").select("companion_keys").eq("code", current!.code).maybeSingle();
-    const key = (data?.companion_keys as Record<string, string> | undefined)?.[mine!.tier];
+    const key = await call<string | null>("ms_companion_key", { _edition: current!.code });
     if (key) privateFileUrl(key).then((u) => window.open(u, "_blank"));
   }
 

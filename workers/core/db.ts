@@ -85,6 +85,8 @@ export class Db {
   now = new Date().toISOString();
   /** Rows added to notifications/messages in this call, for live updates and push. */
   events: { table: string; row: Row }[] = [];
+  /** Set when a mail was queued in this call. */
+  mailQueued = false;
   /** Per-table write counters, for in-memory caches. */
   ver: Record<string, number> = {};
   constructor(sql: Sql) {

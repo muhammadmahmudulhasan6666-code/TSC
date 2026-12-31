@@ -1,7 +1,9 @@
 // Admin: people, verification, notices, broadcasts, numbers for the dashboard.
 import type { Row } from "./db.ts";
 import { applySensitive, recalcCompletion } from "./account.ts";
-import { type Ctx, DAY, VSQL, ago, audit, bool, card, fail, hasRole, isAdmin, left, mustAdmin, ne, notify, nt, str, ts } from "./util.ts";
+import { SETTING_DEFAULTS } from "./control.ts";
+import { TABLES } from "./schema.ts";
+import { type Ctx, DAY, VSQL, ago, audit, BD_PHONE, bool, card, digits, fail, hasRole, isAdmin, left, list, mustAdmin, ne, notify, nt, num, str, ts } from "./util.ts";
 
 /** Stands in for Postgres 'infinity' in banned_until. */
 export const FOREVER = "9999-12-31T23:59:59.999Z";
@@ -11,7 +13,14 @@ const PAID = "status = 'approved'";
 const rolesOf = (c: Ctx, user: string) =>
   c.db.all("SELECT role FROM user_roles WHERE user_id = ?", user).map((r) => r.role as string).sort((a, b) => ROLES.indexOf(a) - ROLES.indexOf(b));
 const mustSuper = (c: Ctx) => void (hasRole(c, c.uid, "super_admin") || fail("super admin only"));
-const lit = (s: string) => s.replace(/[\\%_]/g, (x) => `\\${x}`);
+/** An ordinary admin may not touch another admin's account. */
+const mustOutrank = (c: Ctx, user: string) => void ((hasRole(c, user, "admin") || hasRole(c, user, "super_admin")) && user !== c.uid && mustSuper(c));
+/** What an admin may correct in a profile, and how each value is read. */
+const EDITABLE: Record<string, (v: any) => any> = {
+  full_name: nt, gender: ne, university_name: nt, institution_name: nt, department: nt, academic_year: nt, district: ne, thana: ne, current_class: ne, curriculum: ne, group_stream: ne,
+  bio_summary: (v) => left(nt(v), 1000), subjects: list, subjects_offered: list, monthly_rate_inperson: num, hourly_rate_online: num, monthly_budget_min: num, monthly_budget_max: num,
+};
+const EDITABLE_PRIVATE: Record<string, (v: any) => any> = { guardian_name: nt, guardian_phone: (v) => ne(digits(v)), guardian_relationship: ne, exact_address: nt, preferred_address: nt };
 const optBool = (v: any) => bool(v) ?? undefined;
 
 /** Who a broadcast goes to: an SQL condition on user_profiles `up`, or null for an unknown audience. */
@@ -90,18 +99,24 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
     if (!isAdmin(c)) return null;
     const D = c.db, q = nt(a._q), w: string[] = ["1"], p: unknown[] = [];
     if (q) {
-      w.push("(coalesce(u.email, '') || ' ' || coalesce(up.phone_number, '') || ' ' || coalesce(t.full_name, '') || ' ' || coalesce(s.full_name, '') || ' ' || coalesce(t.tsc_id, '') || ' ' || coalesce(s.tsc_id, '')) LIKE ? ESCAPE '\\'");
-      p.push(`%${lit(q)}%`);
+      w.push("instr(lower(coalesce(u.email, '') || ' ' || coalesce(up.phone_number, '') || ' ' || coalesce(t.full_name, '') || ' ' || coalesce(s.full_name, '') || ' ' || coalesce(t.tsc_id, '') || ' ' || coalesce(s.tsc_id, '')), lower(?)) > 0");
+      p.push(q);
     }
     if (ne(a._role)) w.push("EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = ?)"), p.push(a._role);
     if (ne(a._status)) w.push("up.user_status = ?"), p.push(a._status);
+    if (ne(a._verification)) w.push("t.verification_status = ?"), p.push(a._verification);
+    if (ne(a._district)) w.push("coalesce(t.district, s.district) = ?"), p.push(a._district);
+    if (a._seen === "never") w.push("u.last_sign_in_at IS NULL");
+    if (a._seen === "30d") w.push("u.last_sign_in_at > ?"), p.push(ago(c, 30 * DAY));
+    if (a._seen === "away") w.push("u.last_sign_in_at < ?"), p.push(ago(c, 30 * DAY));
+    const order = { oldest: "u.created_at", name: "coalesce(t.full_name, s.full_name) IS NULL, coalesce(t.full_name, s.full_name)", seen: "u.last_sign_in_at IS NULL, u.last_sign_in_at DESC" }[String(a._sort)] ?? "u.created_at DESC";
     const from = `FROM auth_users u LEFT JOIN user_profiles up ON up.user_id = u.id LEFT JOIN teacher_profiles t ON t.user_id = u.id LEFT JOIN student_profiles s ON s.user_id = u.id WHERE ${w.join(" AND ")}`;
     return {
       total: D.val(`SELECT count(*) ${from}`, ...p),
       items: D.all(
         `SELECT u.id, u.email, u.created_at, u.last_sign_in_at, u.banned_until, up.phone_number, up.user_status, up.suspension_reason, up.suspended_until,
-         coalesce(t.full_name, s.full_name) AS full_name, coalesce(t.tsc_id, s.tsc_id) AS tsc_id, coalesce(t.profile_photo_url, s.profile_photo_url) AS photo_url, t.verification_status
-         ${from} ORDER BY u.created_at DESC LIMIT ? OFFSET ?`, ...p, Math.min(a._limit ?? 50, 200), a._offset ?? 0,
+         coalesce(t.full_name, s.full_name) AS full_name, coalesce(t.tsc_id, s.tsc_id) AS tsc_id, coalesce(t.profile_photo_url, s.profile_photo_url) AS photo_url, coalesce(t.district, s.district) AS district, t.verification_status, coalesce(t.profile_completion_percentage, s.profile_completion_percentage) AS completion
+         ${from} ORDER BY ${order} LIMIT ? OFFSET ?`, ...p, Math.min(a._limit ?? 50, 5000), a._offset ?? 0,
       ).map((r) => ({ ...r, roles: rolesOf(c, r.id) })),
     };
   },
@@ -127,6 +142,69 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
         messages: D.count("messages", w),
       },
     };
+  },
+  /** Corrects any part of an account: profile, phone, e-mail, photo. Only the fields sent are changed; the old values stay in the audit log. */
+  admin_edit_user(c, a) {
+    mustAdmin(c);
+    const D = c.db, id = str(a._user)!, p: Row = a._p ?? {}, w = { user_id: id }, before: Row = {}, after: Row = {};
+    const acc = D.get("user_profiles", w) ?? fail("user not found", "TS404");
+    mustOutrank(c, id);
+    const note = (k: string, was: any, now: any) => JSON.stringify(was ?? null) !== JSON.stringify(now ?? null) && ((before[k] = was ?? null), (after[k] = now ?? null), true);
+    if ("full_name" in p && !nt(p.full_name)) fail("name cannot be empty", "TS422");
+    if ("phone" in p) {
+      const phone = ne(digits(p.phone));
+      if (phone && !BD_PHONE.test(phone)) fail("not a Bangladeshi mobile number", "TS422");
+      if (note("phone", acc.phone_number, phone)) D.update("user_profiles", { phone_number: phone }, w);
+    }
+    if ("email" in p) {
+      const email = String(p.email ?? "").trim().toLowerCase(), old = D.get("auth_users", { id })!;
+      if (email !== String(old.email ?? "").toLowerCase()) {
+        mustSuper(c); // whoever holds the e-mail holds the account
+        if (!/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail("invalid e-mail", "TS422");
+        if (D.has("auth_users", ["lower(email) = ? AND id <> ?", email, id])) fail("another account uses this e-mail", "TS409");
+        note("email", old.email, email);
+        D.update("auth_users", { email, updated_at: D.now }, { id });
+        D.del("password_resets", w);
+        D.del("sessions", w);
+      }
+    }
+    for (const kind of ["teacher", "student"]) {
+      for (const [table, fields] of [[`${kind}_profiles`, EDITABLE], [`${kind}_private`, EDITABLE_PRIVATE]] as const) {
+        const row = D.get(table, w), set: Row = {};
+        if (!row) continue;
+        for (const [k, read] of Object.entries(fields)) if (k in p && TABLES[table].includes(k) && note(k, row[k], read(p[k]))) set[k] = read(p[k]);
+        if (p.remove_photo === true && row.profile_photo_url && note("photo", row.profile_photo_url, null)) set.profile_photo_url = null;
+        if (Object.keys(set).length) D.update(table, set, w);
+      }
+    }
+    if (!Object.keys(after).length) return 0;
+    recalcCompletion(c, id);
+    audit(c, "user_edited", "user_profiles", id, { before, after });
+    return Object.keys(after).length;
+  },
+  /** Ends every session of an account; the person simply logs in again. */
+  admin_sign_out_user(c, a) {
+    mustAdmin(c);
+    const id = str(a._user)!;
+    mustOutrank(c, id);
+    const n = c.db.del("sessions", { user_id: id });
+    audit(c, "user_signed_out", "auth_users", id, { sessions: n });
+    return n;
+  },
+  /** Everything one person did or had done to them, newest first. */
+  admin_user_activity(c, a) {
+    if (!isAdmin(c)) return null;
+    return c.db.all(
+      `SELECT * FROM (
+        SELECT 'unlock' AS kind, CASE WHEN requester_id = ?1 THEN target_id ELSE requester_id END AS other, status, NULL AS label, created_at AS at FROM contact_unlocks WHERE ?1 IN (requester_id, target_id)
+        UNION ALL SELECT 'trial', CASE WHEN student_id = ?1 THEN teacher_id ELSE student_id END, status, code, created_at FROM trial_bookings WHERE ?1 IN (student_id, teacher_id)
+        UNION ALL SELECT 'post', NULL, status, code, created_at FROM tuition_posts WHERE author_id = ?1
+        UNION ALL SELECT 'match', NULL, status, code, created_at FROM smart_match_requests WHERE requester_id = ?1
+        UNION ALL SELECT 'payment', NULL, status, service_code || ' ৳' || amount_bdt, created_at FROM payment_requests WHERE user_id = ?1
+        UNION ALL SELECT 'boost', NULL, status, plan, created_at FROM profile_boosts WHERE teacher_id = ?1
+        UNION ALL SELECT 'admin', admin_user_id, action_type, NULL, created_at FROM admin_audit_log WHERE target_id = ?1
+      ) ORDER BY at DESC LIMIT 100`, str(a._user),
+    ).map(({ other, ...x }) => ({ ...x, person: other ? card(c, other) : null }));
   },
   admin_add_user_note(c, a) {
     mustAdmin(c);
@@ -216,7 +294,7 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
     const q = nt(a._q);
     return c.db.all(
       `SELECT a.id, a.action_type, a.target_table, a.target_id, a.action_details, a.created_at, a.admin_user_id, u.email AS admin_email FROM admin_audit_log a LEFT JOIN auth_users u ON u.id = a.admin_user_id
-       WHERE ?1 IS NULL OR (a.action_type || ' ' || coalesce(a.target_table, '') || ' ' || a.action_details) LIKE ?1 ESCAPE '\\' ORDER BY a.created_at DESC LIMIT ?2 OFFSET ?3`, q && `%${lit(q)}%`, Math.min(a._limit ?? 100, 500), a._offset ?? 0,
+       WHERE ?1 IS NULL OR instr(lower(a.action_type || ' ' || coalesce(a.target_table, '') || ' ' || a.action_details), lower(?1)) > 0 ORDER BY a.created_at DESC LIMIT ?2 OFFSET ?3`, q, Math.min(a._limit ?? 100, 500), a._offset ?? 0,
     ).map(({ admin_user_id, ...x }) => ({ ...x, admin: card(c, admin_user_id) }));
   },
 
@@ -242,13 +320,17 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
     // Same title to the same audience within 10 minutes is treated as an accidental double send.
     if (D.has("broadcasts", ["title = ? AND audience = ? AND created_at > ?", a._title, aud, ago(c, 6e5)])) fail("already sent", "TS409");
     const link = str(a._link), b = D.insert("broadcasts", { audience: aud, title: a._title, body: a._body, link, recipients: ids.length, sent_by: c.uid })!;
-    for (const id of ids) notify(c, id, "broadcast", a._title, a._body, { broadcast_id: b.id, link });
-    audit(c, "broadcast", "broadcasts", b.id, { audience: aud, recipients: ids.length });
+    for (const id of ids) notify(c, id, "broadcast", a._title, a._body, { broadcast_id: b.id, link, ...(a._mail === true ? { email: true } : {}) });
+    audit(c, "broadcast", "broadcasts", b.id, { audience: aud, recipients: ids.length, mail: a._mail === true });
     return ids.length;
   },
   admin_set_setting(c, a) {
     mustSuper(c);
-    if (!c.db.update("platform_settings", { value: a._value, updated_by: c.uid }, { key: str(a._key) }).length) fail("unknown setting");
+    const key = str(a._key)!;
+    if (!c.db.update("platform_settings", { value: a._value, updated_by: c.uid }, { key }).length) {
+      if (!Object.hasOwn(SETTING_DEFAULTS, key)) fail("unknown setting");
+      c.db.insert("platform_settings", { key, value: a._value, is_public: false, updated_by: c.uid });
+    }
     audit(c, "setting_updated", "platform_settings", null, { key: a._key, value: a._value });
   },
 };

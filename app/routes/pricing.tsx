@@ -14,8 +14,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "Pricing — স্বচ্ছ মূল্য, লুকানো ফি নেই | TSC", description: "খোঁজা, Tuition Post আর Trial free। নম্বর Unlock, Smart Match, MathSprint, Boost আর Portfolio-র নির্দিষ্ট ফি — ফেরতের নিশ্চয়তাসহ।" },
-    en: { title: "Pricing — transparent fees, nothing hidden | TSC", description: "Searching, tuition posts and trials are free. Fixed fees for unlocks, Smart Match, MathSprint, Boost and Portfolio — with refund guarantees." },
+    bn: { title: "Pricing — স্বচ্ছ, হালাল মূল্য | TSC", description: "খোঁজা, Tuition Post আর Trial free। নম্বর Unlock, Smart Match, MathSprint, Boost আর Portfolio-র নির্দিষ্ট ফি — ফেরতের নিশ্চয়তাসহ।" },
+    en: { title: "Pricing — clear, halal pricing | TSC", description: "Searching, tuition posts and trials are free. Fixed fees for unlocks, Smart Match, MathSprint, Boost and Portfolio — with refund guarantees." },
   });
 
 export default function Pricing({ loaderData }: Route.ComponentProps) {
@@ -56,12 +56,12 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
   return (
     <div className="container-page grid max-w-4xl grid-cols-1 gap-10 pb-24 pt-10 sm:pt-16 [&>*]:min-w-0">
       <Reveal from="blur">
-        <h1 className="text-4xl leading-tight sm:text-5xl">{bn ? "স্বচ্ছ মূল্য। কোনো লুকানো ফি নেই।" : "Transparent pricing. No hidden fees."}</h1>
+        <h1 className="text-4xl leading-tight sm:text-5xl">{bn ? "স্বচ্ছ মূল্য, পুরোটাই হালাল।" : "Clear pricing. Fully halal."}</h1>
         <p className="mt-4 flex items-start gap-2 text-lg text-muted">
           <ShieldCheck className="mt-1 size-6 shrink-0 text-brand" aria-hidden />
           {bn
-            ? "সুদ নেই, লুকানো ফি নেই, অনিশ্চিত কিছুর জন্য টাকা নেই। সেবা না পেলে টাকা ফেরত। সব পরিশোধ bKash-এ, প্রতিটার receipt।"
-            : "No interest, no hidden fees, no paying for uncertain outcomes. No service, money back. All payments via bKash, each with a receipt."}
+            ? "যে সেবা নেবেন, শুধু তারই দাম। সেবা না পেলে পুরো টাকা ফেরত। Payment bKash-এ, প্রতিটার receipt সহ।"
+            : "Pay only for the service you choose. If we cannot deliver it, you get a full refund. Payment is by bKash, with a receipt every time."}
         </p>
       </Reveal>
       <Stagger className="grid grid-cols-1 gap-5">

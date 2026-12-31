@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { TextField } from "~/components/auth/parts";
@@ -26,7 +26,7 @@ export default function Referral() {
   const { me } = useRequireAuth();
   const [r, setR] = useState<R | null>(null);
   const [inst, setInst] = useState("");
-  const load = () => supabase().rpc("my_referral").then(({ data }) => setR(data as R));
+  const load = () => rpc("my_referral").then(({ data }) => setR(data as R));
   useEffect(() => {
     if (me) load();
   }, [me]);
@@ -82,7 +82,7 @@ export default function Referral() {
           ) : (
             <>
               <TextField label={x.institution} value={inst} onChange={(e) => setInst(e.target.value)} />
-              <Button className="justify-self-start" disabled={!inst.trim()} onClick={() => supabase().rpc("apply_ambassador", { _institution: inst }).then(load)}>
+              <Button className="justify-self-start" disabled={!inst.trim()} onClick={() => rpc("apply_ambassador", { _institution: inst }).then(load)}>
                 {x.ambassadorApply}
               </Button>
             </>

@@ -1,0 +1,337 @@
+// tsc-core: TSC's live data and login, in one SQLite-backed Durable Object. The site's Pages Functions call it through a
+// binding (functions/api). From the internet only /ops/* answers, and only with the OPS_KEY secret (scripts/core/ops.mjs).
+// One object handles calls one after another, so a payment or an unlock can never run twice at the same time.
+import { DurableObject } from "cloudflare:workers";
+import { JOBS, blocked, call, mail, openSession, resetUser, sessionUser, setPassword, signUp, startReset, strike, throttle, userByMail, whoAmI, EMAIL_OK } from "./app.ts";
+import { Db, type Row } from "./db.ts";
+import { sendNews, sendPush, sendReset } from "./deliver.ts";
+import { doneMail, logMail, mailDue, takeMail } from "./outbox.ts";
+import { TABLES } from "./schema.ts";
+import { Fail, audit, fail, hasRole, isAdmin, later, type Ctx } from "./util.ts";
+
+export interface Env {
+  CORE: DurableObjectNamespace<Core>;
+  PASSWORD: DurableObjectNamespace;
+  BACKUP: R2Bucket;
+  OPS_KEY: string;
+  RESEND_API_KEY: string;
+  VAPID_KEY: string;
+}
+export type Result<T = any> = { data: T; error: null } | { data: null; error: { code: string; message: string } };
+
+const EVERY = 15 * 6e4;
+// Compared against when the e-mail is unknown, so timing does not reveal which e-mails have accounts.
+const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+/** Kept out of dumps and backups. */
+const SECRET = new Set(["sessions", "password_resets", "login_failures"]);
+/** Tables made by migrations.ts, on top of the generated schema. */
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials"];
+
+const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+export const newToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const okPassword = (p: unknown): p is string => typeof p === "string" && p.length >= 8 && p.length <= 200;
+
+function toError(e: any) {
+  if (e instanceof Fail) return { code: e.code, message: e.message };
+  const m = String(e?.message ?? e);
+  const code = /CHECK constraint/.test(m) ? "23514" : /UNIQUE constraint/.test(m) ? "23505" : /NOT NULL constraint/.test(m) ? "23502" : /FOREIGN KEY constraint/.test(m) ? "23503" : "server_error";
+  console.error("core", m, e?.stack);
+  return { code, message: code === "server_error" ? "server error" : "invalid value" };
+}
+
+export class Core extends DurableObject<Env> {
+  private db: Db;
+  private mailing = false;
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.db = new Db({ exec: (q, p) => ctx.storage.sql.exec(q, ...(p as SqlStorageValue[])).toArray() as Row[] });
+    ctx.blockConcurrencyWhile(async () => {
+      this.db.now = new Date().toISOString();
+      ctx.storage.transactionSync(() => this.db.migrate());
+      if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + EVERY);
+    });
+  }
+
+  /** One transaction. New notifications and messages go out to open pages and phones after it commits. */
+  private tx<T>(uid: string | null, f: (c: Ctx) => T): T {
+    const { db } = this;
+    db.now = new Date().toISOString();
+    db.events = [];
+    db.mailQueued = false;
+    const out = this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec("PRAGMA defer_foreign_keys = ON");
+      return f({ db, uid });
+    });
+    this.deliver(db.events);
+    if (db.mailQueued) this.ctx.waitUntil(this.wakeForMail());
+    return out;
+  }
+  private deliver(events: Db["events"]) {
+    if (!events.length) return;
+    const who = new Map<string, Set<string>>();
+    const add = (tag: string, table: string) => who.set(tag, (who.get(tag) ?? new Set()).add(table));
+    for (const { table, row } of events) {
+      add(row.user_id, table);
+      if (table === "messages") add("admin", table);
+    }
+    for (const [tag, tables] of who)
+      for (const ws of this.ctx.getWebSockets(tag)) for (const t of tables) try { ws.send(t); } catch { /* closing */ }
+    const users = [...new Set(events.filter((e) => e.table === "notifications").map((e) => e.row.user_id as string))];
+    const subs = users.filter((u) => !this.db.has("notification_prefs", { user_id: u, push_on: 0 })).flatMap((u) => this.db.find("push_subscriptions", { user_id: u })).slice(0, 40); // free plan: 50 outgoing calls per request
+    if (subs.length && this.env.VAPID_KEY)
+      this.ctx.waitUntil(sendPush(this.env.VAPID_KEY, subs.map((s) => s.endpoint)).then((gone) => gone.forEach((endpoint) => this.db.del("push_subscriptions", { endpoint }))).catch((e) => console.error("push", e)));
+  }
+  private async safe<T>(f: () => T | Promise<T>): Promise<Result<T>> {
+    try {
+      return { data: await f(), error: null };
+    } catch (e) {
+      return { data: null, error: toError(e) };
+    }
+  }
+  private who(c: Ctx, session: string | null) {
+    c.uid = sessionUser(c, session);
+    return c;
+  }
+  private hasher() {
+    const id = this.env.PASSWORD.idFromName(`h${crypto.getRandomValues(new Uint8Array(1))[0] % 16}`);
+    return this.env.PASSWORD.get(id) as unknown as { verify(p: string, h: string): Promise<boolean>; hash(p: string): Promise<string> };
+  }
+
+  // ── Called by the site ── `session` is the SHA-256 of the cookie, never the cookie itself.
+  rpc(session: string | null, fn: string, args: Row) {
+    return this.safe(async () => {
+      const out = this.tx(null, (c) => call(this.who(c, session), fn, args));
+      return fn === "admin_health" && out ? { ...out, live: this.live(), size: this.ctx.storage.sql.databaseSize, sockets: this.ctx.getWebSockets().length, backup: (await this.ctx.storage.get<string>("backup")) ?? null } : out;
+    });
+  }
+  me(session: string | null) {
+    return this.safe(() => this.tx(null, (c) => whoAmI(this.who(c, session))));
+  }
+  login(p: Row, ip: string, session: string) {
+    return this.safe(async () => {
+      const email = mail(p.email), keys = [`e:${email}`, `ip:${ip}`];
+      if (typeof p.password !== "string" || !p.password || p.password.length > 200) fail("wrong e-mail or password", "invalid_credentials");
+      const u = this.tx(null, (c) => (throttle(c, ...keys), userByMail(c, email)));
+      const ok = await this.hasher().verify(p.password, u?.hash || DUMMY);
+      if (!u || !ok) {
+        this.tx(null, (c) => strike(c, ...keys));
+        fail("wrong e-mail or password", "invalid_credentials");
+      }
+      this.tx(null, (c) => {
+        if (blocked(c, u!)) fail("account suspended", "account_suspended");
+        c.db.del("login_failures", { key: keys[0] });
+        openSession(c, session, u!.id);
+      });
+      return true;
+    });
+  }
+  signup(p: Row, ip: string, session: string) {
+    return this.safe(async () => {
+      if (!EMAIL_OK.test(mail(p.email))) fail("invalid e-mail", "invalid_email");
+      if (!okPassword(p.password)) fail("password should be 8 characters or more", "weak_password");
+      this.tx(null, (c) => (throttle(c, `s:${ip}`), strike(c, `s:${ip}`)));
+      const hash = await this.hasher().hash(p.password);
+      this.tx(null, (c) => openSession(c, session, signUp(c, { email: p.email, full_name: String(p.full_name ?? "").slice(0, 120), role: p.role }, hash)));
+      return true;
+    });
+  }
+  logout(session: string | null) {
+    return this.safe(() => session && this.tx(null, (c) => c.db.del("sessions", { token_hash: session })) > 0);
+  }
+  /** Mails a one-hour link. The answer is the same whether or not the account exists; admins see real errors. */
+  resetMail(p: Row, ip: string, origin: string, session: string | null) {
+    return this.safe(async () => {
+      const token = newToken(), hash = await sha256(token);
+      const { to, admin, uid, me, contact } = this.tx(null, (c) => {
+        const to = startReset(this.who(c, session), mail(p.email), hash, ip);
+        const uid = to ? (userByMail(c, to)!.id as string) : null;
+        return { to, admin: isAdmin(c), uid, me: uid ? whoAmI({ db: c.db, uid }) : null, contact: c.db.get("platform_settings", { key: "contact" })?.value };
+      });
+      if (!to) return true;
+      const locale = p.locale === "en" ? "en" : "bn";
+      const job = sendReset(this.env.RESEND_API_KEY, {
+        to, origin, locale, link: `${origin}${locale === "en" ? "/en" : ""}/reset-password#token=${token}`,
+        name: me?.full_name ?? null, tscId: me?.tsc_id ?? null, whatsapp: String(contact?.whatsapp ?? "8801861977995").replace(/\D/g, ""),
+      });
+      const log = (e: unknown) => this.tx(null, (c) => logMail(c, uid!, to, "password_reset", "নতুন password-এর link", e ? String(e).slice(0, 300) : null));
+      const sent = job.then(() => log(null), (e) => { log(e); throw e; });
+      if (admin) await sent;
+      else this.ctx.waitUntil(sent.catch((e) => console.error("mail", String(e))));
+      return true;
+    });
+  }
+  /** A one-hour link the super admin can hand over on WhatsApp when someone's e-mail is out of reach. */
+  resetLink(user: string, origin: string, session: string | null) {
+    return this.safe(async () => {
+      const token = newToken(), hash = await sha256(token);
+      return this.tx(null, (c0) => {
+        const c = this.who(c0, session);
+        if (!hasRole(c, c.uid, "super_admin")) fail("super admin only", "TS403");
+        if (user !== c.uid && hasRole(c, user, "super_admin")) fail("not for another super admin", "TS403");
+        const email = c.db.val<string>("SELECT email FROM auth_users WHERE id = ?", user) ?? fail("user not found", "TS404");
+        if (!startReset(c, mail(email), hash, "")) fail("this account is closed", "TS404");
+        audit(c, "reset_link_created", "auth_users", user);
+        return `${origin}/reset-password#token=${token}`;
+      });
+    });
+  }
+  resetCheck(token: string) {
+    return this.safe(async () => {
+      const h = await sha256(String(token));
+      return this.tx(null, (c) => resetUser(c, h) !== null);
+    });
+  }
+  resetSave(token: string, password: unknown, session: string) {
+    return this.safe(async () => {
+      if (!okPassword(password)) return fail("password should be 8 characters or more", "weak_password");
+      const h = await sha256(String(token));
+      if (!this.tx(null, (c) => resetUser(c, h))) fail("link expired", "link_expired");
+      const hash = await this.hasher().hash(password);
+      this.tx(null, (c) => {
+        const user = resetUser(c, h) ?? fail("link expired", "link_expired");
+        setPassword(c, user, hash, null);
+        openSession(c, session, user);
+      });
+      return true;
+    });
+  }
+  changePassword(session: string | null, password: unknown) {
+    return this.safe(async () => {
+      if (!okPassword(password)) return fail("password should be 8 characters or more", "weak_password");
+      if (!this.tx(null, (c) => sessionUser(c, session))) fail("login required", "TS401");
+      const hash = await this.hasher().hash(password);
+      this.tx(null, (c) => setPassword(c, sessionUser(c, session) ?? fail("login required", "TS401"), hash, session));
+      return true;
+    });
+  }
+
+  // ── Live updates ── the socket only says "something new in notifications / messages"; the page then asks for it as usual.
+  override async fetch(req: Request) {
+    const { uid, admin } = this.tx(null, (c) => ({ uid: this.who(c, req.headers.get("x-tsc-session")).uid, admin: isAdmin(c) }));
+    if (!uid) return new Response("login required", { status: 401 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, admin ? [uid, "admin"] : [uid]);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  override webSocketMessage() {}
+  override webSocketClose(ws: WebSocket) {
+    try { ws.close(); } catch { /* already closed */ }
+  }
+
+  // ── Timed work ──
+  override async alarm() {
+    await this.ctx.storage.setAlarm(Date.now() + EVERY);
+    // Waiting mail can wake us sooner; the other jobs keep their own pace.
+    if (Date.now() - ((await this.ctx.storage.get<number>("jobs")) ?? 0) > EVERY - 6e4) {
+      await this.ctx.storage.put("jobs", Date.now());
+      for (const [name, job] of JOBS)
+        try { this.tx(null, job); } catch (e) { console.error("job", name, e); }
+      try { await this.backup(); } catch (e) { console.error("backup", e); }
+    }
+    try { await this.sendMail(); } catch (e) { console.error("mail", e); }
+    await this.wakeForMail();
+  }
+  private async wakeForMail() {
+    const due = this.tx(null, mailDue);
+    if (due === null) return;
+    const at = Date.now() + Math.max(due, 3e4), have = await this.ctx.storage.getAlarm();
+    if (have === null || at < have) await this.ctx.storage.setAlarm(at);
+  }
+  /** Until goLive() this object is a copy: only the mail service's own test addresses get anything. */
+  private async sendMail() {
+    if (this.mailing || !this.env.RESEND_API_KEY) return;
+    this.mailing = true;
+    try {
+      const live = this.live(), origin = live ? "https://tscmmh.bd" : "https://test.tscmmh.pages.dev";
+      for (let i = 0; i < 12; i++) {
+        const m = this.tx(null, (c) => takeMail(c, live ? null : "@resend.dev"));
+        if (!m) return;
+        const whatsapp = String(this.db.get("platform_settings", { key: "contact" })?.value?.whatsapp ?? "8801861977995").replace(/\D/g, "");
+        const error = await sendNews(this.env.RESEND_API_KEY, m, origin, whatsapp).then(() => null, (e) => String(e).slice(0, 300));
+        this.tx(null, (c) => doneMail(c, m, error));
+        await new Promise((r) => setTimeout(r, 600)); // the mail service allows two a second
+      }
+    } finally {
+      this.mailing = false;
+    }
+  }
+  /** From the link in a mail: stops notification mail for its receiver. Password mail still goes out. */
+  mailOff(token: string) {
+    return this.safe(() => this.tx(null, (c) => c.db.update("notification_prefs", { email_on: 0 }, { token: String(token) }).length > 0));
+  }
+  /** Once a night (after 2 am in Dhaka) the whole database goes to the private bucket; the last 30 copies stay. */
+  private async backup() {
+    const now = new Date(), day = now.toISOString().slice(0, 10);
+    if (now.getUTCHours() < 20 || !this.live() || (await this.ctx.storage.get("backup")) === day) return;
+    const body = new Response(new Blob([JSON.stringify(this.dump())]).stream().pipeThrough(new CompressionStream("gzip")));
+    await this.env.BACKUP.put(`backups/core-${day}.json.gz`, await body.arrayBuffer());
+    await this.ctx.storage.put("backup", day);
+    const old = (await this.env.BACKUP.list({ prefix: "backups/core-" })).objects.map((o) => o.key).sort().slice(0, -30);
+    if (old.length) await this.env.BACKUP.delete(old);
+  }
+
+  // ── Operations (OPS_KEY only) ──
+  live() {
+    return this.db.sql.exec("SELECT count(*) AS n FROM _seq WHERE name = 'live'", [])[0].n === 1;
+  }
+  goLive() {
+    this.db.sql.exec("INSERT OR IGNORE INTO _seq VALUES ('live', 1)", []);
+    return this.live();
+  }
+  dump() {
+    const out: Record<string, { cols: string[]; rows: unknown[][] }> = {};
+    for (const t of [...Object.keys(TABLES), ...EXTRA].filter((x) => !SECRET.has(x))) {
+      const cur = this.ctx.storage.sql.exec(`SELECT * FROM "${t}"`);
+      out[t] = { cols: cur.columnNames, rows: [...cur.raw()] };
+    }
+    return out;
+  }
+  /**
+   * fresh: replaces everything (refused once the object is live). add: only rows whose key is not there yet, for sign-ups
+   * that reached the old site during the switch; existing rows are never changed. Returns the rows written per table.
+   */
+  load(data: Record<string, { cols: string[]; rows: SqlStorageValue[][] }>, mode: "fresh" | "add") {
+    if (mode === "fresh" && this.live()) throw new Error("this object is live; a full load would overwrite real data");
+    const sql = this.ctx.storage.sql, done: Record<string, number> = {};
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("PRAGMA defer_foreign_keys = ON");
+      if (mode === "fresh") for (const t of [...Object.keys(TABLES), ...EXTRA, ...SECRET]) sql.exec(`DELETE FROM "${t}"`);
+      for (const [t, { cols, rows }] of Object.entries(data)) {
+        if (!TABLES[t] && !EXTRA.includes(t)) throw new Error(`unknown table ${t}`);
+        if (mode === "add" && t === "_seq") continue;
+        const q = `INSERT ${mode === "add" ? "OR IGNORE " : ""}INTO "${t}" (${cols.map((c) => `"${c}"`).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`;
+        let n = 0;
+        for (const r of rows) n += sql.exec(`${q} RETURNING 1 AS x`, ...r).toArray().length;
+        done[t] = n;
+      }
+    });
+    for (const t of Object.keys(done)) this.db.bump(t);
+    return done;
+  }
+  stats() {
+    const n = (t: string) => this.db.sql.exec(`SELECT count(*) AS n FROM "${t}"`, [])[0].n;
+    return { live: this.live(), size: this.ctx.storage.sql.databaseSize, rows: Object.fromEntries(Object.keys(TABLES).map((t) => [t, n(t)])), sockets: this.ctx.getWebSockets().length, now: later({ db: this.db, uid: null }, 0) };
+  }
+}
+
+const same = async (a: string, b: string) => {
+  const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
+  return crypto.subtle.timingSafeEqual(x, y);
+};
+export default {
+  async fetch(req: Request, env: Env) {
+    const url = new URL(req.url), op = url.pathname.match(/^\/ops\/(load|add|dump|stats|live)$/)?.[1];
+    const name = url.searchParams.get("name") ?? "";
+    if (!op || req.method !== "POST" || !env.OPS_KEY || !["main", "test"].includes(name) || !(await same(req.headers.get("x-ops-key") ?? "", env.OPS_KEY))) return new Response(null, { status: 404 });
+    const core = env.CORE.get(env.CORE.idFromName(name), { locationHint: "apac" });
+    try {
+      if (op === "stats") return Response.json(await core.stats());
+      if (op === "dump") return Response.json(await core.dump());
+      if (op === "live") return Response.json({ live: await core.goLive() });
+      return Response.json(await core.load(await req.json(), op === "add" ? "add" : "fresh"));
+    } catch (e) {
+      return Response.json({ error: String(e) }, { status: 500 });
+    }
+  },
+};

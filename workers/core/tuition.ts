@@ -51,18 +51,24 @@ export function trialTick(c: Ctx) {
 }
 export const expirePosts = (c: Ctx) => void c.db.update("tuition_posts", { status: "expired" }, ["status = 'open' AND expires_at < ?", c.db.now]);
 
+/** Adds a tuition post for `owner`; a phone number or link in the note sends it to review first. */
+export function createPost(c: Ctx, owner: string, p: any) {
+  const note = nt(p.note), hit = findContact(note);
+  if (!/^[a-z0-9_]{2,24}$/.test(p.level ?? "")) fail("bad level");
+  const row = c.db.insert("tuition_posts", {
+    author_id: owner, ...need(p), days_per_week: int(p.days_per_week), negotiable: bool(p.negotiable) ?? false, note, status: hit ? "pending_review" : "open", moderation_reason: hit && `contact detector: ${hit}`,
+  })!;
+  if (row.status === "open") alertTeachers(c, row);
+  return { id: row.id, code: row.code, status: row.status, flagged: hit };
+}
+
 export const tuition: Record<string, (c: Ctx, a: any) => any> = {
   // ── Tuition posts ──
   create_tuition_post(c, a) {
-    const me = mustLogin(c), p = a._p ?? {}, note = nt(p.note), hit = findContact(note);
+    const me = mustLogin(c);
     if (onlyTeacher(c, me)) fail("teachers cannot post tuition needs", "TS403");
     if (c.db.count("tuition_posts", { author_id: me, status: ["open", "pending_review"] }) >= 5) fail("too many open posts", "TS429");
-    if (!/^[a-z0-9_]{2,24}$/.test(p.level ?? "")) fail("bad level");
-    const row = c.db.insert("tuition_posts", {
-      author_id: me, ...need(p), days_per_week: int(p.days_per_week), negotiable: bool(p.negotiable) ?? false, note, status: hit ? "pending_review" : "open", moderation_reason: hit && `contact detector: ${hit}`,
-    })!;
-    if (row.status === "open") alertTeachers(c, row);
-    return { id: row.id, code: row.code, status: row.status, flagged: hit };
+    return createPost(c, me, a._p ?? {});
   },
   list_tuition_posts(c, a) {
     const f = c.db.find("tuition_posts", ["status = 'open' AND expires_at > ?", c.db.now], "ORDER BY created_at DESC").filter(

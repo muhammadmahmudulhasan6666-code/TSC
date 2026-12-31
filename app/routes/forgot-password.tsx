@@ -4,9 +4,9 @@ import { Link, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
 import { authErrorKey } from "~/lib/auth";
 import { formatNumber } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, TextField, maskEmail } from "~/components/auth/parts";
+import { auth } from "~/lib/backend";
 
 export const meta = () => [{ title: "Reset password — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -31,7 +31,7 @@ export default function ForgotPassword() {
   async function send(target: string) {
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase().auth.resetPasswordForEmail(target, { redirectTo: window.location.origin + href("/reset-password") });
+    const { error: err } = await auth.sendReset(target, locale);
     setBusy(false);
     // Never reveal whether the account exists: only rate limits surface as errors.
     if (err && authErrorKey(err) === "rateLimited") return setError(a.rateLimited);

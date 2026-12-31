@@ -10,7 +10,6 @@ import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber } from "~/lib/format";
 import type { PersonCard } from "~/lib/money";
 import { pageMeta } from "~/lib/seo";
-import { supabase } from "~/lib/supabase";
 import { uploadFile } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
@@ -18,6 +17,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { Reveal } from "~/components/fx/reveal";
 import { Tabs } from "~/components/admin/kit";
+import { rpc } from "~/lib/backend";
 
 interface Post {
   id: string;
@@ -71,7 +71,7 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
           <button
             type="button"
             disabled={!me}
-            onClick={() => supabase().rpc("toggle_love", { _type: "post", _id: p.id }).then(reload)}
+            onClick={() => rpc("toggle_love", { _type: "post", _id: p.id }).then(reload)}
             className={cn("inline-flex items-center gap-1.5 font-bold", p.loved ? "text-primary" : "text-muted")}
           >
             <Heart className={cn("size-5", p.loved && "fill-primary")} aria-hidden />
@@ -100,8 +100,7 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
                   e.preventDefault();
                   if (!c.trim()) return;
                   if (findContact(c)) return toast.error(t.account.errContact);
-                  supabase()
-                    .rpc("comment_post", { _post: p.id, _body: c })
+                  rpc("comment_post", { _post: p.id, _body: c })
                     .then(({ error }) => (error ? toast.error(t.auth.genericError) : (setC(""), reload())));
                 }}
               >
@@ -131,7 +130,7 @@ export default function Community({ loaderData }: Route.ComponentProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => {
     const args = { _category: cat === "all" ? null : cat };
-    (me ? supabase().rpc("community_feed", args).then((r) => r.data as Post[]) : publicRpc<Post[]>("community_feed", args)).then((r) => r && setPosts(r));
+    (me ? rpc("community_feed", args).then((r) => r.data as Post[]) : publicRpc<Post[]>("community_feed", args)).then((r) => r && setPosts(r));
   }, [cat, me]);
   useEffect(() => {
     load();
@@ -140,7 +139,7 @@ export default function Community({ loaderData }: Route.ComponentProps) {
   async function post() {
     if (findContact(body)) return toast.error(t.account.errContact);
     setBusy(true);
-    const { error } = await supabase().rpc("create_post", { _category: newCat, _body: body, _image_key: img });
+    const { error } = await rpc("create_post", { _category: newCat, _body: body, _image_key: img });
     setBusy(false);
     if (error) return toast.error(error.code === "TS429" ? error.message : t.auth.genericError);
     toast.success(x.postSent);

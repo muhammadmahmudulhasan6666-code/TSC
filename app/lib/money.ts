@@ -1,5 +1,5 @@
 // Authenticated money RPCs (payments, contact unlocks, admin review). Prices and state live in the DB.
-import { supabase } from "./supabase";
+import { call } from "./backend";
 
 export type PaymentStatus = "pending" | "approved" | "rejected" | "refund_due" | "refunded" | "cancelled";
 export type UnlockStatus = "awaiting_payment" | "payment_review" | "pending_teacher" | "accepted" | "rejected" | "expired" | "cancelled";
@@ -99,12 +99,6 @@ export function moneyErrorKey(err: { code?: string; message?: string } | null) {
     default:
       return null;
   }
-}
-
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
 }
 
 export const requestContactUnlock = (tscId: string, voucher?: string) =>

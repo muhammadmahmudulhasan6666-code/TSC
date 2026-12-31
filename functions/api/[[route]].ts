@@ -1,14 +1,10 @@
-// Cloudflare Pages Functions: authenticated uploads to R2 and access-checked private downloads.
-//   POST /api/upload?kind=<kind>   body = the file (raw), Content-Type = its MIME, Authorization: Bearer <supabase jwt>
-//   GET  /api/file?key=<key>       Authorization header or ?token= (for <img>/<a> links); streams a private file
-// Who may read a private file is decided in the database (public.can_read_file), never here.
-
-interface Env {
-  PUBLIC_BUCKET: R2Bucket;
-  PRIVATE_BUCKET: R2Bucket;
-  SUPABASE_URL: string;
-  SUPABASE_KEY: string;
-}
+// Everything under /api except sign-in (auth/) :
+//   POST /api/rpc/<function>       JSON arguments in, JSON result out; workers/core/app.ts decides who may call what
+//   GET  /api/live                 WebSocket that says when there is a new notification or message
+//   POST /api/upload?kind=<kind>   body = the file (raw), Content-Type = its MIME
+//   GET  /api/file?key=<key>       streams a private file when can_read_file allows it
+//   GET  /api/note?code=<code>     the bought note, stamped with the buyer's identity
+import { type Env, core, foreign, json, reply, session } from "../_lib/core";
 
 type Kind = { private: boolean; max: number; types: RegExp; folder: string };
 const KINDS: Record<string, Kind> = {
@@ -29,27 +25,6 @@ const EXT: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-
-/** Calls a Supabase RPC as the user (their JWT), so RLS/SECURITY DEFINER checks apply. */
-async function rpc(env: Env, token: string, fn: string, args: Record<string, unknown>) {
-  const res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: { apikey: env.SUPABASE_KEY, authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify(args),
-  });
-  const body = await res.json().catch(() => null);
-  return { ok: res.ok, body };
-}
-
-async function userId(env: Env, token: string | null) {
-  if (!token) return null;
-  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_KEY, authorization: `Bearer ${token}` } });
-  if (!res.ok) return null;
-  return ((await res.json()) as { id?: string }).id ?? null;
-}
-
 /** The declared Content-Type must match the file's real first bytes (stops HTML/script uploads disguised as images). */
 function looksLike(type: string, b: Uint8Array): boolean {
   const at = (o: number, ...xs: number[]) => xs.every((x, i) => b[o + i] === x);
@@ -66,14 +41,12 @@ function looksLike(type: string, b: Uint8Array): boolean {
   }
 }
 
-const bearer = (req: Request) => req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;
-
 async function upload(req: Request, env: Env, url: URL) {
   const kind = KINDS[url.searchParams.get("kind") ?? ""];
   if (!kind) return json({ error: "unknown kind" }, 400);
-  const token = bearer(req);
-  const uid = await userId(env, token);
-  if (!uid || !token) return json({ error: "login required" }, 401);
+  const me = await session(req), db = core(env, req);
+  const uid = me && ((await db.me(me)).data as { id: string } | null)?.id;
+  if (!uid) return json({ error: "login required" }, 401);
   const type = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (!kind.types.test(type)) return json({ error: "file type not allowed" }, 415);
   const size = Number(req.headers.get("content-length") ?? 0);
@@ -89,20 +62,20 @@ async function upload(req: Request, env: Env, url: URL) {
     customMetadata: { owner: uid },
   });
   // Record it in the database (also enforces per-kind rules, e.g. only admins upload MathSprint questions).
-  const reg = await rpc(env, token, "register_upload", { _key: key, _kind: url.searchParams.get("kind"), _mime: type, _size: body.byteLength, _private: kind.private });
-  if (!reg.ok) {
+  const reg = await db.rpc(me, "register_upload", { _key: key, _kind: url.searchParams.get("kind"), _mime: type, _size: body.byteLength, _private: kind.private });
+  if (reg.error) {
     await bucket.delete(key);
-    return json({ error: "not allowed" }, 403);
+    return json({ error: reg.error.message, code: reg.error.code }, 403);
   }
   return json({ key, url: kind.private ? null : `https://media.tscmmh.bd/${key}` });
 }
 
 async function file(req: Request, env: Env, url: URL) {
   const key = url.searchParams.get("key") ?? "";
-  const token = bearer(req) ?? url.searchParams.get("token");
-  if (!key || !token) return json({ error: "login required" }, 401);
-  const can = await rpc(env, token, "can_read_file", { _key: key });
-  if (!can.ok || can.body !== true) return json({ error: "forbidden" }, 403);
+  const me = await session(req);
+  if (!key || !me) return json({ error: "login required" }, 401);
+  // Database backups live in the same bucket and are never served.
+  if (key.startsWith("backups/") || (await core(env, req).rpc(me, "can_read_file", { _key: key })).data !== true) return json({ error: "forbidden" }, 403);
   const obj = await env.PRIVATE_BUCKET.get(key);
   if (!obj) return json({ error: "not found" }, 404);
   const headers = new Headers();
@@ -116,11 +89,11 @@ async function file(req: Request, env: Env, url: URL) {
 /** MyNotes: stamps every page with the buyer's TSC ID / email and the date, so shared copies are traceable. */
 async function note(req: Request, env: Env, url: URL) {
   const code = url.searchParams.get("code") ?? "";
-  const token = bearer(req) ?? url.searchParams.get("token");
-  if (!code || !token) return json({ error: "login required" }, 401);
-  const info = await rpc(env, token, "note_download_info", { _code: code });
-  const d = info.body as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null } | null;
-  if (!info.ok || !d?.key) return json({ error: "forbidden" }, 403);
+  const me = await session(req);
+  if (!code || !me) return json({ error: "login required" }, 401);
+  const info = await core(env, req).rpc(me, "note_download_info", { _code: code });
+  const d = info.data as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null } | null;
+  if (!d?.key) return json({ error: "forbidden" }, 403);
   const obj = await env.PRIVATE_BUCKET.get(d.key);
   if (!obj) return json({ error: "not found" }, 404);
   const { PDFDocument, StandardFonts, rgb, degrees } = await import("pdf-lib");
@@ -153,6 +126,27 @@ async function note(req: Request, env: Env, url: URL) {
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
   try {
+    // Mail apps post here themselves (one-click unsubscribe); a person first sees a page with a button.
+    if (url.pathname === "/api/mail-off") {
+      const t = url.searchParams.get("t") ?? "";
+      if (!/^[0-9a-f]{32}$/.test(t)) return json({ error: "not found" }, 404);
+      const done = request.method === "POST" && (await core(env, request).mailOff(t)).data === true;
+      const page = (h: string, p: string, b = "") => new Response(`<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TSC</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#faf3f1;color:#1b1214;font-family:Kalpurush,'Noto Sans Bengali',serif;text-align:center"><main style="max-width:420px;margin:20px;padding:32px;background:#fff;border-radius:22px"><img src="/brand/icon-192.png" width="72" height="72" alt="TSC" style="border-radius:18px"><h1 style="font-size:24px">${h}</h1><p style="font-size:17px;line-height:1.7">${p}</p>${b}<p><a href="/" style="color:#c90f3b;font-weight:700">TSC-তে যান</a></p></main>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+      if (done) return page("Email বন্ধ হয়েছে", "App-এর ভেতরে notification আগের মতোই পাবেন। Profile থেকে যেকোনো সময় email আবার চালু করা যায়।");
+      return page("TSC-র email বন্ধ করবেন?", "Password-এর email ছাড়া বাকিগুলো বন্ধ হবে।", `<form method="post"><button style="padding:14px 26px;border:0;border-radius:14px;background:#c90f3b;color:#fff;font:700 17px inherit;font-family:inherit;cursor:pointer">হ্যাঁ, বন্ধ করুন</button></form>`);
+    }
+    if (request.method === "POST" && foreign(request)) return json({ code: "TS403", message: "forbidden" }, 403);
+    const fn = url.pathname.match(/^\/api\/rpc\/([a-z_]{3,60})$/)?.[1];
+    if (fn && request.method === "POST") {
+      const args = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+      return reply(await core(env, request).rpc(await session(request), fn, args));
+    }
+    if (url.pathname === "/api/live") {
+      if (request.headers.get("upgrade") !== "websocket" || foreign(request)) return json({ code: "TS403", message: "forbidden" }, 403);
+      const h = new Headers(request.headers);
+      h.set("x-tsc-session", (await session(request)) ?? "");
+      return await core(env, request).fetch(new Request(request, { headers: h }));
+    }
     if (url.pathname === "/api/upload" && request.method === "POST") return await upload(request, env, url);
     if (url.pathname === "/api/file" && request.method === "GET") return await file(request, env, url);
     if (url.pathname === "/api/note" && request.method === "GET") return await note(request, env, url);

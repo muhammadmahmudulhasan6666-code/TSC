@@ -1,57 +1,28 @@
-// Login on Cloudflare (D1):
-//   POST /api/auth/login {email, password} · POST /api/auth/logout · GET /api/auth/me
-// Accounts keep the bcrypt hashes they already had, so everyone signs in with the same password as before.
-import { type AuthEnv, clearCookie, createSession, currentUser, endSession, hasher, json, sameOrigin } from "../../_lib/auth";
+// Sign-in: GET me · POST login, signup, logout, reset (mail a link), reset-check, reset-save, password. See Core in workers/core.
+import { type Env, cookie, core, foreign, json, newSession, reply, session } from "../../_lib/core";
 
-const WINDOW_MIN = 15;
-const MAX_PER_EMAIL = 8;
-const MAX_PER_IP = 40; // schools and hostels share one address
-// Compared against when the email is unknown, so timing does not reveal which emails have accounts.
-const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
-
-async function login(req: Request, env: AuthEnv) {
-  const b = (await req.json().catch(() => null)) as { email?: unknown; password?: unknown } | null;
-  if (typeof b?.email !== "string" || typeof b.password !== "string" || !b.password || b.password.length > 200) return json({ error: "invalid_credentials" }, 400);
-  const email = b.email.trim().toLowerCase();
-  const keys = [`e:${email}`, `ip:${req.headers.get("cf-connecting-ip") ?? "?"}`];
-  const since = new Date(Date.now() - WINDOW_MIN * 6e4).toISOString();
-  const [user, byEmail, byIp] = await env.DB.batch<Record<string, string & number>>([
-    env.DB.prepare(
-      `SELECT u.id, u.encrypted_password AS hash, u.banned_until, p.user_status FROM auth_users u JOIN user_profiles p ON p.user_id = u.id
-        WHERE lower(u.email) = ? AND u.deleted_at IS NULL`,
-    ).bind(email),
-    ...keys.map((k) => env.DB.prepare("SELECT count(*) AS n FROM login_failures WHERE key = ? AND at > ?").bind(k, since)),
-  ]);
-  if (byEmail.results[0].n >= MAX_PER_EMAIL || byIp.results[0].n >= MAX_PER_IP) return json({ error: "too_many_attempts" }, 429);
-
-  const u = user.results[0];
-  const ok = await hasher(env).verify(b.password, u?.hash || DUMMY);
-  const now = new Date().toISOString();
-  if (!u || !ok) {
-    await env.DB.batch([
-      ...keys.map((k) => env.DB.prepare("INSERT INTO login_failures (key, at) VALUES (?, ?)").bind(k, now)),
-      env.DB.prepare("DELETE FROM login_failures WHERE at < ?").bind(since),
-    ]);
-    return json({ error: "invalid_credentials" }, 401);
-  }
-  if (u.user_status !== "active" || (u.banned_until && u.banned_until > now)) return json({ error: "account_suspended" }, 403);
-  await env.DB.prepare("DELETE FROM login_failures WHERE key = ?").bind(keys[0]).run();
-  return json({ ok: true }, 200, { "set-cookie": await createSession(env, u.id) });
-}
-
-export const onRequest: PagesFunction<AuthEnv> = async ({ request, env }) => {
-  const route = `${request.method} ${new URL(request.url).pathname}`;
+export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+  const url = new URL(request.url), route = url.pathname.slice("/api/auth/".length);
   try {
-    if (route === "GET /api/auth/me") return json({ user: await currentUser(env, request) });
-    if (request.method === "POST" && !sameOrigin(request)) return json({ error: "forbidden" }, 403);
-    if (route === "POST /api/auth/login") return await login(request, env);
-    if (route === "POST /api/auth/logout") {
-      await endSession(env, request);
-      return json({ ok: true }, 200, { "set-cookie": clearCookie });
+    const me = await session(request), db = core(env, request);
+    if (request.method === "GET" && route === "me") return me ? reply(await db.me(me)) : json(null);
+    if (request.method !== "POST") return json({ code: "TS404", message: "not found" }, 404);
+    if (foreign(request)) return json({ code: "TS403", message: "forbidden" }, 403);
+    const b = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    const ip = request.headers.get("cf-connecting-ip") ?? "?";
+    if (route === "login" || route === "signup" || route === "reset-save") {
+      const s = await newSession();
+      const r = route === "login" ? await db.login(b, ip, s.hash) : route === "signup" ? await db.signup(b, ip, s.hash) : await db.resetSave(String(b.token ?? ""), b.password, s.hash);
+      return reply(r, s.cookie);
     }
-    return json({ error: "not_found" }, 404);
+    if (route === "logout") return reply(await db.logout(me), { "set-cookie": cookie("", 0) });
+    if (route === "reset") return reply(await db.resetMail(b, ip, url.origin, me));
+    if (route === "reset-link") return reply(await db.resetLink(String(b.user ?? ""), url.origin, me));
+    if (route === "reset-check") return reply(await db.resetCheck(String(b.token ?? "")));
+    if (route === "password") return reply(await db.changePassword(me, b.password));
+    return json({ code: "TS404", message: "not found" }, 404);
   } catch (e) {
     console.error("auth", e);
-    return json({ error: "server_error" }, 500);
+    return json({ code: "server_error", message: "server error" }, 500);
   }
 };

@@ -16,7 +16,7 @@ import { NoteCard } from "~/components/notes/note-card";
 export type { NoteCard } from "~/lib/notes";
 
 export async function loader() {
-  const [notes, facets] = await Promise.all([listNotes({}, false).catch(() => [] as N[]), getNoteFacets()]);
+  const [notes, facets] = await Promise.all([listNotes({}).catch(() => [] as N[]), getNoteFacets()]);
   return { notes, facets };
 }
 
@@ -80,7 +80,7 @@ export default function MyNotes({ loaderData }: Route.ComponentProps) {
 
   useEffect(() => {
     const id = setTimeout(() => {
-      listNotes({ q, subject, cls, type, sort }, !!me).then(setNotes).catch(() => {});
+      listNotes({ q, subject, cls, type, sort }).then(setNotes).catch(() => {});
     }, 250);
     return () => clearTimeout(id);
   }, [q, subject, cls, type, sort, me]);

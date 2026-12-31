@@ -1,6 +1,7 @@
 import { Check, Clock, Loader2, MapPin, MessageCircle, Phone, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useNavigate } from "react-router";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatDate } from "~/lib/format";
@@ -15,7 +16,8 @@ export const meta = () => [{ title: "Contact requests — TSC" }, { name: "robot
 
 /** Incoming contact requests — for teachers and students alike (whoever was asked). */
 export default function IncomingRequests() {
-  const { t, locale } = useLocale();
+  const { t, locale, href } = useLocale();
+  const navigate = useNavigate();
   const x = t.unlock;
   const { me } = useRequireAuth();
   const [items, setItems] = useState<IncomingRequest[] | null>(null);
@@ -32,8 +34,9 @@ export default function IncomingRequests() {
       await respondContactUnlock(id, accept);
       if (accept) toast.success(x.accepted);
       await load();
-    } catch {
-      toast.error(t.auth.genericError);
+    } catch (e) {
+      if ((e as { code?: string }).code === "TS422") toast.error(x.needPhone, { action: { label: x.addPhone, onClick: () => navigate(href("/dashboard/profile")) } });
+      else toast.error(t.auth.genericError);
     } finally {
       setBusyId(null);
     }

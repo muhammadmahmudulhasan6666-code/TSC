@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "~/i18n";
 import { formatDate } from "~/lib/format";
 import type { PersonCard } from "~/lib/money";
-import { supabase } from "~/lib/supabase";
 import { cn } from "~/lib/cn";
 import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { AdminPage, Spinner, rpc } from "~/components/admin/kit";
 import { Thread, type Msg } from "./my-messages";
+import { onLive } from "~/lib/backend";
 
 export const meta = () => [{ title: "Messages — TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -30,13 +30,7 @@ export default function AdminMessages() {
   const loadThread = useCallback((u: string) => rpc<Msg[]>("admin_thread", { _user: u }).then((r) => setItems(r ?? [])), []);
   useEffect(() => {
     loadThreads();
-    const ch = supabase()
-      .channel("admin-msg")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, () => loadThreads())
-      .subscribe();
-    return () => {
-      supabase().removeChannel(ch);
-    };
+    return onLive("messages", loadThreads);
   }, [loadThreads]);
   useEffect(() => {
     if (sel) loadThread(sel);

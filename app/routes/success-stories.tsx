@@ -8,7 +8,7 @@ import { publicRpc } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
 import type { PersonCard } from "~/lib/money";
 import { pageMeta } from "~/lib/seo";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { TextField } from "~/components/auth/parts";
@@ -77,8 +77,7 @@ export default function SuccessStories({ loaderData }: Route.ComponentProps) {
               className="sm:col-span-2 sm:justify-self-start"
               disabled={!p.student_name.trim() || !p.achievement.trim()}
               onClick={() =>
-                supabase()
-                  .rpc("submit_success_story", { _p: p })
+                rpc("submit_success_story", { _p: p })
                   .then(({ error }) => (error ? toast.error(error.code === "TS422" ? t.account.errContact : t.auth.genericError) : (toast.success(x.storySent), setOpen(false))))
               }
             >

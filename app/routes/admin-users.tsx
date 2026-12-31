@@ -1,15 +1,18 @@
-import { Ban, Gift, KeyRound, Loader2, MessageCircle, RotateCcw, Search, Sparkles, StickyNote, Trash2, X } from "lucide-react";
+import { Ban, Download, Gift, KeyRound, Loader2, MessageCircle, Rocket, RotateCcw, Search, Send, Sparkles, StickyNote, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
 import { formatDate, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { privateFileUrl } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
-import { AdminPage, CsvButton, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
+import { AdminPage, downloadCsv, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
+import { AccessTools, Activity, EditUser } from "~/components/admin/user-tools";
+import { DISTRICTS } from "~/data/geo";
+import { auth } from "~/lib/backend";
+import { useAuth } from "~/lib/auth";
 
 export const meta = () => [{ title: "Users — TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -20,6 +23,7 @@ const ROLES = ["student", "teacher", "admin", "super_admin"] as const;
 function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const { t, locale, href } = useLocale();
   const x = t.admin;
+  const { me } = useAuth();
   const [d, setD] = useState<U | null>(null);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
@@ -54,6 +58,8 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2">
+          <EditUser id={id} d={d} onSaved={() => (load(), onChanged())} />
+          <AccessTools id={id} phone={d.account?.phone_number ?? null} isSuper={!!me?.roles.includes("super_admin")} />
           {prof.tsc_id?.startsWith("T") && (
             <Button asChild size="sm" variant="secondary">
               <Link to={href(`/teachers/${prof.tsc_id}`)} target="_blank">
@@ -61,7 +67,22 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               </Link>
             </Button>
           )}
-          <Button size="sm" variant="secondary" onClick={() => done(() => supabase().auth.resetPasswordForEmail(d.auth.email, { redirectTo: `${location.origin}/reset-password` }).then((r) => r.error && Promise.reject(r.error)))}>
+          {d.teacher &&
+            ([["boost_7d", 7], ["boost_30d", 30]] as const).map(([plan, days]) => (
+              <Button
+                key={plan}
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const v = window.prompt(locale === "bn" ? `${days} দিনের Boost। হাতে কত টাকা পেয়েছেন? উপহার হলে 0 লিখুন।` : `${days}-day boost. How much did they pay you directly? Write 0 for a gift.`, "0");
+                  if (v !== null && Number(v) >= 0) done(() => rpc("admin_give_boost", { _user: id, _plan: plan, _paid: Number(v) }));
+                }}
+              >
+                <Rocket aria-hidden />
+                Boost {days}{locale === "bn" ? " দিন" : " days"}
+              </Button>
+            ))}
+          <Button size="sm" variant="secondary" onClick={() => done(() => auth.sendReset(d.auth.email, "bn").then((r) => r.error && Promise.reject(r.error)))}>
             <KeyRound aria-hidden />
             {x.resetLink}
           </Button>
@@ -163,6 +184,8 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
           </>
         )}
 
+        <Activity id={id} />
+
         <h3 className="mt-6 text-sm font-bold uppercase tracking-wider text-muted">{x.voucher}</h3>
         <Button
           size="sm"
@@ -235,36 +258,88 @@ export default function AdminUsers() {
   const [limit, setLimit] = useState(50);
   const [open, setOpen] = useState<string | null>(params.get("open"));
   const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ _verification: "", _status: "", _district: "", _seen: "", _sort: "" });
+  const [picked, setPicked] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const bn = locale === "bn";
+  const args = { _q: q || null, _role: role === "all" ? null : role, ...f };
 
   const load = useCallback(() => {
     setBusy(true);
-    rpc<{ total: number; items: U[] }>("admin_search_users", { _q: q || null, _role: role === "all" ? null : role, _limit: limit })
+    rpc<{ total: number; items: U[] }>("admin_search_users", { ...args, _limit: limit })
       .then(setData)
       .finally(() => setBusy(false));
-  }, [q, role, limit]);
+  }, [q, role, limit, f]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => setPicked([]), [q, role, f]);
   useEffect(() => {
     const id = setTimeout(load, 250);
     return () => clearTimeout(id);
   }, [load]);
 
   return (
-    <AdminPage title={x.sections.users} actions={<CsvButton name="tsc-users" rows={data?.items ?? null} />}>
+    <AdminPage title={x.sections.users} actions={
+        <Button size="sm" variant="secondary" onClick={() => rpc<{ items: U[] }>("admin_search_users", { ...args, _limit: 5000 }).then((r) => downloadCsv("tsc-users", r.items))}>
+          <Download aria-hidden />
+          {bn ? `CSV (${data?.total ?? 0} জন)` : `CSV (${data?.total ?? 0})`}
+        </Button>
+      }>
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={x.search} className="h-12 w-full rounded-full border border-border-strong bg-surface/80 pl-12 pr-4 focus:border-primary focus:outline-none" />
       </div>
       <Tabs value={role} onChange={setRole} items={[["all", x.all], ...ROLES.map((r) => [r, t.dash.role[r]] as [string, string])]} />
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["_verification", bn ? "সব verification" : "Any verification", ["verified", "under_review", "pending", "rejected"].map((k) => [k, t.account.verification[k as keyof typeof t.account.verification]])],
+            ["_status", bn ? "সব account" : "Any account", Object.entries(x.statuses)],
+            ["_seen", bn ? "সব সময়ের" : "Any activity", [["30d", bn ? "৩০ দিনে এসেছেন" : "Seen in 30 days"], ["away", bn ? "৩০ দিন আসেননি" : "Away 30+ days"], ["never", bn ? "এখনো ঢোকেননি" : "Never signed in"]]],
+            ["_district", bn ? "সব জেলা" : "Any district", DISTRICTS.map((d) => [d.en, bn ? d.bn : d.en])],
+            ["_sort", bn ? "নতুন আগে" : "Newest first", [["oldest", bn ? "পুরনো আগে" : "Oldest first"], ["seen", bn ? "শেষ দেখা" : "Last seen"], ["name", bn ? "নাম" : "Name"]]],
+          ] as [keyof typeof f, string, string[][]][]
+        ).map(([k, any, opts]) => (
+          <select key={k} aria-label={any} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={cn("h-10 max-w-[11rem] rounded-full border bg-surface/80 px-3 text-sm font-semibold", f[k] ? "border-primary text-primary" : "border-border-strong text-muted")}>
+            <option value="">{any}</option>
+            {opts.map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
+        ))}
+      </div>
+      {picked.length > 0 && (
+        <div className="glass glass-strong sticky top-20 z-20 flex flex-wrap items-center gap-2 rounded-2xl p-3">
+          <b className="text-sm">{bn ? `${picked.length} জন বাছাই` : `${picked.length} selected`}</b>
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={bn ? "সবাইকে একসাথে বার্তা" : "Message them all"} className="h-10 min-w-0 flex-1 basis-40 rounded-full border border-border-strong bg-surface/80 px-4 text-sm" />
+          <Button size="sm" disabled={!text.trim() || busy} onClick={async () => {
+            if (!window.confirm(bn ? `${picked.length} জনকে এই বার্তা পাঠাবেন?` : `Send this to ${picked.length} people?`)) return;
+            setBusy(true);
+            const ok = await act(async () => { for (const id of picked) await rpc("send_message", { _body: text, _to: id }); }, x.done);
+            setBusy(false);
+            if (ok) setText(""), setPicked([]);
+          }}>
+            <Send aria-hidden />
+            {bn ? "পাঠান" : "Send"}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setPicked([])}>
+            <X aria-hidden />
+          </Button>
+        </div>
+      )}
       {!data ? (
         <Spinner />
       ) : (
         <>
           <p className="text-sm text-muted">
+            <button type="button" className="mr-3 font-bold text-primary" onClick={() => setPicked(picked.length ? [] : data.items.map((u) => u.id))}>{picked.length ? (bn ? "বাছাই বাতিল" : "Clear") : bn ? "সবাইকে বাছুন" : "Select all shown"}</button>
             {data.total} {busy && <Loader2 className="inline size-4 animate-spin" aria-hidden />}
           </p>
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {data.items.map((u) => (
-              <Card key={u.id}>
-                <button type="button" onClick={() => setOpen(u.id)} className="flex w-full items-center gap-3 p-3 text-left">
+              <Card key={u.id} className="flex min-w-0 items-center">
+                <label className="grid shrink-0 cursor-pointer place-items-center self-stretch pl-4 pr-1">
+                  <input type="checkbox" aria-label={u.full_name || u.email} checked={picked.includes(u.id)} onChange={() => setPicked((p) => (p.includes(u.id) ? p.filter((i) => i !== u.id) : [...p, u.id]))} className="size-5 accent-[var(--color-primary)]" />
+                </label>
+                <button type="button" onClick={() => setOpen(u.id)} className="flex w-full min-w-0 items-center gap-3 p-3 text-left">
                   <Avatar name={u.full_name} url={u.photo_url} size={44} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{u.full_name || u.email}</span>

@@ -1,5 +1,6 @@
 // Own profile, dashboard, uploads, messages, referrals, support.
 import type { Row } from "./db.ts";
+import { settingOr } from "./control.ts";
 import {
   type Ctx, DAY, H, MEDIA, V, ago, audit, bool, card, digits, fail, hasRole, int, isAdmin, left, list, mustAdmin, mustLogin, ne, noContact, notify, nt, num, setting, str, tscIdOf,
 } from "./util.ts";
@@ -260,7 +261,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     if (!isAdmin(c)) return null;
     return c.db.all("SELECT user_id, institution, status, tier, created_at FROM ambassadors ORDER BY created_at DESC").map((a) => ({ ...a, person: card(c, a.user_id), referrals: c.db.count("referrals", { referrer_id: a.user_id }) }));
   },
-  get_public_settings: (c) => Object.fromEntries(c.db.find("platform_settings", { is_public: true }).map((s) => [s.key, s.value])),
+  get_public_settings: (c) => ({ ...Object.fromEntries(c.db.find("platform_settings", { is_public: true }).map((s) => [s.key, s.value])), maintenance_mode: settingOr(c, "maintenance_mode"), registration: settingOr(c, "registration") }),
 
   // ── Push notifications ──
   save_push_subscription(c, a) {

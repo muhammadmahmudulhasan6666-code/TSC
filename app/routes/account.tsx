@@ -8,7 +8,6 @@ import { DISTRICTS } from "~/data/geo";
 import { useAuth, useRequireAuth } from "~/lib/auth";
 import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { privateFileUrl, uploadFile, type UploadKind } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
@@ -16,7 +15,10 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
 import { FormError, PasswordField, TextField } from "~/components/auth/parts";
 import { Field, selectCls, useOptions } from "~/components/posts/requirement-steps";
+import { NotificationSettings } from "~/components/site/notification-settings";
 import { Reveal } from "~/components/fx/reveal";
+import { auth, call as rpc } from "~/lib/backend";
+import { getPrices } from "~/lib/api";
 
 export const meta = () => [{ title: "My profile — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -35,11 +37,6 @@ interface MyProfile {
   boost: Row | null;
 }
 
-const rpc = async <T,>(fn: string, args: Record<string, unknown> = {}) => {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-};
 
 function Section({ title, children, aside, tint }: { title: string; children: React.ReactNode; aside?: React.ReactNode; tint?: "rose" | "mint" | "gold" | "violet" }) {
   return (
@@ -613,7 +610,7 @@ function SettingsCard() {
   async function change() {
     if (pw.length < 8) return toast.error(x.passwordHint);
     setBusy(true);
-    const { error } = await supabase().auth.updateUser({ password: pw });
+    const { error } = await auth.changePassword(pw);
     setBusy(false);
     if (error) toast.error(error.message);
     else {
@@ -648,10 +645,7 @@ export default function Account() {
     if (me) load();
   }, [me, load]);
   useEffect(() => {
-    supabase()
-      .from("service_prices")
-      .select("code, price_bdt")
-      .then(({ data: rows }) => setPrices(Object.fromEntries((rows ?? []).map((r) => [r.code, r.price_bdt]))));
+    getPrices().then((p) => setPrices(Object.fromEntries(Object.values(p).map((r) => [r.code, r.price_bdt])))).catch(() => {});
   }, []);
 
   if (!me || !data) {
@@ -683,6 +677,7 @@ export default function Account() {
       ) : sp ? (
         <StudentForm data={data} reload={load} />
       ) : null}
+      <NotificationSettings />
       <SettingsCard />
     </div>
   );

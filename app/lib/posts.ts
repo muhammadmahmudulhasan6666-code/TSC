@@ -1,5 +1,5 @@
-// Tuition posts API. The public board works without login (anon RPC); everything else needs a session.
-import { SUPABASE_KEY, SUPABASE_URL, supabase } from "./supabase";
+// Tuition posts API. The public board works without login; everything else needs one.
+import { call, rpc } from "./backend";
 
 export type PostStatus = "pending_review" | "open" | "filled" | "closed" | "rejected" | "expired";
 
@@ -73,26 +73,10 @@ export interface NewPost {
   note?: string;
 }
 
-/** Board query runs as the logged-in user when there is one (so `i_raised` is filled), else anonymously. */
+/** For a signed-in teacher `i_raised` is filled in. */
 export async function listTuitionPosts(f: { district?: string; subject?: string; curriculum?: string; limit?: number; offset?: number } = {}) {
   const args = { _district: f.district || null, _subject: f.subject || null, _curriculum: f.curriculum || null, _mode: null, _limit: f.limit ?? 24, _offset: f.offset ?? 0 };
-  if (typeof window !== "undefined") {
-    const { data, error } = await supabase().rpc("list_tuition_posts", args);
-    if (error) throw error;
-    return data as { total: number; items: TuitionPost[] };
-  }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/list_tuition_posts`, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
-    body: JSON.stringify(args),
-  });
-  return (await res.json()) as { total: number; items: TuitionPost[] };
-}
-
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
+  return call<{ total: number; items: TuitionPost[] }>("list_tuition_posts", args);
 }
 
 export const createTuitionPost = (p: NewPost) => call<{ id: string; code: string; status: PostStatus; flagged: string | null }>("create_tuition_post", { _p: p });

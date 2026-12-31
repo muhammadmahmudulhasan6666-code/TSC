@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2, Send } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
-import { useRequireAuth } from "~/lib/auth";
+import { isAdminRole, useRequireAuth } from "~/lib/auth";
+import { call } from "~/lib/backend";
 import { findContact } from "~/lib/contact-guard";
 import { formatNumber } from "~/lib/format";
 import { moneyErrorKey } from "~/lib/money";
@@ -12,7 +13,7 @@ import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { GuardedText, RequirementStep, cleanRequirement, useRequirementValidator } from "~/components/posts/requirement-steps";
-import { FormError } from "~/components/auth/parts";
+import { FormError, TextField } from "~/components/auth/parts";
 
 export const meta = () => [{ title: "Post a tuition need — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -23,6 +24,10 @@ export default function NewTuitionPost() {
   const { t, href, locale } = useLocale();
   const f = t.posts.form;
   const { me } = useRequireAuth();
+  const [params] = useSearchParams();
+  /** An admin filling this in for someone who asked by phone. */
+  const behalf = params.get("for") === "guardian" && isAdminRole(me);
+  const [owner, setOwner] = useState("");
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [p, setP] = useState<NewPost>(empty);
@@ -49,7 +54,7 @@ export default function NewTuitionPost() {
 
   const noteHit = findContact(p.note ?? "");
   const validateReq = useRequirementValidator();
-  const isTeacherOnly = !!me && me.roles.includes("teacher") && !me.roles.includes("student");
+  const isTeacherOnly = !!me && !behalf && me.roles.includes("teacher") && !me.roles.includes("student");
 
   function validate(s: number): string | null {
     if (s === 4) return noteHit ? f.noteBlocked : null;
@@ -74,10 +79,11 @@ export default function NewTuitionPost() {
     setError(null);
     try {
       const body: NewPost = { ...cleanRequirement(p), note: p.note?.trim() || undefined };
-      const r = await createTuitionPost(body);
+      const r = behalf ? await call<{ code: string; status: string }>("admin_create_post", { _p: body, _tsc_id: owner.trim() || null }) : await createTuitionPost(body);
       setResult(r);
       localStorage.removeItem(DRAFT_KEY);
     } catch (e) {
+      if (behalf) return setError((e as { message?: string }).message ?? t.auth.genericError);
       const k = moneyErrorKey(e as { code?: string });
       setError(k === "teachersCannot" ? f.teachersCannot : k === "limit" ? f.tooMany : t.auth.genericError);
     } finally {
@@ -99,7 +105,7 @@ export default function NewTuitionPost() {
             <p className="tabular rounded-full bg-text/6 px-3 py-1 text-sm font-bold">{result.code}</p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button asChild>
-                <Link to={href("/dashboard/posts")}>{t.posts.myPosts}</Link>
+                <Link to={href(behalf ? "/admin/posts" : "/dashboard/posts")}>{t.posts.myPosts}</Link>
               </Button>
               <Button asChild variant="secondary">
                 <Link to={href("/teachers")}>{t.nav.findTeachers}</Link>
@@ -119,6 +125,14 @@ export default function NewTuitionPost() {
       </div>
 
       {isTeacherOnly && <FormError>{f.teachersCannot}</FormError>}
+
+      {behalf && (
+        <Card tint="gold">
+          <CardBody>
+            <TextField label={locale === "bn" ? "যাঁর হয়ে দিচ্ছেন, তাঁর TSC ID (account না থাকলে খালি রাখুন)" : "TSC ID of the person you post for (leave empty if they have no account)"} value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="S123" />
+          </CardBody>
+        </Card>
+      )}
 
       {/* Progress */}
       <div>

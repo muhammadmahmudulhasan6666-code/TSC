@@ -5,13 +5,13 @@ import type { Route } from "./+types/support";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { pageMeta } from "~/lib/seo";
-import { SUPABASE_KEY, SUPABASE_URL, supabase } from "~/lib/supabase";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
 import { TextField } from "~/components/auth/parts";
 import { Field, useOptions } from "~/components/posts/requirement-steps";
 import { Reveal } from "~/components/fx/reveal";
+import { call } from "~/lib/backend";
 
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
@@ -20,20 +20,7 @@ export const meta: Route.MetaFunction = ({ location }) =>
     en: { title: "1-Click Support & knowledge requests — TSC", description: "Tell us what you need and the TSC team will call you. Need notes on a topic? Send a knowledge request." },
   });
 
-/** Works logged out too (plain REST call with the public key). */
-export async function submitSupport(kind: "callback" | "contact" | "knowledge", p: Record<string, unknown>, signedIn: boolean) {
-  if (signedIn) {
-    const { error } = await supabase().rpc("submit_support_request", { _kind: kind, _p: p });
-    if (error) throw error;
-    return;
-  }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_support_request`, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ _kind: kind, _p: p }),
-  });
-  if (!res.ok) throw new Error(String(res.status));
-}
+export const submitSupport = (kind: "callback" | "contact" | "knowledge", p: Record<string, unknown>) => call<string>("submit_support_request", { _kind: kind, _p: p });
 
 export default function Support() {
   const { t } = useLocale();
@@ -51,7 +38,7 @@ export default function Support() {
     if (!p.phone.trim() && !p.email.trim()) return toast.error(x.phone);
     setBusy(true);
     try {
-      await submitSupport(kind, { ...p, role: who, details: { needs } }, !!me);
+      await submitSupport(kind, { ...p, role: who, details: { needs } });
       setDone(true);
     } catch {
       toast.error(t.auth.genericError);

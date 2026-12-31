@@ -1,18 +1,15 @@
 import { HeartHandshake, KeyRound, LogIn, MailCheck, MessageCircle, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useLocale } from "~/i18n";
 import { authErrorKey, useAuth } from "~/lib/auth";
 import { suggestEmail } from "~/lib/email-hint";
 import { adminWhatsApp, usePublicSettings } from "~/lib/settings";
-import { supabase } from "~/lib/supabase";
 import { Button } from "~/components/ui/button";
-import { AuthShell, Divider, FormError, GoogleIcon, PasswordField, TextField } from "~/components/auth/parts";
-import { TURNSTILE_KEY, Turnstile } from "~/components/auth/turnstile";
+import { AuthShell, FormError, PasswordField, TextField } from "~/components/auth/parts";
+import { auth } from "~/lib/backend";
 
 export const meta = () => [{ title: "Log in — TSC" }, { name: "robots", content: "noindex" }];
-
-const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === "on";
 
 export default function Login() {
   const { t, href, locale } = useLocale();
@@ -28,59 +25,38 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState(0);
   const [resetState, setResetState] = useState<"idle" | "sending" | "sent">("idle");
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [captchaKey, setCaptchaKey] = useState(0);
-  const onToken = useCallback((tok: string | null) => setCaptcha(tok), []);
   const hint = suggestEmail(email);
   const cleanEmail = email.trim().toLowerCase();
-  const needCaptcha = !!TURNSTILE_KEY && !captcha;
 
   // Already logged in (or just logged in): go where they were headed.
   useEffect(() => {
     if (me) navigate(next && next.startsWith("/") ? next : href("/dashboard"), { replace: true });
   }, [me, next, navigate, href]);
 
-  // A Turnstile token works once: get a fresh one after every attempt.
-  const renewCaptcha = () => {
-    if (!TURNSTILE_KEY) return;
-    setCaptcha(null);
-    setCaptchaKey((k) => k + 1);
-  };
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase().auth.signInWithPassword({ email: cleanEmail, password, options: captcha ? { captchaToken: captcha } : undefined });
-    renewCaptcha();
+    const { error: err } = await auth.login(cleanEmail, password);
     if (err) {
       setBusy(false);
       const key = authErrorKey(err);
       if (key === "invalidCredentials") setFailures((f) => f + 1);
       return setError(a[key] ?? a.genericError);
     }
-    // Load the profile now instead of waiting on the auth event, so the redirect below fires reliably.
     await refresh();
     setBusy(false);
   }
 
   async function sendReset() {
     setResetState("sending");
-    const { error: err } = await supabase().auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: window.location.origin + href("/reset-password"),
-      captchaToken: captcha ?? undefined,
-    });
-    renewCaptcha();
+    const { error: err } = await auth.sendReset(cleanEmail, locale);
     // Never reveal whether the account exists: only rate limits surface as errors.
     if (err && authErrorKey(err) === "rateLimited") {
       setResetState("idle");
       return setError(a.rateLimited);
     }
     setResetState("sent");
-  }
-
-  async function google() {
-    await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + href("/dashboard") } });
   }
 
   return (
@@ -109,15 +85,6 @@ export default function Login() {
         </Link>
       </div>
 
-      {GOOGLE_ENABLED && (
-        <>
-          <Button type="button" variant="secondary" block onClick={google}>
-            <GoogleIcon />
-            {a.google}
-          </Button>
-          <Divider label={a.or} />
-        </>
-      )}
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
         <div className="grid gap-1.5">
           <TextField label={a.email} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
@@ -137,11 +104,10 @@ export default function Login() {
             {a.forgot}
           </Link>
         </div>
-        <Turnstile key={captchaKey} onToken={onToken} lang={locale} />
         <FormError>{error}</FormError>
-        <Button type="submit" size="lg" block disabled={busy || !email || !password || needCaptcha}>
+        <Button type="submit" size="lg" block disabled={busy || !email || !password}>
           <LogIn aria-hidden />
-          {busy ? a.loggingIn : needCaptcha ? a.captchaWait : a.loginCta}
+          {busy ? a.loggingIn : a.loginCta}
         </Button>
       </form>
 
@@ -158,7 +124,7 @@ export default function Login() {
                 {a.helpResetSent}
               </p>
             ) : (
-              <Button type="button" variant="secondary" block disabled={!cleanEmail.includes("@") || resetState === "sending" || needCaptcha} onClick={sendReset}>
+              <Button type="button" variant="secondary" block disabled={!cleanEmail.includes("@") || resetState === "sending"} onClick={sendReset}>
                 <KeyRound aria-hidden />
                 {resetState === "sending" ? a.sending : a.helpResetCta}
               </Button>

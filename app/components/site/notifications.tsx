@@ -1,51 +1,62 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Bell } from "lucide-react";
+import { Bell, BellOff, BellRing } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { cn } from "~/lib/cn";
+import { onLive, rpc } from "~/lib/backend";
+import { type PushState, pushOff, pushOn, pushState } from "~/lib/push";
+import { toast } from "sonner";
 
-interface Note {
+export interface Note {
   id: string;
   type: string;
   title: string;
   message: string;
   is_read: boolean;
   created_at: string;
+  /** Our own page this is about. */
+  link: string;
 }
 
-/** Bell with unread count; live via Supabase Realtime; glass dropdown with the latest 20. */
+/** Bell with unread count; live over the site's own socket; glass dropdown with the latest 20. */
 export function NotificationBell() {
-  const { t, locale } = useLocale();
+  const { t, locale, href } = useLocale();
   const { me } = useAuth();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Note[]>([]);
   const [unread, setUnread] = useState(0);
+  const [push, setPush] = useState<PushState>("unsupported");
   const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) pushState().then(setPush).catch(() => {});
+  }, [open]);
+  async function togglePush() {
+    try {
+      const now = push === "on" ? await pushOff() : await pushOn();
+      setPush(now);
+      if (now !== "denied") toast.success(now === "on" ? t.notif.pushDone : t.notif.pushStopped);
+    } catch {
+      toast.error(t.auth.genericError);
+    }
+  }
 
   const load = useCallback(async () => {
     if (!me) return;
-    const sb = supabase();
-    const [{ data }, { count }] = await Promise.all([
-      sb.from("notifications").select("id,type,title,message,is_read,created_at").eq("user_id", me.userId).order("created_at", { ascending: false }).limit(20),
-      sb.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", me.userId).eq("is_read", false),
-    ]);
-    setItems((data as Note[]) ?? []);
-    setUnread(count ?? 0);
+    const { data } = await rpc("my_notifications");
+    const d = data as { items: Note[]; unread: number } | null;
+    if (!d) return;
+    setItems(d.items);
+    setUnread(d.unread);
   }, [me]);
 
   useEffect(() => {
     if (!me) return;
     load();
-    const channel = supabase()
-      .channel(`notes-${me.userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${me.userId}` }, () => load())
-      .subscribe();
-    return () => {
-      supabase().removeChannel(channel);
-    };
+    return onLive("notifications", load);
   }, [me, load]);
 
   useEffect(() => {
@@ -57,7 +68,7 @@ export function NotificationBell() {
 
   async function markAll() {
     if (!me) return;
-    await supabase().from("notifications").update({ is_read: true }).eq("user_id", me.userId).eq("is_read", false);
+    await rpc("mark_notifications_read");
     load();
   }
 
@@ -95,19 +106,36 @@ export function NotificationBell() {
                 </button>
               )}
             </div>
-            <ul className="relative max-h-[calc(70svh-52px)] overflow-y-auto">
+            <ul className="relative max-h-[calc(70svh-176px)] overflow-y-auto">
               {items.length === 0 && <li className="px-4 py-10 text-center text-muted">{t.notif.empty}</li>}
               {items.map((n) => (
-                <li key={n.id} className={cn("border-b border-border px-4 py-3 last:border-0", !n.is_read && "bg-primary/5")}>
+                <li key={n.id} className={cn("border-b border-border last:border-0", !n.is_read && "bg-primary/5")}>
+                  <Link to={href(n.link)} className="block px-4 py-3 hover:bg-text/4" onClick={() => { setOpen(false); if (!n.is_read) rpc("mark_notifications_read", { _id: n.id }).then(load); }}>
                   <p className="flex items-start gap-2 font-bold">
                     {!n.is_read && <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-hidden />}
                     <span className="min-w-0 break-words">{n.title}</span>
                   </p>
                   <p className="mt-0.5 break-words text-sm text-muted">{n.message}</p>
                   <p className="mt-1 text-xs text-muted/80">{formatDate(n.created_at, locale, { dateStyle: "medium", timeStyle: "short" })}</p>
+                  </Link>
                 </li>
               ))}
             </ul>
+            <Link to={href("/dashboard/notifications")} onClick={() => setOpen(false)} className="relative block border-t border-border px-4 py-3 text-center text-sm font-bold text-primary hover:underline">
+              {locale === "bn" ? "সব notification ও settings" : "All notifications & settings"}
+            </Link>
+            {push !== "unsupported" && (
+              <div className="relative border-t border-border p-3">
+                {push === "denied" || push === "iphone" ? (
+                  <p className="text-sm text-muted">{push === "denied" ? t.notif.pushDenied : t.notif.pushIphone}</p>
+                ) : (
+                  <button type="button" onClick={togglePush} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary/10 px-3 font-bold text-primary">
+                    {push === "on" ? <BellOff className="size-4" aria-hidden /> : <BellRing className="size-4" aria-hidden />}
+                    {push === "on" ? t.notif.pushOff : t.notif.pushOn}
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

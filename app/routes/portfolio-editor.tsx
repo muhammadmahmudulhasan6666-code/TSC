@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { TextField } from "~/components/auth/parts";
@@ -27,8 +27,7 @@ export default function PortfolioEditor() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(
     () =>
-      supabase()
-        .rpc("my_portfolio")
+      rpc("my_portfolio")
         .then(({ data }) => {
           const r = data as R;
           setD(r);
@@ -47,14 +46,14 @@ export default function PortfolioEditor() {
 
   async function buy() {
     setBusy(true);
-    const { data, error } = await supabase().rpc("buy_portfolio");
+    const { data, error } = await rpc("buy_portfolio");
     setBusy(false);
     if (error) return toast.error(error.code === "TS403" ? x.verifiedOnly : t.auth.genericError);
     navigate(href(`/pay/${(data as R).payment_request_id}`));
   }
   async function save() {
     setBusy(true);
-    const { error } = await supabase().rpc("save_portfolio", { _p: f });
+    const { error } = await rpc("save_portfolio", { _p: f });
     setBusy(false);
     if (error) return toast.error(error.code === "TS409" ? "Slug taken" : error.code === "TS422" ? t.account.errContact : t.auth.genericError);
     toast.success(t.account.saved);
@@ -169,7 +168,7 @@ export default function PortfolioEditor() {
                       <b>{l.name}</b> · <a href={`tel:${l.phone}`} className="tabular text-primary">{l.phone}</a> · {l.class_level}
                       {l.message && <span className="block text-muted">{l.message}</span>}
                     </span>
-                    <select value={l.status} onChange={(e) => supabase().rpc("update_lead", { _id: l.id, _status: e.target.value }).then(load)} className="h-9 rounded-full border border-border-strong bg-surface px-2">
+                    <select value={l.status} onChange={(e) => rpc("update_lead", { _id: l.id, _status: e.target.value }).then(load)} className="h-9 rounded-full border border-border-strong bg-surface px-2">
                       <option value="new">new</option>
                       <option value="contacted">contacted</option>
                       <option value="closed">closed</option>

@@ -1,12 +1,12 @@
 import {
   BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, FileSearch, Headphones, History, LayoutDashboard, LineChart,
-  Megaphone, Menu, MessageCircle, Search, Settings, Star, Users, X, Zap,
+  Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, Star, Users, X, Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useLocale } from "~/i18n";
 import { formatNumber } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { Avatar } from "~/components/teachers/teacher-card";
 
@@ -17,7 +17,7 @@ let cache: { at: number; data: Kpis | null; p?: Promise<Kpis | null> } = { at: 0
 export function loadKpis(force = false): Promise<Kpis | null> {
   if (!force && cache.data && Date.now() - cache.at < 60_000) return Promise.resolve(cache.data);
   if (cache.p) return cache.p;
-  cache.p = Promise.resolve(supabase().rpc("admin_kpis"))
+  cache.p = Promise.resolve(rpc("admin_kpis"))
     .then(({ data }) => { cache = { at: Date.now(), data: (data as Kpis) ?? null }; return cache.data; })
     .catch(() => cache.data)
     .finally(() => { cache.p = undefined; });
@@ -44,6 +44,7 @@ export function useAdminNav() {
   return useMemo<{ group: string; items: Item[] }[]>(() => [
     { group: bn ? "ওভারভিউ" : "Overview", items: [
       { to: "/admin", label: bn ? "আজকের কাজ" : "Today", icon: LayoutDashboard },
+      { to: "/admin/activity", label: bn ? "সব খবর" : "Activity", icon: Activity },
       { to: "/admin/analytics", label: bn ? "হিসাব ও প্রবণতা" : "Analytics", icon: LineChart },
     ] },
     { group: bn ? "মানুষ" : "People", items: [
@@ -53,23 +54,29 @@ export function useAdminNav() {
     ] },
     { group: bn ? "টাকা ও সেবা" : "Money & services", items: [
       { to: "/admin/payments", label: x.payments, icon: CreditCard, count: (k) => (k.payments_to_review ?? 0) + (k.refunds_due ?? 0) },
+      { to: "/admin/unlocks", label: bn ? "নম্বর Unlock" : "Contact unlocks", icon: Phone },
       { to: "/admin/matches", label: x.matches, icon: Zap, count: (k) => k.matches_open ?? 0 },
       { to: "/admin/posts", label: x.posts, icon: Megaphone, count: (k) => k.posts_review ?? 0 },
       { to: "/admin/quality", label: x.quality, icon: Star, count: (k) => (k.reviews_pending ?? 0) + (k.trials_disputed ?? 0) },
+      { to: "/admin/portfolios", label: "Premium Portfolio", icon: IdCard },
+      { to: "/admin/referrals", label: bn ? "Referral ও ছাড়" : "Referrals & vouchers", icon: Gift },
     ] },
     { group: bn ? "যোগাযোগ" : "Contact", items: [
       { to: "/admin/messages", label: x.messages, icon: MessageCircle, count: (k) => k.messages_unread ?? 0 },
       { to: "/admin/support", label: x.support, icon: Headphones, count: (k) => k.support_open ?? 0 },
       { to: "/admin/broadcast", label: x.broadcast, icon: Bell },
+      { to: "/admin/emails", label: bn ? "Email ও Push" : "E-mail & push", icon: Mail },
     ] },
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },
       { to: "/admin/content", label: x.content, icon: LayoutDashboard },
+      { to: "/admin/tutorials", label: bn ? "Video Tutorial" : "Video tutorials", icon: PlayCircle },
     ] },
     { group: bn ? "সিস্টেম" : "System", items: [
       { to: "/admin/settings", label: x.settings, icon: Settings },
       { to: "/admin/audit", label: x.audit, icon: History },
+      { to: "/admin/health", label: bn ? "System-এর অবস্থা" : "System health", icon: HeartPulse },
     ] },
   ], [bn, x]);
 }
@@ -138,7 +145,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const s = q.trim();
     if (s.length < 2) { setHits([]); return; }
     const id = setTimeout(() => {
-      Promise.resolve(supabase().rpc("admin_search_users", { _q: s, _limit: 6 })).then(({ data }) => setHits(((data as { items?: Hit[] })?.items ?? []).slice(0, 6))).catch(() => {});
+      Promise.resolve(rpc("admin_search_users", { _q: s, _limit: 6 })).then(({ data }) => setHits(((data as { items?: Hit[] })?.items ?? []).slice(0, 6))).catch(() => {});
     }, 200);
     return () => clearTimeout(id);
   }, [q]);

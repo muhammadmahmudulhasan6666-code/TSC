@@ -29,12 +29,12 @@ import { useLocale } from "~/i18n";
 import { OutcomeCards } from "~/components/site/outcome-card";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { CountUp } from "~/components/fx/count-up";
 import { Reveal, Stagger } from "~/components/fx/reveal";
+import { rpc } from "~/lib/backend";
 
 export const meta = () => [{ title: "Dashboard — TSC" }, { name: "robots", content: "noindex" }];
 
@@ -122,13 +122,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!me) return;
-    const sb = supabase();
-    sb.rpc("my_dashboard").then(({ data }) => setSum(data as Summary));
-    sb.from("vouchers")
-      .select("amount_bdt")
-      .eq("user_id", me.userId)
-      .is("redeemed_at", null)
-      .then(({ data }) => setVoucher((data ?? []).reduce((s, v) => s + v.amount_bdt, 0) || null));
+    rpc("my_dashboard").then(({ data }) => setSum(data as Summary));
+    rpc("my_vouchers").then(({ data }) => setVoucher(((data as { amount_bdt: number }[]) ?? []).reduce((s, v) => s + v.amount_bdt, 0) || null));
   }, [me]);
 
   if (!me) return <div className="min-h-[60svh]" aria-busy="true" />;

@@ -1,16 +1,7 @@
-// Public, read-only API (SECURITY DEFINER RPCs). Plain fetch so it also runs at build time
-// (pre-rendering) where there is no browser session.
-import { SUPABASE_KEY, SUPABASE_URL } from "./supabase";
+// Public reads. They also run at build time (pre-rendering), where there is no visitor.
+import { call } from "./backend";
 
-export async function publicRpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: "POST",
-    headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
-    body: JSON.stringify(args),
-  });
-  if (!res.ok) throw new Error(`${fn}: ${res.status}`);
-  return res.json() as Promise<T>;
-}
+export const publicRpc = call;
 const rpc = publicRpc;
 
 export interface HomeStats {
@@ -103,8 +94,6 @@ export interface ServicePrice {
 
 /** Active service prices (admin-editable in the DB) — pre-rendered into pages, so a price change needs a rebuild or live refresh. */
 export async function getPrices(): Promise<Record<string, ServicePrice>> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/service_prices?select=code,name_bn,name_en,price_bdt&is_active=eq.true`, { headers: { apikey: SUPABASE_KEY } });
-  if (!res.ok) throw new Error(`service_prices: ${res.status}`);
-  const rows = (await res.json()) as ServicePrice[];
+  const rows = await rpc<ServicePrice[]>("service_prices");
   return Object.fromEntries(rows.map((r) => [r.code, r]));
 }

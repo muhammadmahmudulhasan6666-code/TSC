@@ -1,6 +1,6 @@
 // TSC service worker: hashed assets and fonts cache-first; pages network-first with an offline fallback.
-// API calls (Supabase, /api/*) are never cached.
-const VERSION = "tsc-v1";
+// API calls (/api/*) are never cached. A push only wakes this up; the text comes from our own API with the visitor's cookie.
+const VERSION = "tsc-v2";
 const STATIC = `${VERSION}-static`;
 const PAGES = `${VERSION}-pages`;
 
@@ -43,4 +43,25 @@ self.addEventListener("fetch", (e) => {
         .catch(() => caches.match(req).then((hit) => hit || caches.match("/__spa-fallback.html"))),
     );
   }
+});
+
+self.addEventListener("push", (e) => {
+  e.waitUntil(
+    fetch("/api/rpc/my_notifications", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((d) => {
+        const n = d?.items?.find((x) => !x.is_read);
+        return self.registration.showNotification(n?.title || "TSC", { body: n?.message || "নতুন একটা খবর আছে।", icon: "/brand/icon-192.png", badge: "/favicon-64.png", tag: n?.id || "tsc", data: n?.link || "/dashboard" });
+      }),
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((all) => {
+      const open = all.find((c) => new URL(c.url).origin === self.location.origin);
+      return open ? open.focus().then((c) => c.navigate(e.notification.data)) : self.clients.openWindow(e.notification.data);
+    }),
+  );
 });

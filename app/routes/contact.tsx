@@ -34,7 +34,7 @@ export default function Contact() {
     if (!p.message.trim() || (!p.email.trim() && !p.phone.trim())) return toast.error(`${x.email} / ${x.phone}`);
     setBusy(true);
     try {
-      await submitSupport("contact", { name: p.name, email: p.email, phone: p.phone, subject: p.subject, message: p.message }, !!me);
+      await submitSupport("contact", { name: p.name, email: p.email, phone: p.phone, subject: p.subject, message: p.message });
       setDone(true);
     } catch {
       toast.error(t.auth.genericError);

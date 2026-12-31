@@ -7,7 +7,7 @@ import { SUBJECTS } from "~/data/education";
 import { useRequireAuth } from "~/lib/auth";
 import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { uploadFile } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
@@ -36,7 +36,7 @@ export default function MySelling() {
   const [number, setNumber] = useState("");
   const [own, setOwn] = useState(false);
   const pdfRef = useRef<HTMLInputElement>(null);
-  const load = useCallback(() => supabase().rpc("seller_dashboard").then(({ data }) => setD(data as R)), []);
+  const load = useCallback(() => rpc("seller_dashboard").then(({ data }) => setD(data as R)), []);
   useEffect(() => {
     if (me) load();
   }, [me, load]);
@@ -58,7 +58,7 @@ export default function MySelling() {
     if (findContact(`${f.title} ${f.description}`)) return setError(t.account.errContact);
     setBusy(true);
     setError(null);
-    const { error: e } = await supabase().rpc("submit_note", { _p: f });
+    const { error: e } = await rpc("submit_note", { _p: f });
     setBusy(false);
     if (e) return setError(e.code === "TS422" ? t.account.errContact : t.auth.genericError);
     toast.success(x.storySent);
@@ -175,8 +175,7 @@ export default function MySelling() {
             className="justify-self-start"
             disabled={!amount || !number}
             onClick={() =>
-              supabase()
-                .rpc("request_payout", { _amount: Number(amount), _method: "bkash", _number: number })
+              rpc("request_payout", { _amount: Number(amount), _method: "bkash", _number: number })
                 .then(({ error: e }) => {
                   if (e) toast.error(e.message);
                   else {

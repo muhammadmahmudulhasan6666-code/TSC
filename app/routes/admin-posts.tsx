@@ -1,4 +1,5 @@
-import { AlertTriangle, Check, Loader2, Save, ShieldAlert, Trash2, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Plus, Save, Trash2, X } from "lucide-react";
+import { Link } from "react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
@@ -9,9 +10,9 @@ import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatTaka } from "~/lib/format";
 import { adminListPosts, adminModeratePost, adminRemovePost, adminSetPostNote, type AdminPost } from "~/lib/posts";
 import { cn } from "~/lib/cn";
+import { AdminPage, CsvButton } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
-import { Reveal } from "~/components/fx/reveal";
 
 export const meta = () => [{ title: "Tuition posts — TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -122,9 +123,9 @@ function PostRow({ p, reload }: { p: AdminPost; reload: () => void }) {
 }
 
 export default function AdminPosts() {
-  const { t } = useLocale();
+  const { t, locale, href } = useLocale();
   const x = t.posts.admin;
-  const { me, ready } = useRequireAuth();
+  const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
   const [tab, setTab] = useState<(typeof TABS)[number]>("pending_review");
   const [rows, setRows] = useState<AdminPost[] | null>(null);
@@ -139,19 +140,21 @@ export default function AdminPosts() {
     if (isAdmin) load();
   }, [isAdmin, load]);
 
-  if (ready && me && !isAdmin) {
-    return (
-      <div className="container-page grid min-h-[50svh] place-items-center text-center text-muted">
-        <ShieldAlert className="size-10" aria-hidden />
-      </div>
-    );
-  }
-
   return (
-    <div className="container-page grid grid-cols-1 gap-5 pb-24 pt-8 sm:pt-12 [&>*]:min-w-0">
-      <Reveal from="blur">
-        <h1 className="text-3xl sm:text-4xl">{x.title}</h1>
-      </Reveal>
+    <AdminPage
+      title={x.title}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link to={href("/tuition-posts/new?for=guardian")}>
+              <Plus aria-hidden />
+              {locale === "bn" ? "অভিভাবকের হয়ে Post" : "Post for a guardian"}
+            </Link>
+          </Button>
+          <CsvButton name="tsc-posts" rows={rows?.map(({ author, ...p }) => ({ ...p, author: author.tsc_id })) ?? null} />
+        </div>
+      }
+    >
       <div className="-mx-4 overflow-x-auto px-4" role="tablist">
         <div className="flex w-max gap-2">
           {TABS.map((k) => (
@@ -182,6 +185,6 @@ export default function AdminPosts() {
           ))}
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 }

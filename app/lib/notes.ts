@@ -1,5 +1,4 @@
 import { publicRpc } from "./api";
-import { supabase } from "./supabase";
 
 export interface NoteCard {
   id: string;
@@ -27,20 +26,13 @@ export interface NoteQuery { q?: string; subject?: string; cls?: string; type?: 
 export interface Facet { v: string; n: number }
 export interface NoteFacets { subjects: Facet[]; classes: Facet[]; types: Facet[] }
 
-/** Lists live notes; logged-in calls go through the user's session so "owned" is filled in. */
-export async function listNotes(query: NoteQuery, signedIn: boolean): Promise<NoteCard[]> {
+/** Lists live notes; "owned" is filled in for a signed-in buyer. */
+export async function listNotes(query: NoteQuery): Promise<NoteCard[]> {
   const args = {
     _q: query.q || null, _subject: query.subject || null, _class: query.cls || null,
     _type: query.type || null, _seller: query.seller || null, _sort: query.sort || "popular",
   };
-  const call = async (a: Record<string, unknown>): Promise<NoteCard[]> => {
-    if (!signedIn) return publicRpc<NoteCard[]>("list_notes", a);
-    const r = await supabase().rpc("list_notes", a);
-    if (r.error) throw r.error;
-    return r.data as NoteCard[];
-  };
-  // Until the 2026-12-30 migration is applied, the older list_notes(_q, _subject) is what exists.
-  return call(args).catch(() => call({ _q: args._q, _subject: args._subject }));
+  return publicRpc<NoteCard[]>("list_notes", args);
 }
 
 export const getNoteFacets = () => publicRpc<NoteFacets>("note_facets").catch(() => ({ subjects: [], classes: [], types: [] }) as NoteFacets);

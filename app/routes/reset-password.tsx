@@ -3,44 +3,31 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
-import { authErrorKey, passwordStrength } from "~/lib/auth";
-import { supabase } from "~/lib/supabase";
+import { authErrorKey, passwordStrength, useAuth } from "~/lib/auth";
 import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField } from "~/components/auth/parts";
+import { auth } from "~/lib/backend";
 
 export const meta = () => [{ title: "New password — TSC" }, { name: "robots", content: "noindex" }];
 
 type Stage = "checking" | "ready" | "expired";
 
-/**
- * Landing page of the reset email. The link carries a recovery session in the URL hash
- * (implicit flow), which supabase-js picks up on load — so it works on any device.
- */
+/** Landing page of the reset mail. The one-hour token sits after the # of the link, so it never reaches a server log. */
 export default function ResetPassword() {
   const { t, href } = useLocale();
   const a = t.auth;
   const navigate = useNavigate();
   const [stage, setStage] = useState<Stage>("checking");
+  const { refresh } = useAuth();
+  const [token, setToken] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const sb = supabase();
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    if (hash.get("error")) return setStage("expired");
-    const { data } = sb.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || (session && hash.get("type") === "recovery")) setStage("ready");
-    });
-    // Give supabase-js a moment to read the hash; no session afterwards means a dead link.
-    const timer = setTimeout(async () => {
-      const { data: s } = await sb.auth.getSession();
-      setStage((cur) => (cur === "checking" ? (s.session ? "ready" : "expired") : cur));
-    }, 1500);
-    return () => {
-      data.subscription.unsubscribe();
-      clearTimeout(timer);
-    };
+    const found = new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
+    setToken(found);
+    auth.checkReset(found).then(({ data }) => setStage(data === true ? "ready" : "expired"));
   }, []);
 
   async function onSubmit(e: React.FormEvent) {
@@ -48,9 +35,12 @@ export default function ResetPassword() {
     if (password.length < 8 || passwordStrength(password) < 2) return setError(a.weakPassword);
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase().auth.updateUser({ password });
-    setBusy(false);
-    if (err) return setError(a[authErrorKey(err)] ?? a.genericError);
+    const { error: err } = await auth.saveReset(token, password);
+    if (err) {
+      setBusy(false);
+      return setError(a[authErrorKey(err)] ?? a.genericError);
+    }
+    await refresh();
     toast.success(a.resetDone);
     navigate(href("/dashboard"), { replace: true });
   }

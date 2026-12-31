@@ -1,6 +1,6 @@
 // MathSprint client API (migration 1800). Public reads use plain fetch so pages pre-render.
 import { publicRpc } from "./api";
-import { supabase } from "./supabase";
+import { call } from "./backend";
 
 export type Tier = "junior" | "mid" | "senior";
 export const TIERS: Tier[] = ["junior", "mid", "senior"];
@@ -57,12 +57,6 @@ export interface BoardRow {
   name: string;
   institution_name: string | null;
   badge: string | null;
-}
-
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
 }
 
 /** Signed-in → includes "me"; build time / logged out → public part only. */

@@ -26,7 +26,7 @@ export default function NoteSeller() {
   useEffect(() => {
     publicRpc<Seller | null>("note_seller", { _tsc_id: tscId }).then(setSeller).catch(() => setSeller(null));
     // Until the new list_notes exists, the fallback returns every note without seller ids, so this shows none rather than wrong ones.
-    listNotes({ seller: tscId, sort: "popular" }, !!me).then((r) => setNotes(r.filter((n) => n.seller_tsc_id?.toUpperCase() === tscId.toUpperCase()))).catch(() => {});
+    listNotes({ seller: tscId, sort: "popular" }).then((r) => setNotes(r.filter((n) => n.seller_tsc_id?.toUpperCase() === tscId.toUpperCase()))).catch(() => {});
   }, [tscId, me]);
 
   return (

@@ -16,10 +16,10 @@ import { Avatar, TrustRing, rateLabel } from "~/components/teachers/teacher-card
 import { useAuth } from "~/lib/auth";
 import { moneyErrorKey, requestContactUnlock } from "~/lib/money";
 import { getTeacherReviews, type PublicReview } from "~/lib/trials";
-import { SUPABASE_KEY, SUPABASE_URL } from "~/lib/supabase";
 import { DAYS } from "~/data/education";
 import { SaveButton } from "~/components/teachers/save-button";
 import { cn } from "~/lib/cn";
+import { call } from "~/lib/backend";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const [teacher, reviews] = await Promise.all([getPublicTeacher(params.tscId), getTeacherReviews(params.tscId).catch(() => [])]);
@@ -118,14 +118,8 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   useEffect(() => {
     getPublicTeacher(tscId).then(setP).catch(() => {});
     getTeacherReviews(tscId).then(setReviews).catch(() => {});
-    const call = (fn: string, body: object) =>
-      fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" }, body: JSON.stringify(body) });
-    call("get_teacher_extras", { _tsc_id: tscId })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((e) => e && setExtras(e))
-      .catch(() => {});
-    // Count the view as the signed-in visitor when there is one (dedupes repeat views).
-    import("~/lib/supabase").then(({ supabase }) => supabase().rpc("log_profile_view", { _tsc_id: tscId, _source: document.referrer ? "link" : "direct" }));
+    call<typeof extras>("get_teacher_extras", { _tsc_id: tscId }).then((e) => e && setExtras(e)).catch(() => {});
+    call("log_profile_view", { _tsc_id: tscId, _source: document.referrer ? "link" : "direct" }).catch(() => {});
   }, [tscId]);
 
   if (!p) return <ErrorState code="404" title={x.notFoundTitle} body={x.notFoundBody} action={x.back} homeHref={href("/teachers")} />;

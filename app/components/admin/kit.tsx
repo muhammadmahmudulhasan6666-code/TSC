@@ -1,17 +1,14 @@
 import { Download, Loader2, ShieldAlert } from "lucide-react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
-import { supabase } from "~/lib/supabase";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { AdminShell } from "./shell";
 
-export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
+export { call as rpc } from "~/lib/backend";
+
 
 /** Runs an admin action with a toast; returns true on success. */
 export async function act(fn: () => Promise<unknown>, okText: string): Promise<boolean> {
@@ -80,6 +77,39 @@ export function Spinner() {
     <div className="grid place-items-center py-16 text-primary">
       <Loader2 className="size-8 animate-spin" aria-hidden />
     </div>
+  );
+}
+
+export interface Who { user_id?: string; tsc_id?: string; full_name?: string | null; photo_url?: string | null }
+/** A person's name; opens their full account in the Users page. */
+export function Person({ p, phone }: { p?: Who | null; phone?: string | null }) {
+  const { href } = useLocale();
+  if (!p?.tsc_id) return <span className="text-muted">—</span>;
+  return (
+    <span className="min-w-0">
+      <Link to={href(`/admin/users?q=${encodeURIComponent(p.tsc_id)}`)} className="font-bold hover:text-primary hover:underline">
+        {p.full_name?.trim() || p.tsc_id}
+      </Link>{" "}
+      <span className="tabular text-xs text-muted">{p.tsc_id}</span>
+      {phone && (
+        <a href={`tel:${phone}`} className="tabular block text-sm font-bold text-primary">
+          {phone}
+        </a>
+      )}
+    </span>
+  );
+}
+
+export function Stats({ items }: { items: [label: string, value: React.ReactNode, bad?: boolean][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {items.map(([label, value, bad]) => (
+        <div key={label} className="glass min-w-0 rounded-[20px] p-4">
+          <dd className={cn("tabular text-2xl font-bold", bad && "text-danger")}>{value}</dd>
+          <dt className="mt-1 text-sm leading-snug text-muted">{label}</dt>
+        </div>
+      ))}
+    </dl>
   );
 }
 

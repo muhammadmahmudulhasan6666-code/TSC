@@ -2,6 +2,7 @@
 import type { Row } from "./db.ts";
 import { account, newUserRows, qualifyReferrals } from "./account.ts";
 import { admin, autoUnsuspend } from "./admin.ts";
+import { alertAdmins, control, SETTING_DEFAULTS, settingOr, tellAdmins } from "./control.ts";
 import { content } from "./content.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
@@ -15,11 +16,15 @@ type Fn = (c: Ctx, a: any) => any;
 const reads: Record<string, Fn> = {
   service_prices: (c) => c.db.all("SELECT code, name_bn, name_en, price_bdt FROM service_prices WHERE is_active ORDER BY code"),
   my_vouchers: (c) => c.db.all("SELECT id, amount_bdt FROM vouchers WHERE user_id = ? AND redeemed_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY created_at", c.uid, c.db.now),
-  my_notifications: (c) => ({
-    items: c.db.all("SELECT id, type, title, message, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 20", c.uid),
-    unread: c.db.count("notifications", { user_id: c.uid, is_read: false }),
-  }),
-  mark_notifications_read: (c) => void c.db.update("notifications", { is_read: true }, { user_id: c.uid, is_read: false }),
+  /** This browser wants notifications. Only the browsers' own push services are accepted as an address. */
+  push_on(c, a) {
+    const url = URL.parse(str(a._endpoint) ?? "");
+    if (url?.protocol !== "https:" || url.href.length > 1000 || !/(^|\.)(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/.test(url.hostname)) fail("unknown push service", "TS422");
+    c.db.del("push_subscriptions", { endpoint: url!.href });
+    c.db.insert("push_subscriptions", { endpoint: url!.href, user_id: c.uid, p256dh: "", auth: "", created_at: c.db.now }); // keys unused: pushes carry no content
+    c.db.del("push_subscriptions", ["user_id = ?1 AND endpoint NOT IN (SELECT endpoint FROM push_subscriptions WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 5)", c.uid]);
+  },
+  push_off: (c, a) => void c.db.del("push_subscriptions", { endpoint: str(a._endpoint), user_id: c.uid }),
   /** The paid book of my tier, or null. */
   ms_companion_key(c, a) {
     const r = c.db.get("ms_registrations", { user_id: c.uid, edition: str(a._edition), companion_status: "paid" });
@@ -28,16 +33,20 @@ const reads: Record<string, Fn> = {
   admin_notices: (c) => (isAdmin(c) ? c.db.find("notices", {}, "ORDER BY published_at DESC LIMIT 50") : null),
   admin_ms_editions: (c) => (isAdmin(c) ? c.db.all("SELECT code FROM ms_editions ORDER BY exam_at DESC").map((r) => r.code) : null),
   admin_prices: (c) => (isAdmin(c) ? c.db.all("SELECT code, name_bn, name_en, price_bdt, is_active FROM service_prices ORDER BY code") : null),
-  admin_settings: (c) => (isAdmin(c) ? c.db.all("SELECT key, value, description FROM platform_settings ORDER BY key") : null),
+  admin_settings(c) {
+    if (!isAdmin(c)) return null;
+    const rows = c.db.all("SELECT key, value, description FROM platform_settings WHERE key NOT IN ('registration', 'notifications', 'maintenance_mode') ORDER BY key");
+    return [...rows, ...Object.keys(SETTING_DEFAULTS).map((key) => ({ key, value: settingOr(c, key), description: null }))];
+  },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, mathsprint, money, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, mathsprint, money, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(
   ("service_prices list_portfolio_slugs portfolio_offer get_portfolio submit_portfolio_lead get_public_settings get_home_stats search_teachers get_teacher_filters list_public_teacher_ids get_public_teacher resolve_teacher_ref " +
     "resolve_portfolio_slug note_facets note_seller list_notes list_tuition_posts ms_overview get_teacher_reviews count_material_download get_teacher_extras submit_support_request log_profile_view ms_leaderboard ms_certificate " +
-    "list_free_materials get_note community_feed list_success_stories").split(" "),
+    "list_free_materials get_note community_feed list_success_stories list_tutorials").split(" "),
 );
 
 /** Arguments that may hold a list or an object; all others must be plain values, so an id can never turn into a wider query. */
@@ -51,7 +60,11 @@ export function call(c: Ctx, fn: string, args: any): any {
     a[k] = v;
   }
   for (const k of ["_p", "_sub"]) if (a[k] != null && (typeof a[k] !== "object" || Array.isArray(a[k]))) fail(`bad argument ${k}`, "TS422");
-  return f(c, a) ?? null;
+  const down = settingOr(c, "maintenance_mode");
+  if (down.on && !fn.startsWith("get_") && !isAdmin(c)) fail(down.message || "TSC is being updated", "TS503");
+  const out = f(c, a) ?? null;
+  alertAdmins(c, fn);
+  return out;
 }
 
 // ── Sign-in ── (password hashing happens outside, in the tsc-password worker)
@@ -98,9 +111,12 @@ export const EMAIL_OK = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 export function signUp(c: Ctx, p: Row, hash: string): string {
   const email = mail(p.email), D = c.db;
   if (D.has("auth_users", ["lower(email) = ?", email])) fail("email already registered", "user_already_exists");
+  const role = p.role === "teacher" ? "teacher" : "student";
+  if (!settingOr(c, "registration")[role]) fail("sign-up is paused", "signup_closed");
   const id = crypto.randomUUID(), meta = { full_name: nt(p.full_name), role: p.role === "teacher" ? "teacher" : "student" };
   D.insert("auth_users", { id, email, encrypted_password: hash, raw_app_meta_data: { provider: "email", providers: ["email"] }, raw_user_meta_data: meta, updated_at: D.now });
   newUserRows(c, id, meta);
+  tellAdmins(c, role === "teacher" ? "নতুন teacher যোগ দিয়েছেন" : "নতুন student যোগ দিয়েছেন", meta.full_name ?? email, `/admin/users?open=${id}`);
   return id;
 }
 /** A one-hour, single-use link. Returns the address to mail, or null when there is nobody to mail. */

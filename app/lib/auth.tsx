@@ -1,8 +1,7 @@
-import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { localeFromPath, localizePath } from "~/i18n";
-import { supabase } from "./supabase";
+import { auth, rpc, type SessionUser } from "./backend";
 
 export type Role = "student" | "teacher" | "admin" | "super_admin";
 
@@ -23,80 +22,63 @@ const IMPORT_CUTOFF = Date.parse("2026-10-01T12:00:00Z");
 
 interface AuthState {
   ready: boolean; // false until the stored session has been read
-  session: Session | null;
   me: Me | null;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthState>({ ready: false, session: null, me: null, refresh: async () => {}, signOut: async () => {} });
+const AuthContext = createContext<AuthState>({ ready: false, me: null, refresh: async () => {}, signOut: async () => {} });
 
 const rank: Record<Role, number> = { super_admin: 4, admin: 3, teacher: 2, student: 1 };
 
-async function loadMe(session: Session): Promise<Me> {
-  const sb = supabase();
-  const uid = session.user.id;
-  const [{ data: roleRows }, { data: t }, { data: s }] = await Promise.all([
-    sb.from("user_roles").select("role").eq("user_id", uid),
-    sb.from("teacher_profiles").select("full_name, tsc_id, profile_photo_url").eq("user_id", uid).maybeSingle(),
-    sb.from("student_profiles").select("full_name, tsc_id, profile_photo_url").eq("user_id", uid).maybeSingle(),
-  ]);
-  const roles = ((roleRows ?? []).map((r) => r.role) as Role[]).sort((a, b) => rank[b] - rank[a]);
-  const profile = t ?? s;
+function toMe(u: SessionUser): Me {
+  const roles = (u.roles as Role[]).sort((a, b) => rank[b] - rank[a]);
   return {
-    userId: uid,
-    email: session.user.email ?? "",
+    userId: u.id,
+    email: u.email,
     roles,
     primaryRole: roles[0] ?? "student",
-    fullName: profile?.full_name ?? (session.user.user_metadata?.full_name as string | undefined) ?? null,
-    tscId: profile?.tsc_id ?? null,
-    photoUrl: profile?.profile_photo_url ?? null,
-    isLegacy: Date.parse(session.user.created_at) < IMPORT_CUTOFF,
+    fullName: u.full_name,
+    tscId: u.tsc_id,
+    photoUrl: u.photo_url,
+    isLegacy: Date.parse(u.created_at) < IMPORT_CUTOFF,
   };
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [session, setSession] = useState<Session | null>(null);
   const [me, setMe] = useState<Me | null>(null);
 
-  const sync = useCallback(async (s: Session | null) => {
-    setSession(s);
-    setMe(s ? await loadMe(s).catch(() => null) : null);
-    if (s) {
-      // A visitor who arrived through /r/:code gets linked to their inviter right after signing up.
-      import("~/routes/referral-redirect").then(({ claimStoredReferral }) => claimStoredReferral((fn, args) => supabase().rpc(fn, args)));
-    }
+  const refresh = useCallback(async () => {
+    const u = await auth.me().catch(() => null);
+    setMe(u && toMe(u));
     setReady(true);
+    // A visitor who arrived through /r/:code gets linked to their inviter right after signing up.
+    if (u) import("~/routes/referral-redirect").then(({ claimStoredReferral }) => claimStoredReferral(rpc));
   }, []);
 
   useEffect(() => {
-    const sb = supabase();
-    sb.auth.getSession().then(({ data }) => sync(data.session));
-    // Defer profile loading out of the auth callback (supabase-js warns against awaiting inside it).
-    const { data } = sb.auth.onAuthStateChange((_event, s) => setTimeout(() => sync(s), 0));
-    return () => data.subscription.unsubscribe();
-  }, [sync]);
+    refresh();
+  }, [refresh]);
 
-  const value: AuthState = {
-    ready,
-    session,
-    me,
-    refresh: async () => sync((await supabase().auth.getSession()).data.session),
-    signOut: async () => {
-      await supabase().auth.signOut();
-      await sync(null);
-    },
-  };
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  const signOut = useCallback(async () => {
+    await import("./push").then((p) => p.pushOff()).catch(() => {});
+    await auth.logout();
+    setMe(null);
+  }, []);
+  return <AuthContext.Provider value={{ ready, me, refresh, signOut }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);
 
-/** Maps Supabase auth errors to a dictionary key. */
+/** Maps sign-in errors to a dictionary key. */
 export function authErrorKey(err: { code?: string; message?: string; status?: number } | null) {
   const code = err?.code ?? "";
   const msg = (err?.message ?? "").toLowerCase();
+  if (code === "account_suspended") return "suspended" as const;
+  if (code === "link_expired") return "linkExpiredBody" as const;
+  if (code === "signup_closed") return "signupClosed" as const;
+  if (code === "offline") return "offline" as const;
   if (code === "invalid_credentials" || msg.includes("invalid login")) return "invalidCredentials" as const;
   if (code === "user_already_exists" || code === "email_exists" || msg.includes("already registered")) return "emailTaken" as const;
   if (code === "weak_password" || msg.includes("password should")) return "weakPassword" as const;

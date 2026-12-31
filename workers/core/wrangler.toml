@@ -1,0 +1,27 @@
+# Deploy: npx wrangler deploy --config workers/core/wrangler.toml   (before the site)
+# Secrets (npx wrangler secret put … --config workers/core/wrangler.toml): OPS_KEY, RESEND_API_KEY, VAPID_KEY
+name = "tsc-core"
+main = "index.ts"
+compatibility_date = "2026-06-01"
+workers_dev = true # only /ops/* answers, with OPS_KEY
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "CORE"
+class_name = "Core"
+
+[[durable_objects.bindings]]
+name = "PASSWORD"
+class_name = "PasswordHasher"
+script_name = "tsc-password"
+
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "tsc-private"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Core"]

@@ -76,7 +76,7 @@ export default function AdminVerification() {
   const needle = q.trim().toLowerCase();
   const shown = (rows ?? []).filter(
     (r) =>
-      (!docsOnly || tab === "verified" || tab === "rejected" || (r.documents?.length ?? 0) > 0) &&
+      (!docsOnly || (tab !== "pending" && tab !== "all") || (r.documents?.length ?? 0) > 0) &&
       (!needle || [r.full_name, r.email, r.tsc_id, r.phone_number, r.university_name].some((v) => String(v ?? "").toLowerCase().includes(needle))),
   );
 
@@ -85,10 +85,10 @@ export default function AdminVerification() {
       <Tabs value={tab} onChange={setTab} items={TABS.map((k) => [k, k === "all" ? x.all : t.account.verification[k as keyof typeof t.account.verification]] as [typeof k, string])} />
       <div className="flex flex-wrap items-center gap-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={x.search} className="h-11 min-w-0 flex-1 rounded-full border border-border-strong bg-surface/80 px-4 focus:border-primary focus:outline-none" />
-        <label className="glass inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold">
+        {(tab === "pending" || tab === "all") && (<label className="glass inline-flex h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold">
           <input type="checkbox" checked={docsOnly} onChange={(e) => setDocsOnly(e.target.checked)} className="size-4 accent-[var(--color-primary)]" />
           {bn ? "শুধু যাঁরা document দিয়েছেন" : "Only those who sent documents"}
-        </label>
+        </label>)}
         {rows && <span className="text-sm text-muted">{bn ? `মোট ${rows.length}, দেখাচ্ছে ${shown.length}` : `${shown.length} of ${rows.length}`}</span>}
       </div>
       {!rows ? (

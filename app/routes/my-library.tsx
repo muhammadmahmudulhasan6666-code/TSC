@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatDate } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { noteFileUrl } from "~/lib/upload";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -30,7 +30,7 @@ export default function MyLibrary() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => {
-    if (me) supabase().rpc("my_library").then(({ data }) => setItems((data as Item[]) ?? []));
+    if (me) rpc("my_library").then(({ data }) => setItems((data as Item[]) ?? []));
   }, [me]);
 
   return (

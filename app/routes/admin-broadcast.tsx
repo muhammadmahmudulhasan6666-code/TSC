@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useLocale } from "~/i18n";
 import { DISTRICTS } from "~/data/geo";
 import { formatDate, formatNumber } from "~/lib/format";
-import { supabase } from "~/lib/supabase";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
@@ -34,18 +33,14 @@ export default function AdminBroadcast() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState("");
+  const [mail, setMail] = useState(false);
   const [count, setCount] = useState<number | null>(null);
   const [notices, setNotices] = useState<Notice[]>([]);
   const [n, setN] = useState<Partial<Notice>>({ audience: "all", pinned: false });
   const audience = district ? `district:${district}` : aud;
 
   const loadNotices = () =>
-    supabase()
-      .from("notices")
-      .select("*")
-      .order("published_at", { ascending: false })
-      .limit(50)
-      .then(({ data }) => setNotices((data as Notice[]) ?? []));
+    rpc<Notice[] | null>("admin_notices").then((d) => setNotices(d ?? []));
   useEffect(() => {
     loadNotices();
   }, []);
@@ -74,6 +69,13 @@ export default function AdminBroadcast() {
             <textarea className={area} rows={4} value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} />
           </Field>
           <TextField label={x.link} value={link} onChange={(e) => setLink(e.target.value)} placeholder="/mathsprint" />
+          <label className="flex items-start gap-3">
+            <input type="checkbox" checked={mail} onChange={(e) => setMail(e.target.checked)} className="mt-0.5 size-5 accent-[var(--primary)]" />
+            <span>
+              <b>{locale === "bn" ? "Email-ও পাঠান" : "Send by e-mail too"}</b>
+              <span className="block text-sm text-muted">{locale === "bn" ? "দিনে প্রায় ৫৫টা করে যায়, তাই বেশি মানুষ হলে কয়েক দিন লাগে। App আর phone-এ সাথে সাথেই যায়।" : "About 55 go out a day, so a large group takes a few days. In the app and on phones it arrives at once."}</span>
+            </span>
+          </label>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" onClick={() => rpc<number>("admin_broadcast", { _audience: audience, _title: title || "-", _body: body || "-", _dry_run: true }).then(setCount)}>
               <Eye aria-hidden />
@@ -88,7 +90,7 @@ export default function AdminBroadcast() {
               disabled={!title.trim() || !body.trim() || count === null}
               onClick={() =>
                 window.confirm(`${x.confirm} (${count} ${x.recipients})`) &&
-                act(() => rpc("admin_broadcast", { _audience: audience, _title: title.trim(), _body: body.trim(), _link: link.trim() || null }), x.sent).then(
+                act(() => rpc("admin_broadcast", { _audience: audience, _title: title.trim(), _body: body.trim(), _link: link.trim() || null, _mail: mail }), x.sent).then(
                   (ok) => ok && (setTitle(""), setBody(""), setLink(""), setCount(null)),
                 )
               }

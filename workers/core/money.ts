@@ -157,6 +157,7 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
   respond_contact_unlock(c, a) {
     const u = c.db.get("contact_unlocks", { id: a._unlock, target_id: mustLogin(c) }) ?? fail("request not found", "TS404");
     if (u.status !== "pending_teacher") fail("request is no longer open");
+    if (a._accept && !phoneOf(c, u.target_id)) fail("add your mobile number to your profile first", "TS422"); // the other side pays for this number
     c.db.update("contact_unlocks", { status: a._accept ? "accepted" : "rejected", responded_at: c.db.now, response_note: left(a._note, 200) }, { id: u.id });
     if (a._accept) notify(c, u.requester_id, "contact_unlocked", "নম্বর Unlock হয়েছে 🎉", "আপনার request গ্রহণ করা হয়েছে। এখন নম্বর দেখতে পারবেন — আজই যোগাযোগ করুন।", { unlock_id: u.id });
     else {

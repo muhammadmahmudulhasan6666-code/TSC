@@ -22,7 +22,7 @@ export const PAGES: Record<string, Bi> = {
       title: "কীভাবে কাজ করে — TSC",
       description: "TSC-তে verified teacher খোঁজা, যোগাযোগ, free trial আর Smart Match — ধাপে ধাপে।",
       eyebrow: "৩ ধাপে সঠিক teacher",
-      lead: "খোঁজা free, Tuition Post free, Trial class free। শুধু নম্বর Unlock বা Smart Match-এর মতো বাড়তি সেবায় সামান্য ফি — তাও ফেরতের নিশ্চয়তাসহ।",
+      lead: "খোঁজা free, Tuition Post free, Trial class free। নম্বর Unlock বা Smart Match-এর মতো বাড়তি সেবায় নির্দিষ্ট ফি, ফেরতের নিশ্চয়তাসহ।",
       blocks: [
         { h: "১. খুঁজুন বা Post দিন", p: "Teacher খুঁজুন পাতায় এলাকা, subject, university আর বাজেট দিয়ে filter করুন — প্রতিটা teacher NID ও University ID দিয়ে যাচাই করা। অথবা free Tuition Post দিন, আগ্রহী teacher-রা নিজেরাই hand raise করবেন।" },
         { h: "২. যোগাযোগ করুন", p: "পছন্দের teacher-এর নম্বর ৳১০০-তে Unlock করুন। Teacher Accept করলে দুজনের নম্বর দুজনের কাছে খুলে যায়; Reject করলে বা ৭২ ঘণ্টায় উত্তর না দিলে পুরো টাকা ফেরত। চাইলে Smart Match নিন — TSC নিজেই একজন dedicated teacher বেছে দেবে।" },
@@ -51,7 +51,7 @@ export const PAGES: Record<string, Bi> = {
       lead: "ভালো teacher খুঁজে পাওয়া থেকে পরীক্ষার প্রস্তুতি — সব এক জায়গায়।",
       blocks: [
         { h: "যা পাচ্ছেন", list: ["NID ও University ID-তে যাচাই করা teacher", "Free trial class, তারপর সিদ্ধান্ত", "MathSprint — দেশসেরা দ্রুত গণিত প্রতিযোগিতা, certificate সহ", "MyNotes — topper-দের নোট, Free Materials — বিনামূল্যে শিট ও সমাধান", "আলাপ-সালাপ community আর 1-click support"] },
-        { h: "নিরাপত্তা", p: "আপনার নম্বর কেউ দেখতে পায় না যতক্ষণ না আপনি নিজে যোগাযোগ শুরু করেন। সব লেখায় ফোন নম্বর/link আটকানো থাকে, আর যেকোনো সমস্যায় WhatsApp-এ সরাসরি admin।" },
+        { h: "নিরাপত্তা", p: "আপনার নম্বর আপনার নিয়ন্ত্রণে: দেখা যাবে শুধু আপনি যোগাযোগ শুরু করলে। আর যেকোনো দরকারে WhatsApp-এ সরাসরি admin।" },
       ],
     },
     en: {
@@ -61,7 +61,7 @@ export const PAGES: Record<string, Bi> = {
       lead: "From finding a great teacher to exam prep — all in one place.",
       blocks: [
         { h: "What you get", list: ["Teachers verified with national and university ID", "A free trial class before you decide", "MathSprint — the country's fastest maths contest, with certificates", "MyNotes — toppers' notes; Free Materials — free sheets and solutions", "Alap-Salap community and 1-click support"] },
-        { h: "Safety", p: "Nobody sees your number until you start a connection yourself. Phone numbers and links are blocked in all free text, and admin is one WhatsApp tap away." },
+        { h: "Safety", p: "You control your number: it is shown only when you start a connection yourself. And the admin is one WhatsApp tap away." },
       ],
     },
   },
@@ -72,8 +72,8 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "অভিভাবক",
       lead: "সন্তানের পড়াশোনায় বিশ্বাসই আসল — তাই TSC-র প্রতিটা teacher যাচাই করা, আর প্রতিটা ফি ফেরতযোগ্য যতক্ষণ না সেবা পান।",
       blocks: [
-        { h: "কেন TSC", list: ["NID + University ID যাচাই, profile-এ review আর Trust Score", "বাসায় আসার আগে free trial", "Smart Match: চাহিদা জানান, TSC নিজে বেছে দেবে", "TSC কোনো commission নেয় না — বেতন সরাসরি teacher-কে", "লুকানো ফি নেই, সুদ নেই, অনিশ্চিত কিছুর জন্য টাকা নেই"] },
-        { h: "সমস্যা হলে", p: "Trial বা teacher নিয়ে যেকোনো অভিযোগ admin সরাসরি দেখেন। WhatsApp-এ বা 1-click support-এ জানান — আমরা call করব।" },
+        { h: "কেন TSC", list: ["NID + University ID যাচাই, profile-এ review আর Trust Score", "বাসায় আসার আগে free trial", "Smart Match: চাহিদা জানান, TSC নিজে বেছে দেবে", "বেতন সরাসরি teacher-কে দেবেন", "স্বচ্ছ, হালাল ফি, শুরুতেই পুরোটা জানা"] },
+        { h: "আমরা পাশে আছি", p: "Trial বা teacher নিয়ে যা-ই বলতে চান, admin নিজে শোনেন। WhatsApp-এ বা 1-click support-এ জানান, আমরা call করব।" },
       ],
     },
     en: {
@@ -82,8 +82,8 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "Guardians",
       lead: "Trust is everything in your child's education — so every TSC teacher is verified, and every fee is refundable until you get the service.",
       blocks: [
-        { h: "Why TSC", list: ["National + university ID checks, reviews and a Trust Score", "A free trial before regular classes", "Smart Match: tell us your needs, TSC picks the teacher", "No commission — you pay the teacher directly", "No hidden fees, no interest, no paying for uncertain outcomes"] },
-        { h: "If something goes wrong", p: "Admins handle every complaint about a trial or teacher personally. Message us on WhatsApp or via 1-click support — we'll call you." },
+        { h: "Why TSC", list: ["National + university ID checks, reviews and a Trust Score", "A free trial before regular classes", "Smart Match: tell us your needs, TSC picks the teacher", "You pay the teacher directly", "Clear, halal fees, all known upfront"] },
+        { h: "We are here for you", p: "Whatever you want to tell us about a trial or teacher, an admin listens personally. Message us on WhatsApp or 1-click support and we'll call you." },
       ],
     },
   },
@@ -114,9 +114,9 @@ export const PAGES: Record<string, Bi> = {
       title: "আমাদের কথা — TSC",
       description: "TSC — Trust · Success · Care। বিশ্বাস থেকে সাফল্য, যত্নের মধ্য দিয়ে।",
       eyebrow: "Trust · Success · Care",
-      lead: "TSC শুরু হয়েছিল একটা সহজ প্রশ্ন থেকে: ভালো teacher খুঁজতে কেন এত অনিশ্চয়তা? আমরা প্রতিটা teacher যাচাই করি, প্রতিটা ফি স্বচ্ছ রাখি, আর student-এর সাফল্যকেই আসল মাপকাঠি মানি।",
+      lead: "TSC শুরু হয়েছিল একটা সহজ প্রশ্ন থেকে: ভালো teacher খোঁজা কি আরও সহজ হতে পারে? আমরা প্রতিটা teacher যাচাই করি, প্রতিটা ফি স্বচ্ছ রাখি, আর student-এর সাফল্যকেই আসল মাপকাঠি মানি।",
       blocks: [
-        { h: "আমাদের নীতি", list: ["স্বচ্ছ মূল্য — সুদ নেই, জুয়া নেই, লুকানো ফি নেই", "Student-বান্ধব: খোঁজা আর post করা সবসময় free", "Teacher-দের জন্য ০% commission", "প্রতিটা অভিযোগ মানুষ দেখে, মেশিন না"] },
+        { h: "আমাদের নীতি", list: ["স্বচ্ছ, হালাল মূল্য", "Student-বান্ধব: খোঁজা আর post করা সবসময় free", "Teacher-দের জন্য ০% commission", "আপনার প্রতিটা কথা একজন মানুষ শোনেন"] },
         { h: "যোগাযোগ", p: "Email: tsc.mmh.bd@gmail.com · WhatsApp: নিচের সবুজ বাটন · চট্টগ্রাম, বাংলাদেশ" },
       ],
     },
@@ -124,9 +124,9 @@ export const PAGES: Record<string, Bi> = {
       title: "About — TSC",
       description: "TSC — Trust · Success · Care. Where trust leads to success through care.",
       eyebrow: "Trust · Success · Care",
-      lead: "TSC began with a simple question: why is finding a good teacher so uncertain? We verify every teacher, keep every fee transparent, and measure ourselves by students' success.",
+      lead: "TSC began with a simple question: could finding a good teacher be easier? We verify every teacher, keep every fee transparent, and measure ourselves by students' success.",
       blocks: [
-        { h: "Our principles", list: ["Transparent pricing — no interest, no gambling, no hidden fees", "Student-friendly: searching and posting are always free", "0% commission for teachers", "Every complaint is handled by a person, not a bot"] },
+        { h: "Our principles", list: ["Clear, halal pricing", "Student-friendly: searching and posting are always free", "0% commission for teachers", "A real person listens to everything you tell us"] },
         { h: "Contact", p: "Email: tsc.mmh.bd@gmail.com · WhatsApp: the green button below · Chattogram, Bangladesh" },
       ],
     },
@@ -177,7 +177,7 @@ export const PAGES: Record<string, Bi> = {
       description: "TSC ব্যবহারের শর্তাবলি।",
       eyebrow: "নীতিমালা",
       lead: "TSC (tscmmh.bd) ব্যবহার করে আপনি নিচের শর্তগুলো মেনে নিচ্ছেন।",
-      updated: "২০২৬-১২-১৫ (খসড়া — চূড়ান্ত অনুমোদনের অপেক্ষায়)",
+      updated: "২০২৬-১২-১৫",
       blocks: [
         { h: "১. Account", p: "সঠিক তথ্য দিয়ে account খুলবেন; একজনের একটাই account। ১৮ বছরের কম বয়সীদের ক্ষেত্রে অভিভাবকের সম্মতি প্রয়োজন।" },
         { h: "২. TSC-র ভূমিকা", p: "TSC student/অভিভাবক আর teacher-দের মধ্যে যোগাযোগের platform। পড়ানোর চুক্তি, বেতন আর সময়সূচি দুই পক্ষের নিজেদের বিষয়; TSC কোনো commission নেয় না।" },
@@ -193,7 +193,7 @@ export const PAGES: Record<string, Bi> = {
       description: "Terms for using TSC.",
       eyebrow: "Policies",
       lead: "By using TSC (tscmmh.bd) you agree to the following terms.",
-      updated: "2026-12-15 (draft — awaiting final approval)",
+      updated: "2026-12-15",
       blocks: [
         { h: "1. Accounts", p: "Provide accurate information; one account per person. Users under 18 need a guardian's consent." },
         { h: "2. TSC's role", p: "TSC connects students/guardians with teachers. Teaching arrangements, fees and schedules are between the two parties; TSC takes no commission." },
@@ -211,7 +211,7 @@ export const PAGES: Record<string, Bi> = {
       description: "TSC আপনার তথ্য কীভাবে সংগ্রহ, ব্যবহার আর সুরক্ষিত রাখে।",
       eyebrow: "নীতিমালা",
       lead: "আপনার তথ্য আপনার — আমরা শুধু সেবা দিতে যতটুকু দরকার ততটুকুই রাখি।",
-      updated: "২০২৬-১২-১৫ (খসড়া — চূড়ান্ত অনুমোদনের অপেক্ষায়)",
+      updated: "২০২৬-১২-১৫",
       blocks: [
         { h: "যা সংগ্রহ করি", list: ["নাম, email, মোবাইল, এলাকা, পড়াশোনা/পড়ানোর তথ্য", "Teacher-দের পরিচয়পত্র (শুধু admin দেখেন, আলাদা সুরক্ষিত storage-এ)", "Payment-এর sender নম্বর আর TrxID", "Site ব্যবহারের সাধারণ পরিসংখ্যান"] },
         { h: "কীভাবে ব্যবহার করি", p: "Match, যাচাই, payment যাচাই, notification আর নিরাপত্তার জন্য। আপনার তথ্য কখনো বিক্রি করা হয় না।" },
@@ -224,7 +224,7 @@ export const PAGES: Record<string, Bi> = {
       description: "How TSC collects, uses and protects your information.",
       eyebrow: "Policies",
       lead: "Your data is yours — we keep only what we need to serve you.",
-      updated: "2026-12-15 (draft — awaiting final approval)",
+      updated: "2026-12-15",
       blocks: [
         { h: "What we collect", list: ["Name, email, mobile, area, study/teaching details", "Teachers' ID documents (admins only, in separate protected storage)", "Payment sender number and TrxID", "General site-usage statistics"] },
         { h: "How we use it", p: "For matching, verification, payment checks, notifications and safety. We never sell your data." },
@@ -238,8 +238,8 @@ export const PAGES: Record<string, Bi> = {
       title: "Refund Policy — TSC",
       description: "কোন সেবায় কখন টাকা ফেরত পাবেন।",
       eyebrow: "নীতিমালা",
-      lead: "অনিশ্চিত কিছুর জন্য টাকা রাখি না — সেবা না পেলে পুরো টাকা ফেরত।",
-      updated: "২০২৬-১২-১৫ (খসড়া — চূড়ান্ত অনুমোদনের অপেক্ষায়)",
+      lead: "যে সেবা পাবেন, শুধু তারই দাম। দিতে না পারলে পুরো টাকা ফেরত।",
+      updated: "২০২৬-১২-১৫",
       blocks: [
         { h: "নম্বর Unlock", p: "Teacher Reject করলে বা ৭২ ঘণ্টার মধ্যে উত্তর না দিলে পুরো টাকা ফেরত। Accept হওয়ার পর ৭ দিনের মধ্যে নম্বর ভুল বা বন্ধ বলে জানালে TSC যাচাই করে পুরো টাকা ফেরত দেয়। নম্বর ঠিক থাকলে Accept-এর পর ফেরত নেই।" },
         { h: "Smart Match", p: "Payment-এর পর TSC কোনো teacher প্রস্তাব করতে না পারলে পুরো টাকা ফেরত। প্রস্তাবের পর ফেরতযোগ্য নয় (একবার free replacement আছে)।" },
@@ -252,8 +252,8 @@ export const PAGES: Record<string, Bi> = {
       title: "Refund Policy — TSC",
       description: "When you get your money back for each service.",
       eyebrow: "Policies",
-      lead: "We never keep money for an uncertain outcome — no service, full refund.",
-      updated: "2026-12-15 (draft — awaiting final approval)",
+      lead: "You pay only for a service you receive. If we cannot deliver it, you get a full refund.",
+      updated: "2026-12-15",
       blocks: [
         { h: "Number unlock", p: "Full refund if the teacher declines or doesn't reply within 72 hours. If the number turns out to be wrong or switched off, report it within 7 days of acceptance: TSC checks it and refunds you in full. If the number works, it isn't refundable once accepted." },
         { h: "Smart Match", p: "Full refund if TSC can't propose any teacher after payment. Not refundable once a teacher is proposed (one free replacement included)." },

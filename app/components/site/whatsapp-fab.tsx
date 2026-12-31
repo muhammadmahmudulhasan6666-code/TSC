@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { useLocation } from "react-router";
 import { useLocale } from "~/i18n";
 import { adminWhatsApp, usePublicSettings } from "~/lib/settings";
 
@@ -15,6 +16,9 @@ function WhatsAppIcon({ className }: { className?: string }) {
 export function WhatsAppFab() {
   const { t } = useLocale();
   const { contact } = usePublicSettings();
+  const { pathname } = useLocation();
+  // Admins do not need to message themselves, and it would cover their buttons.
+  if (/^(\/en)?\/admin(\/|$)/.test(pathname)) return null;
   return (
     <motion.a
       href={adminWhatsApp(contact.whatsapp, t.site.whatsappGreeting)}

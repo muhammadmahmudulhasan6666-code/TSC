@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "~/i18n";
 import { formatDate } from "~/lib/format";
 import { TIERS, fmtMs, type Tier } from "~/lib/mathsprint";
-import { supabase } from "~/lib/supabase";
 import { privateFileUrl, uploadFile } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
@@ -42,11 +41,7 @@ export default function AdminMathSprint() {
   const [compTier, setCompTier] = useState<Tier>("junior");
 
   useEffect(() => {
-    supabase()
-      .from("ms_editions")
-      .select("code")
-      .order("exam_at", { ascending: false })
-      .then(({ data }) => setCodes((data ?? []).map((r) => r.code)));
+    rpc<string[] | null>("admin_ms_editions").then((d) => setCodes(d ?? []));
   }, []);
   const load = useCallback(() => rpc<D>("admin_ms_dashboard", { _edition: code }).then((r) => (setD(r), setE(r?.edition ?? {}))), [code]);
   useEffect(() => {

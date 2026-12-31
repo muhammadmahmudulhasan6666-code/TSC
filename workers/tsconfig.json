@@ -1,0 +1,4 @@
+{
+  "include": ["core/*.ts", "../functions/**/*.ts"],
+  "compilerOptions": { "lib": ["ES2024"], "types": ["./core/runtime.d.ts"], "target": "ES2022", "module": "ES2022", "moduleResolution": "bundler", "allowImportingTsExtensions": true, "noEmit": true, "skipLibCheck": true, "strict": true, "noImplicitOverride": true }
+}

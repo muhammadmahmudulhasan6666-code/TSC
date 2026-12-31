@@ -1,7 +1,7 @@
 // Smart Match (৳300): requirement → bKash → admin assigns 1 teacher (+1 replacement). See migration 1200.
 import type { Requirement } from "~/components/posts/requirement-steps";
 import type { PaymentStatus, PersonCard } from "./money";
-import { supabase } from "./supabase";
+import { call } from "./backend";
 
 export type MatchStatus = "awaiting_payment" | "payment_review" | "searching" | "proposed" | "replacement_requested" | "completed" | "unfulfilled" | "cancelled";
 
@@ -66,12 +66,6 @@ export interface AdminMatch extends Omit<NewMatch, "mode"> {
   t2: PersonCard | null;
 }
 
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().rpc(fn, args);
-  if (error) throw error;
-  return data as T;
-}
-
 export const createSmartMatch = (p: NewMatch, voucher?: string | null) =>
   call<{ id: string; code: string; payment_request_id: string; amount_bdt: number }>("create_smart_match", { _p: p, _voucher: voucher ?? null });
 export const renewMatchPayment = (id: string) => call<string>("renew_match_payment", { _match: id });
@@ -84,7 +78,6 @@ export const adminAssignMatch = (id: string, tscId: string, note?: string) => ca
 export const adminUnfulfillMatch = (id: string, note?: string) => call<void>("admin_unfulfill_match", { _match: id, _note: note || null });
 
 /** The signed-in user's unused legacy voucher (first service only), if any. */
-export async function myVoucher(userId: string) {
-  const { data } = await supabase().from("vouchers").select("id, amount_bdt").eq("user_id", userId).is("redeemed_at", null).limit(1).maybeSingle();
-  return data as { id: string; amount_bdt: number } | null;
+export async function myVoucher() {
+  return (await call<{ id: string; amount_bdt: number }[]>("my_vouchers"))[0] ?? null;
 }

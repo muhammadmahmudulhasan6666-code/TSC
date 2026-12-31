@@ -5,6 +5,7 @@ import type { Route } from "./+types/home";
 import { useLocale } from "~/i18n";
 import { getHomeStats, searchTeachers, type HomeStats, type TeacherCard as TCard } from "~/lib/api";
 import { Hero } from "~/components/home/hero";
+import { SameTsc } from "~/components/home/same-tsc";
 import { Button } from "~/components/ui/button";
 import { CountUp } from "~/components/fx/count-up";
 import { Magnetic } from "~/components/fx/magnetic";
@@ -23,8 +24,8 @@ export async function loader() {
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: "TSC — Verified Teacher খুঁজুন | Trust · Success · Care", description: "NID ও University ID-তে যাচাই করা teacher, প্রথম trial-এ ৫০% ছাড়, teacher-দের জন্য zero commission। বাংলাদেশের verified tutor platform।" },
-    en: { title: "TSC — Find verified teachers in Bangladesh | Trust · Success · Care", description: "Teachers verified with national and university ID, 50% off your first trial and zero commission for teachers." },
+    bn: { title: "TSC — Verified Teacher খুঁজুন | Trust · Success · Care", description: "NID ও University ID-তে যাচাই করা teacher, Trial class ঠিক করতে TSC-র কোনো fee নেই, teacher-দের জন্য zero commission। বাংলাদেশের verified tutor platform।" },
+    en: { title: "TSC — Find verified teachers in Bangladesh | Trust · Success · Care", description: "Teachers verified with national and university ID, no TSC fee to arrange a trial class and zero commission for teachers." },
     jsonLd: organizationLd,
   });
 
@@ -63,6 +64,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <Hero />
+      <SameTsc />
 
       {/* ── Live numbers ─────────────────────────────────────────────── */}
       <section className="container-page">

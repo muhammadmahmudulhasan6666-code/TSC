@@ -1,4 +1,4 @@
-import { Download, FileText, Gift, Heart, Loader2, Search, Upload } from "lucide-react";
+import { Download, FileText, Gift, Heart, Loader2, Play, Search, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Route } from "./+types/free-materials";
@@ -8,7 +8,7 @@ import { publicRpc } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber } from "~/lib/format";
 import { pageMeta } from "~/lib/seo";
-import { supabase } from "~/lib/supabase";
+import { rpc } from "~/lib/backend";
 import { uploadFile } from "~/lib/upload";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -30,8 +30,17 @@ interface M {
   uploader: string | null;
 }
 
+interface Tutorial {
+  id: string;
+  audience: string;
+  title_bn: string;
+  title_en: string;
+  video_id: string;
+}
+
 export async function loader() {
-  return { items: await publicRpc<M[]>("list_free_materials", {}).catch(() => [] as M[]) };
+  const [items, tutorials] = await Promise.all([publicRpc<M[]>("list_free_materials", {}).catch(() => [] as M[]), publicRpc<Tutorial[]>("list_tutorials", {}).catch(() => [] as Tutorial[])]);
+  return { items, tutorials };
 }
 
 export const meta: Route.MetaFunction = ({ location }) =>
@@ -40,6 +49,40 @@ export const meta: Route.MetaFunction = ({ location }) =>
     bn: { title: "Free Materials — বিনামূল্যে নোট, শিট ও সমাধান | TSC", description: "SSC, HSC, O/A Level-এর জন্য verified teacher-দের শেয়ার করা free নোট, formula sheet আর past paper সমাধান।" },
     en: { title: "Free materials — free notes, sheets & solutions | TSC", description: "Free notes, formula sheets and past-paper solutions for SSC, HSC and O/A Level, shared by verified teachers." },
   });
+
+/** How-to videos chosen by the admin; a video loads from YouTube only when someone plays it. */
+function Tutorials({ initial }: { initial: Tutorial[] }) {
+  const { locale } = useLocale();
+  const [rows, setRows] = useState(initial);
+  const [play, setPlay] = useState<string | null>(null);
+  useEffect(() => {
+    rpc("list_tutorials").then(({ data }) => Array.isArray(data) && setRows(data as Tutorial[]));
+  }, []);
+  if (!rows.length) return null;
+  return (
+    <section className="grid gap-4">
+      <h2 className="text-2xl">{locale === "bn" ? "Video দেখে শিখুন" : "Learn by video"}</h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((v) => {
+          const title = locale === "bn" ? v.title_bn : v.title_en;
+          return (
+            <Card key={v.id} className="overflow-hidden">
+              {play === v.id ? (
+                <iframe title={title} src={`https://www.youtube-nocookie.com/embed/${v.video_id}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" className="aspect-video w-full" />
+              ) : (
+                <button type="button" onClick={() => setPlay(v.id)} aria-label={title} className="relative block w-full">
+                  <img src={`https://i.ytimg.com/vi/${v.video_id}/hqdefault.jpg`} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+                  <span className="absolute inset-0 grid place-items-center bg-black/20"><span className="grid size-14 place-items-center rounded-full bg-primary text-on-primary"><Play className="size-6 fill-current" aria-hidden /></span></span>
+                </button>
+              )}
+              <CardBody><p className="font-bold">{title}</p></CardBody>
+            </Card>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 function UploadBox({ onDone }: { onDone: () => void }) {
   const { t } = useLocale();
@@ -86,8 +129,7 @@ function UploadBox({ onDone }: { onDone: () => void }) {
           <Button
             disabled={!p.key || !p.title.trim() || !own}
             onClick={() =>
-              supabase()
-                .rpc("submit_free_material", { _p: p })
+              rpc("submit_free_material", { _p: p })
                 .then(({ error }) => {
                   if (error) return toast.error(error.code === "TS422" ? t.account.errContact : t.auth.genericError);
                   toast.success(x.materialSent);
@@ -137,6 +179,7 @@ export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
         )}
       </div>
       {showUp && <UploadBox onDone={() => setShowUp(false)} />}
+      <Tutorials initial={loaderData.tutorials} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={x.materialsSearch} className="glass h-14 w-full rounded-full pl-12 pr-4 text-lg focus:outline-none" />
@@ -154,7 +197,7 @@ export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
               <div className="flex items-center justify-between gap-2">
                 <span className="flex gap-3 text-xs text-muted">
                   <span className="inline-flex items-center gap-1"><Download className="size-3.5" aria-hidden />{formatNumber(m.download_count, locale)}</span>
-                  <button type="button" className="inline-flex items-center gap-1" onClick={() => me && supabase().rpc("toggle_love", { _type: "material", _id: m.id }).then(load)}>
+                  <button type="button" className="inline-flex items-center gap-1" onClick={() => me && rpc("toggle_love", { _type: "material", _id: m.id }).then(load)}>
                     <Heart className="size-3.5" aria-hidden />
                     {formatNumber(m.love_count, locale)}
                   </button>

@@ -1,4 +1,4 @@
-import { Check, Loader2, ShieldAlert, Star, X } from "lucide-react";
+import { Check, Loader2, Star, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
@@ -17,9 +17,9 @@ import {
   type AdminTrial,
 } from "~/lib/trials";
 import { cn } from "~/lib/cn";
+import { AdminPage, CsvButton, Tabs } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
-import { Reveal } from "~/components/fx/reveal";
 
 export const meta = () => [{ title: "Reviews & trials — TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -29,19 +29,20 @@ const who = (p: PersonCard) => `${p.full_name?.trim() || p.tsc_id} (${p.tsc_id})
 export default function AdminQuality() {
   const { t, locale } = useLocale();
   const x = t.quality;
-  const { me, ready } = useRequireAuth();
+  const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
   const [tab, setTab] = useState<Tab>("reviews");
   const [reviews, setReviews] = useState<AdminReview[] | null>(null);
   const [trials, setTrials] = useState<AdminTrial[] | null>(null);
   const [outcomes, setOutcomes] = useState<AdminOutcome[] | null>(null);
+  const [trialTab, setTrialTab] = useState("disputed");
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (tab === "reviews") adminListReviews("pending").then((r) => setReviews(r ?? [])).catch(() => setReviews([]));
-    if (tab === "trials") adminListTrials("disputed").then((r) => setTrials(r ?? [])).catch(() => setTrials([]));
+    if (tab === "trials") adminListTrials(trialTab).then((r) => setTrials(r ?? [])).catch(() => setTrials([]));
     if (tab === "outcomes") adminListOutcomes("disputed").then((r) => setOutcomes(r ?? [])).catch(() => setOutcomes([]));
-  }, [tab]);
+  }, [tab, trialTab]);
   useEffect(() => {
     if (isAdmin) load();
   }, [isAdmin, load]);
@@ -60,23 +61,12 @@ export default function AdminQuality() {
   }
   const reason = () => window.prompt(x.reason)?.trim() || undefined;
 
-  if (ready && me && !isAdmin) {
-    return (
-      <div className="container-page grid min-h-[50svh] place-items-center text-center text-muted">
-        <ShieldAlert className="size-10" aria-hidden />
-      </div>
-    );
-  }
-
   const list = tab === "reviews" ? reviews : tab === "trials" ? trials : outcomes;
   const answerLabel = (a: string | null) =>
     a == null ? "—" : ({ happened: t.trial.happened, no_show: t.trial.noShow, problem: t.trial.problem, matched: t.outcome.matched, talking: t.outcome.talking, not_matched: t.outcome.notMatched } as Record<string, string>)[a] ?? a;
 
   return (
-    <div className="container-page grid grid-cols-1 gap-5 pb-24 pt-8 sm:pt-12 [&>*]:min-w-0">
-      <Reveal from="blur">
-        <h1 className="text-3xl sm:text-4xl">{x.title}</h1>
-      </Reveal>
+    <AdminPage title={x.title} actions={tab === "trials" ? <CsvButton name="tsc-trials" rows={trials?.map(({ student, teacher, ...b }) => ({ ...b, student: student.tsc_id, teacher: teacher.tsc_id })) ?? null} /> : undefined}>
       <div className="-mx-4 overflow-x-auto px-4" role="tablist">
         <div className="flex w-max gap-2">
           {(Object.keys(x.tabs) as Tab[]).map((k) => (
@@ -92,6 +82,16 @@ export default function AdminQuality() {
           ))}
         </div>
       </div>
+
+      {tab === "trials" && (
+        <Tabs
+          value={trialTab}
+          onChange={(k) => (setTrials(null), setTrialTab(k))}
+          items={(locale === "bn"
+            ? [["disputed", "সমস্যা"], ["requested", "উত্তর বাকি"], ["accepted", "সামনে আছে"], ["awaiting_confirmation", "নিশ্চিত করা বাকি"], ["completed", "শেষ"], ["cancelled", "বন্ধ"], ["all", "সব"]]
+            : [["disputed", "Problems"], ["requested", "Awaiting answer"], ["accepted", "Upcoming"], ["awaiting_confirmation", "To confirm"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["all", "All"]]) as [string, string][]}
+        />
+      )}
 
       {list === null ? (
         <div className="grid place-items-center py-16 text-primary">
@@ -157,13 +157,14 @@ export default function AdminQuality() {
                     </p>
                   </div>
                   {b.problem_note && <p className="rounded-2xl bg-gold-soft p-3 text-sm text-gold [overflow-wrap:anywhere]">“{b.problem_note}”</p>}
-                  <div className="grid grid-cols-3 gap-2">
+                  <p className="text-xs font-bold text-muted">{b.status.replace(/_/g, " ")}</p>
+                  {["disputed", "accepted", "awaiting_confirmation"].includes(b.status) && <div className="grid grid-cols-3 gap-2">
                     {(["completed", "no_show", "cancelled"] as const).map((s) => (
                       <Button key={s} size="sm" variant={s === "completed" ? "primary" : "secondary"} disabled={busy === b.id} onClick={() => act(b.id, () => adminResolveTrial(b.id, s, reason()))}>
                         {s === "completed" ? x.markCompleted : s === "no_show" ? x.markNoShow : x.markCancelled}
                       </Button>
                     ))}
-                  </div>
+                  </div>}
                 </CardBody>
               </Card>
             ))}
@@ -198,6 +199,6 @@ export default function AdminQuality() {
             ))}
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 }

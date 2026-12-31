@@ -71,7 +71,7 @@ export default function NewSmartMatch() {
     }
   }, [p]);
   useEffect(() => {
-    if (me) myVoucher(me.userId).then(setVoucher).catch(() => {});
+    if (me) myVoucher().then(setVoucher).catch(() => {});
   }, [me]);
 
   const isTeacherOnly = !!me && me.roles.includes("teacher") && !me.roles.includes("student");

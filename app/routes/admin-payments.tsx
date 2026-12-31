@@ -1,4 +1,4 @@
-import { Check, Copy, Loader2, RotateCcw, ShieldAlert, X } from "lucide-react";
+import { Check, Copy, Loader2, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
@@ -6,9 +6,9 @@ import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { adminListPayments, adminMarkRefunded, adminPaymentCounts, adminResolveUnlockReport, adminReviewPayment, adminUnlockReports, type AdminPayment, type PersonCard, type UnlockReport } from "~/lib/money";
 import { cn } from "~/lib/cn";
+import { AdminPage, CsvButton, rpc } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
-import { Reveal } from "~/components/fx/reveal";
 
 export const meta = () => [{ title: "Payments — TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -18,7 +18,7 @@ type Tab = (typeof TABS)[number];
 export default function AdminPayments() {
   const { t, locale } = useLocale();
   const x = t.adminPay;
-  const { me, ready } = useRequireAuth();
+  const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
   const [tab, setTab] = useState<Tab>("pending");
   const [rows, setRows] = useState<AdminPayment[] | null>(null);
@@ -52,21 +52,10 @@ export default function AdminPayments() {
     }
   }
 
-  if (ready && me && !isAdmin) {
-    return (
-      <div className="container-page grid min-h-[50svh] place-items-center text-center text-muted">
-        <ShieldAlert className="size-10" aria-hidden />
-      </div>
-    );
-  }
-
   const badge = (k: Tab) => (k === "pending" ? counts?.pending_with_proof : k === "refund_due" ? counts?.refund_due : k === "reported" ? counts?.reported : undefined);
 
   return (
-    <div className="container-page grid grid-cols-1 gap-5 pb-24 pt-8 sm:pt-12 [&>*]:min-w-0">
-      <Reveal from="blur">
-        <h1 className="text-3xl sm:text-4xl">{x.title}</h1>
-      </Reveal>
+    <AdminPage title={x.title} actions={<CsvButton name={`tsc-payments-${tab}`} rows={rows as unknown as Record<string, unknown>[] | null} />}>
 
       <div className="-mx-4 overflow-x-auto px-4" role="tablist">
         <div className="flex w-max gap-2">
@@ -184,6 +173,22 @@ export default function AdminPayments() {
                       </Button>
                     </div>
                   )}
+                  {p.status === "pending" && !p.trx_id && p.amount_bdt > 0 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="justify-self-start"
+                      disabled={busy === p.id}
+                      onClick={() => {
+                        const bn = locale === "bn";
+                        const trx = window.prompt(bn ? "bKash TrxID (WhatsApp-এ যেটা পাঠিয়েছেন)" : "bKash TrxID (as sent on WhatsApp)")?.trim();
+                        const from = trx && window.prompt(bn ? "যে নম্বর থেকে টাকা এসেছে" : "Number the money came from")?.trim();
+                        if (trx && from) act(p.id, () => rpc("admin_enter_proof", { _request: p.id, _trx: trx, _sender: from }));
+                      }}
+                    >
+                      {locale === "bn" ? "TrxID নিজে বসান" : "Enter the TrxID yourself"}
+                    </Button>
+                  )}
                   {p.status === "refund_due" && (
                     <Button variant="premium" disabled={busy === p.id} onClick={() => act(p.id, () => adminMarkRefunded(p.id))}>
                       <RotateCcw aria-hidden />
@@ -196,7 +201,7 @@ export default function AdminPayments() {
           })}
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 }
 

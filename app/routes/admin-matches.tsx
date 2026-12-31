@@ -1,4 +1,4 @@
-import { Loader2, ShieldAlert, Undo2, UserCheck, Wand2 } from "lucide-react";
+import { Loader2, Undo2, UserCheck, Wand2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
@@ -9,9 +9,9 @@ import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatTaka } from "~/lib/format";
 import { adminAssignMatch, adminListMatches, adminUnfulfillMatch, type AdminMatch } from "~/lib/match";
 import { cn } from "~/lib/cn";
+import { AdminPage } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
-import { Reveal } from "~/components/fx/reveal";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { matchTone } from "./my-matches";
 
@@ -159,7 +159,7 @@ function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
 export default function AdminMatches() {
   const { t } = useLocale();
   const x = t.match;
-  const { me, ready } = useRequireAuth();
+  const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
   const [tab, setTab] = useState<"open" | "all">("open");
   const [rows, setRows] = useState<AdminMatch[] | null>(null);
@@ -174,19 +174,8 @@ export default function AdminMatches() {
     if (isAdmin) load();
   }, [isAdmin, load]);
 
-  if (ready && me && !isAdmin) {
-    return (
-      <div className="container-page grid min-h-[50svh] place-items-center text-center text-muted">
-        <ShieldAlert className="size-10" aria-hidden />
-      </div>
-    );
-  }
-
   return (
-    <div className="container-page grid grid-cols-1 gap-5 pb-24 pt-8 sm:pt-12 [&>*]:min-w-0">
-      <Reveal from="blur">
-        <h1 className="text-3xl sm:text-4xl">{x.adminTitle}</h1>
-      </Reveal>
+    <AdminPage title={x.adminTitle}>
       <div className="flex gap-2" role="tablist">
         {(["open", "all"] as const).map((k) => (
           <button
@@ -215,6 +204,6 @@ export default function AdminMatches() {
           ))}
         </div>
       )}
-    </div>
+    </AdminPage>
   );
 }
