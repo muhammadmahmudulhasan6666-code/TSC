@@ -18,6 +18,7 @@ const bn = {
   practice: "Practice চলবে",
   subjects: {
     math: ["MathSprint Daily", "গণিত"], physics: ["PhysicsPulse", "পদার্থবিজ্ঞান"], chemistry: ["ChemQuest", "রসায়ন"], biology: ["BioBlitz", "জীববিজ্ঞান"], ict: ["ByteRush", "ICT"], bangla: ["BanglaBeat", "বাংলা"], english: ["WordSprint", "English"], gk: ["GK Dash", "সাধারণ জ্ঞান"],
+    accounting: ["", "হিসাববিজ্ঞান"], business: ["", "ব্যবসায় উদ্যোগ"], finance: ["", "ফিন্যান্স ও ব্যাংকিং"], economics: ["", "অর্থনীতি"], history: ["", "ইতিহাস"], civics: ["", "পৌরনীতি"], geography: ["", "ভূগোল"],
   } as Record<string, [string, string]>,
   schoolBoard: "প্রতিষ্ঠানের লড়াই", playerBoard: "সেরা খেলোয়াড়", all: "সব বিষয়", science: "Science Arena", arts: "Culture Arena", kinds: ["সব প্রতিষ্ঠান", "স্কুল", "কলেজ"], scoreIs: "স্কোর", avgNote: "প্রতিষ্ঠানের স্কোর = সবার মোট পয়েন্ট ÷ (খেলোয়াড় + ১০)। তাই সহপাঠী বাড়লে স্কোর বাড়ে, আর ছোট স্কুলও বড় কলেজকে হারাতে পারে।",
   points: "পয়েন্ট", players: "জন খেলছে", you: "তুমি", mySchool: "তোমার প্রতিষ্ঠান", private: "TSC Student",
@@ -74,7 +75,7 @@ const en: T = {
   questions: "questions",
   leftToday: "Left today",
   practice: "Practice open",
-  subjects: { math: ["MathSprint Daily", "Maths"], physics: ["PhysicsPulse", "Physics"], chemistry: ["ChemQuest", "Chemistry"], biology: ["BioBlitz", "Biology"], ict: ["ByteRush", "ICT"], bangla: ["BanglaBeat", "Bangla"], english: ["WordSprint", "English"], gk: ["GK Dash", "General knowledge"] },
+  subjects: { math: ["MathSprint Daily", "Maths"], physics: ["PhysicsPulse", "Physics"], chemistry: ["ChemQuest", "Chemistry"], biology: ["BioBlitz", "Biology"], ict: ["ByteRush", "ICT"], bangla: ["BanglaBeat", "Bangla"], english: ["WordSprint", "English"], gk: ["GK Dash", "General knowledge"], accounting: ["", "Accounting"], business: ["", "Business"], finance: ["", "Finance & Banking"], economics: ["", "Economics"], history: ["", "History"], civics: ["", "Civics"], geography: ["", "Geography"] },
   schoolBoard: "School battle", playerBoard: "Top players", all: "All subjects", science: "Science Arena", arts: "Culture Arena", kinds: ["All", "Schools", "Colleges"], scoreIs: "score", avgNote: "Institution score = everyone's points ÷ (players + 10). More classmates lift it, and a small school can still beat a big college.",
   points: "points", players: "playing", you: "You", mySchool: "Your school", private: "TSC Student",
   boardEmpty: "A new week and an open field. Let the first name be your school's.",

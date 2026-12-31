@@ -6,6 +6,8 @@ import { badgesOf, playDays, solved, streaks, taught } from "./badges.ts";
 import { type Ctx, DAY, ago, audit, connected, dhakaDay, fail, findContact, int, isAdmin, left, list, mustAdmin, mustLogin, notify, nt, str, verifiedTeacher } from "./util.ts";
 
 export const SUBJECTS = ["math", "physics", "chemistry", "biology", "ict", "bangla", "english", "gk"];
+/** Everything the question bank holds; the League plays the first eight. */
+export const BANK = [...SUBJECTS, "accounting", "business", "finance", "economics", "history", "civics", "geography"];
 const SIZE = 10, SECS = 45, DAILY = 3;
 /** A quarter of a right answer's 10 points: guessing blindly does not pay, leaving a question out costs nothing. */
 const WRONG = -2.5;
@@ -300,7 +302,7 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
   admin_quiz_save(c, a) {
     mustAdmin(c);
     const p = a._p ?? {}, options = list(p.options).map((o) => o.trim()).filter(Boolean), answer = int(p.answer);
-    if (!SUBJECTS.includes(p.subject) || !nt(p.q) || options.length < 2 || options.length > 5 || answer === null || answer < 0 || answer >= options.length) fail("question, options and answer needed", "TS422");
+    if (!BANK.includes(p.subject) || !nt(p.q) || options.length < 2 || options.length > 5 || answer === null || answer < 0 || answer >= options.length) fail("question, options and answer needed", "TS422");
     const row = { subject: p.subject, topic: left(nt(p.topic), 80), q: left(nt(p.q), 1500), options: JSON.stringify(options), answer, explain: left(nt(p.explain), 1500), is_active: p.is_active !== false, review: "ok" };
     const id = str(p.id);
     if (id) c.db.update("quiz_questions", { ...row, reports: 0 }, { id });

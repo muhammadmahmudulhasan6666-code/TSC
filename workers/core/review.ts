@@ -102,7 +102,7 @@ export const review: Record<string, (c: Ctx, a: any) => any> = {
   admin_review_documents(c, a) {
     mustAdmin(c);
     const D = c.db, ids = list(a._keys), yes = !!a._approve, why = nt(a._note);
-    if (!ids.length || ids.length > 100) fail("pick documents first", "TS422");
+    if (!ids.length || ids.length > 90) fail("pick documents first", "TS422");
     if (!yes && !why) fail("a reason is needed", "TS422");
     const done = D.update("verification_documents", { status: yes ? "verified" : "rejected", rejection_reason: yes ? null : why, reviewed_by: c.uid, reviewed_at: D.now }, { id: ids });
     let verified = 0;

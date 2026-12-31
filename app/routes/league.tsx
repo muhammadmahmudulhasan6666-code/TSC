@@ -1,4 +1,4 @@
-import { ArrowRight, Atom, BookOpen, Calculator, Clock, Cpu, Crown, Dna, ExternalLink, Flame, FlaskConical, Globe, Landmark, Languages, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
+import { ArrowRight, Atom, Banknote, BookOpen, Briefcase, Calculator, ChartLine, Clock, Cpu, Crown, Dna, ExternalLink, Flame, FlaskConical, Globe, Landmark, Languages, Map, ReceiptText, Scale, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -32,6 +32,7 @@ export const meta: Route.MetaFunction = ({ location }) =>
 export const SUBJECT_LOOK: Record<string, { icon: typeof Atom; tint: "rose" | "mint" | "gold" | "violet" }> = {
   math: { icon: Calculator, tint: "gold" }, physics: { icon: Atom, tint: "violet" }, chemistry: { icon: FlaskConical, tint: "mint" }, biology: { icon: Dna, tint: "rose" }, ict: { icon: Cpu, tint: "violet" },
   bangla: { icon: BookOpen, tint: "rose" }, english: { icon: Languages, tint: "mint" }, gk: { icon: Globe, tint: "gold" },
+  accounting: { icon: ReceiptText, tint: "mint" }, business: { icon: Briefcase, tint: "gold" }, finance: { icon: Banknote, tint: "violet" }, economics: { icon: ChartLine, tint: "mint" }, history: { icon: Landmark, tint: "gold" }, civics: { icon: Scale, tint: "rose" }, geography: { icon: Map, tint: "violet" },
 };
 
 function WeekClock({ to }: { to: string }) {

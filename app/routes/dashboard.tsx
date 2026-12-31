@@ -28,6 +28,7 @@ import {
   UserRound,
   Users,
   Zap,
+  BookOpenCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
@@ -195,6 +196,7 @@ export default function Dashboard() {
     { to: "/dashboard/messages", icon: MessageCircle, label: x.messagesTitle, tint: "mint" as const },
     { to: "/dashboard/honours", icon: Award, label: lt.honours, tint: "gold" as const },
     { to: "/league", icon: Trophy, label: "TSC League", tint: "rose" as const },
+    { to: "/boostedly-mcq", icon: BookOpenCheck, label: "BoostEdly MCQ", tint: "violet" as const },
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
     { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
     { to: "/dashboard/library", icon: Heart, label: t.mod.library, tint: "violet" as const },

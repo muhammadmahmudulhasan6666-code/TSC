@@ -52,5 +52,10 @@ export const MIGRATIONS: string[][] = [
   [
     "CREATE TABLE profile_log (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, by_user TEXT, changes TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE INDEX profile_log_user_idx ON profile_log (user_id, created_at)",
+    "CREATE TABLE mcq_sets (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, subject TEXT NOT NULL, kind TEXT NOT NULL, no INTEGER, day TEXT NOT NULL, paper TEXT NOT NULL, picked TEXT, marks TEXT, status TEXT NOT NULL, score REAL, correct INTEGER NOT NULL, wrong INTEGER NOT NULL, started_at TEXT NOT NULL, finished_at TEXT)",
+    "CREATE INDEX mcq_sets_user_idx ON mcq_sets (user_id, started_at)",
+    "CREATE TABLE mcq_packs (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, subject TEXT NOT NULL, payment_request_id TEXT, status TEXT NOT NULL, started_at TEXT, created_at TEXT NOT NULL, UNIQUE (user_id, subject))",
+    // Mahmud, 31 December 2026: Model Test pack ৳100.
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_pack', 'student', 'BoostEdly MCQ: Model Test pack (এক বিষয়)', 'BoostEdly MCQ: Model Test pack (one subject)', 100, NULL, 1, 60, '2027-01-01T00:00:00.000Z')",
   ],
 ];

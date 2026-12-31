@@ -152,7 +152,7 @@ export function useDocReview(onDone: () => void) {
       note = window.prompt(bn ? "কী সমস্যা? Teacher এটা দেখবেন। যেমন: ছবি ঝাপসা, নাম মেলে না।" : "What is wrong? The teacher sees this.")?.trim() || null;
       if (!note) return false;
     }
-    const ok = await act(() => rpc("admin_review_documents", { _keys: ids, _approve: approve, _verify: approve && verify, _note: note }), bn ? "হয়ে গেছে, teacher জেনে গেছেন" : "Done, the teacher was told");
+    const ok = await act(async () => { for (let i = 0; i < ids.length; i += 50) await rpc("admin_review_documents", { _keys: ids.slice(i, i + 50), _approve: approve, _verify: approve && verify, _note: note }); }, bn ? "হয়ে গেছে, teacher জেনে গেছেন" : "Done, the teacher was told");
     if (ok) onDone();
     return ok;
   }, [bn, onDone]);

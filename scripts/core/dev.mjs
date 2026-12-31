@@ -9,6 +9,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { JOBS, call, openSession, sessionUser, whoAmI } from "../../workers/core/app.ts";
 import { Db } from "../../workers/core/db.ts";
+import { COLS, readQuestions } from "./question-file.mjs";
 import { noEmoji } from "../../workers/core/plain.ts";
 
 const ROOT = "C:/TSC Local/data-backup", FILES = path.join(os.tmpdir(), "tsc-dev-files");
@@ -23,6 +24,10 @@ for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(file
   const q = raw.prepare(`INSERT OR REPLACE INTO "${t}" (${keep.map(([c]) => `"${c}"`)}) VALUES (${keep.map(() => "?")})`);
   for (const r of rows) q.run(...keep.map(([, i]) => r[i]));
 }
+// Question files not sent to Cloudflare yet: open here at once, so their pages can be seen.
+const QF = path.join(ROOT, "questions");
+for (const f of fs.existsSync(QF) ? fs.readdirSync(QF) : [])
+  for (const r of readQuestions(path.join(QF, f))) raw.prepare(`INSERT OR IGNORE INTO quiz_questions (${COLS}) VALUES (${COLS.map(() => "?")})`).run(...r.map((v, i) => (COLS[i] === "is_active" ? 1 : COLS[i] === "review" ? "ok" : v)));
 raw.exec("COMMIT");
 const tx = (uid, f) => {
   db.now = new Date().toISOString();

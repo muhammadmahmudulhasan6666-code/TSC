@@ -17,6 +17,7 @@ export function SiteFooter() {
         ["/smart-match", "Smart Match"],
         ["/mathsprint", "MathSprint"],
         ["/league", "TSC League"],
+        ["/boostedly-mcq", "BoostEdly MCQ"],
         ["/mynotes", "MyNotes"],
         ["/free-materials", "Free Materials"],
       ],
