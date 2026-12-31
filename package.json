@@ -8,7 +8,6 @@
     "preview": "vite preview --outDir build/client",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
-    "i18n:check": "node scripts/check-i18n.mjs",
     "fonts": "node scripts/build-fonts.mjs",
     "postbuild": "node scripts/postbuild.mjs",
     "og": "node scripts/og/render.mjs"

@@ -48,6 +48,7 @@ function UploadBox({ onDone }: { onDone: () => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [p, setP] = useState({ title: "", description: "", subject: "", class_level: "", key: "" });
   const [busy, setBusy] = useState(false);
+  const [own, setOwn] = useState(false);
   return (
     <Card tint="mint">
       <CardBody className="grid gap-4">
@@ -73,13 +74,17 @@ function UploadBox({ onDone }: { onDone: () => void }) {
             else toast.error(t.account.errUpload);
           }}
         />
+        <label className="flex items-start gap-3 text-sm font-medium">
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+          {x.ownWork}
+        </label>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" disabled={busy} onClick={() => ref.current?.click()}>
             {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
             {p.key ? x.pdfReady : x.uploadPdf}
           </Button>
           <Button
-            disabled={!p.key || !p.title.trim()}
+            disabled={!p.key || !p.title.trim() || !own}
             onClick={() =>
               supabase()
                 .rpc("submit_free_material", { _p: p })

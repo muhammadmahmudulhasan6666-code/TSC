@@ -13,7 +13,7 @@ import { TiltCard } from "~/components/fx/tilt-card";
 
 export async function loader() {
   const prices = await getPrices().catch(() => ({}) as Awaited<ReturnType<typeof getPrices>>);
-  return { price: prices.smart_match?.price_bdt ?? 250 };
+  return { price: prices.smart_match?.price_bdt ?? 300 };
 }
 
 export const meta: Route.MetaFunction = ({ location, loaderData }) =>
@@ -27,7 +27,7 @@ export const meta: Route.MetaFunction = ({ location, loaderData }) =>
       name: "TSC Smart Match",
       provider: { "@type": "EducationalOrganization", name: "TSC — Trust · Success · Care" },
       areaServed: "BD",
-      offers: { "@type": "Offer", price: String(loaderData?.price ?? 250), priceCurrency: "BDT" },
+      offers: { "@type": "Offer", price: String(loaderData?.price ?? 300), priceCurrency: "BDT" },
     },
   });
 

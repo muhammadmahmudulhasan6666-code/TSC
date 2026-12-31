@@ -34,6 +34,7 @@ export default function MySelling() {
   const [error, setError] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [number, setNumber] = useState("");
+  const [own, setOwn] = useState(false);
   const pdfRef = useRef<HTMLInputElement>(null);
   const load = useCallback(() => supabase().rpc("seller_dashboard").then(({ data }) => setD(data as R)), []);
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function MySelling() {
     if (e) return setError(e.code === "TS422" ? t.account.errContact : t.auth.genericError);
     toast.success(x.storySent);
     setF(null);
+    setOwn(false);
     load();
   }
 
@@ -116,10 +118,14 @@ export default function MySelling() {
               </Button>
               {f.full_key && <span className="text-sm font-bold text-brand">{x.pdfReady}</span>}
             </div>
+            <label className="flex items-start gap-3 text-sm font-medium">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+              {x.ownWork}
+            </label>
             <FormError>{error}</FormError>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => setF(null)}>✕</Button>
-              <Button className="flex-1" onClick={submit} disabled={busy}>
+              <Button className="flex-1" onClick={submit} disabled={busy || !own}>
                 {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
                 {x.submitNote}
               </Button>

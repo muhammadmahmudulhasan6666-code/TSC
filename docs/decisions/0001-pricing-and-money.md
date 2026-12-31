@@ -13,7 +13,7 @@
 | Student/guardian | Search, profiles, compare, save | Free | |
 | | Tuition Post (teacher-needed) + receive hand-raises | Free | Structured form; anti-contact-sharing detector |
 | | **Contact unlock** (teacher's number) | **৳100** | Teacher accepts → numbers revealed both ways; teacher rejects/no reply in 72 h → full refund |
-| | **Smart Match** | **৳250** | Admin finds **one** dedicated teacher from the full requirement form; if that doesn't work out, **one** replacement (max 2 teachers). Refund if TSC can't propose anyone. |
+| | **Smart Match** | **৳300** | Admin finds **one** dedicated teacher from the full requirement form; if that doesn't work out, **one** replacement (max 2 teachers). Refund if TSC can't propose anyone. |
 | | Trial class | TSC charges nothing | Arranged between guardian and teacher |
 | | **MathSprint registration** | **Junior ৳100 · Mid ৳120 · Senior ৳150** | The price is for the tier's **Preparation Companion** (study guide). Package also includes exam access, TSC certificate and rank analysis. Prize amounts fixed in advance and paid by TSC/sponsor — never pooled from fees. |
 | Teacher | Signup, verification, profile, teaching images/video, hand-raise | Free | |
@@ -41,3 +41,11 @@ All forms are option-based (chips/dropdowns). Where a short optional note exists
 
 ## Curriculum taxonomy
 Bangla version / English version (national curriculum): Play, Nursery, KG, Class 1–10 (SSC = Class 9–10), HSC 1st year, HSC 2nd year · English medium: Edexcel / Cambridge — Primary, Lower Secondary, O Level (IGCSE), AS, A2 · Madrasah (Dakhil/Alim) and admission/university prep as extra tracks.
+
+## Update (Mahmud, 2026-12-31)
+- Contact unlock ৳100, Boost ৳100/৳300, Portfolio ৳1,000 → ৳1,500, MyNotes 70/30: unchanged.
+- Smart Match ৳250 → **৳300**.
+- New: **TSC Pro** for teachers, ৳200/month, first month free, never auto-charged. Verified badge stays free. Not built yet.
+- New: **Model Test pack ৳100**. Not built yet; needs questions.
+- MathSprint: entry stays free; he does not want to depend on sponsors. Replacement proposed in `docs/COURSES-PLAN.md` §7, awaiting his answer.
+- Courses (70/30, money released after teaching): draft in `docs/COURSES-PLAN.md`.

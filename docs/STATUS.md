@@ -16,7 +16,7 @@ _Last updated: 2026-10-01_
 - **Users imported**: 330 auth users (same UUIDs, emails, passwords), 155 students, 174 teachers, TSC IDs unchanged,
   sequences continue at S167 / T177. `mahmudulhasan2002177@gmail.com` = super_admin. 28 legacy-Connect vouchers (৳2,100).
 - Decisions: `docs/decisions/0001-pricing-and-money.md` (halal, free student core, flat taka, contact unlock ৳100,
-  Smart Match ৳250, MathSprint companion pricing + anti-cheat).
+  Smart Match ৳300, MathSprint companion pricing + anti-cheat).
 
 ## Done (Phase 2–3 start)
 - Auth: login (old passwords work), signup with role, forgot/reset (implicit flow, any device), dashboard; Super Admin verified by Mahmud.

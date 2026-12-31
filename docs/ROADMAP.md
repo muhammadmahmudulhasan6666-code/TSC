@@ -43,7 +43,7 @@
 - ✅ **Tuition Post** (free): পুরো option-ভিত্তিক form — curriculum (বাংলা/English version, English medium Edexcel/Cambridge, মাদ্রাসা), class (Play–HSC 2nd year, O/A Level), subject, mode, এলাকা, দিন/সময়, budget, teacher-এর পছন্দ (gender, university, অভিজ্ঞতা)
 - ✅ **Contact detector**: বাংলা/English সংখ্যা, "শূন্য এক নয়", ভাঙা নম্বর, email, @handle, link ধরবে — client + server দুই জায়গায়; flagged হলে admin review (Tuition Post, Smart Match-এ চালু; বাকি free-text জায়গায় পরে)
 - ✅ Teacher-দের Hand Raise + guardian-এর কাছে তালিকা; এলাকার teacher-দের email/notification alert
-- ✅ **Smart Match (৳২৫০)**: পুরনো form-এর সব criteria (লক্ষ্য, trial topic, budget, এলাকা, learning style, teacher-এর গুণ, দিন/সময়) → admin একজন dedicated teacher দেবে, না মিললে আরেকজন (সর্বোচ্চ ২); কিছু দিতে না পারলে ফেরত · landing পেজ (SEO), ৬ ধাপের form, আমার match, teacher view, admin queue + "মানানসই teacher" suggestion
+- ✅ **Smart Match (৳৩০০)**: পুরনো form-এর সব criteria (লক্ষ্য, trial topic, budget, এলাকা, learning style, teacher-এর গুণ, দিন/সময়) → admin একজন dedicated teacher দেবে, না মিললে আরেকজন (সর্বোচ্চ ২); কিছু দিতে না পারলে ফেরত · landing পেজ (SEO), ৬ ধাপের form, আমার match, teacher view, admin queue + "মানানসই teacher" suggestion
 - ✅ Trial booking lifecycle (free, শুধু যুক্ত হওয়া জোড়ার মধ্যে): request → accept → class-এর পর দুই পক্ষকে "ক্লাস হয়েছে?" → সম্পন্ন/no-show/অভিযোগ; ৭২ ঘণ্টায় auto-complete → review চাওয়া
 - ✅ Review ও rating (admin approval, শুধু যুক্ত হওয়া student/guardian দিতে পারবেন), তারপর Trust Score দেখা যাবে; profile-এ review + Google rating (JSON-LD)
 - ✅ "Tuition match হয়েছে?" outcome প্রশ্ন (দুই পক্ষ, অমিল হলে admin) — পুরনো site-এর outcome, saved আর unlock-ও আনা হয়েছে

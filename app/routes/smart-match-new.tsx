@@ -48,7 +48,7 @@ export default function NewSmartMatch() {
   const [p, setP] = useState<NewMatch>(empty);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [price, setPrice] = useState(250);
+  const [price, setPrice] = useState(300);
   const [voucher, setVoucher] = useState<{ id: string; amount_bdt: number } | null>(null);
   const [useV, setUseV] = useState(true);
 

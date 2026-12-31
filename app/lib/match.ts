@@ -1,4 +1,4 @@
-// Smart Match (৳250): requirement → bKash → admin assigns 1 teacher (+1 replacement). See migration 1200.
+// Smart Match (৳300): requirement → bKash → admin assigns 1 teacher (+1 replacement). See migration 1200.
 import type { Requirement } from "~/components/posts/requirement-steps";
 import type { PaymentStatus, PersonCard } from "./money";
 import { supabase } from "./supabase";
