@@ -16,6 +16,7 @@ export function SiteFooter() {
         ["/tuition-posts", t.nav.teacherNeeded],
         ["/smart-match", "Smart Match"],
         ["/mathsprint", "MathSprint"],
+        ["/league", "TSC League"],
         ["/mynotes", "MyNotes"],
         ["/free-materials", "Free Materials"],
       ],
@@ -80,7 +81,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-8 flex flex-col gap-2 border-t border-border pt-5 text-xs text-muted sm:flex-row sm:justify-between">
           <span>
-            © {new Date().getFullYear()} TSC — tscmmh.bd · {s.rights}
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> TSC · tscmmh.bd · {s.rights}
           </span>
           <span>{s.madeIn}</span>
         </div>

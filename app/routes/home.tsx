@@ -1,4 +1,5 @@
-import { ArrowRight, BookOpen, Calculator, FileText, Megaphone, Search, Sparkles, UserPlus, Wallet, Zap } from "lucide-react";
+import { leagueText } from "~/content/league";
+import { ArrowRight, BookOpen, Calculator, FileText, Landmark, Megaphone, Search, Sparkles, UserPlus, Wallet, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/home";
@@ -57,6 +58,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     { icon: Zap, tint: "violet", title: c.matchTitle, body: c.matchBody, to: "/smart-match" },
     { icon: Megaphone, tint: "mint", title: c.postTitle, body: c.postBody, to: "/tuition-posts" },
     { icon: Calculator, tint: "gold", title: c.mathTitle, body: c.mathBody, to: "/mathsprint" },
+    { icon: Landmark, tint: "rose", title: leagueText(locale).title, body: leagueText(locale).lead, to: "/league" },
     { icon: BookOpen, tint: "violet", title: c.notesTitle, body: c.notesBody, to: "/mynotes" },
     { icon: FileText, tint: "mint", title: c.freeTitle, body: c.freeBody, to: "/free-materials" },
   ] as const;

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
+import { formatNumber } from "~/lib/format";
 import { Button } from "~/components/ui/button";
 import { AdminShell } from "./shell";
 
@@ -49,6 +50,7 @@ export function CsvButton({ name, rows }: { name: string; rows: Record<string, u
 }
 
 export function Tabs<K extends string>({ value, onChange, items }: { value: K; onChange: (k: K) => void; items: [K, string, number?][] }) {
+  const { locale } = useLocale();
   return (
     <div className="-mx-4 overflow-x-auto px-4" role="tablist">
       <div className="flex w-max gap-2">
@@ -64,7 +66,7 @@ export function Tabs<K extends string>({ value, onChange, items }: { value: K; o
             )}
           >
             {label}
-            {!!n && <span className={cn("tabular rounded-full px-1.5 text-xs", value === k ? "bg-white/25" : "bg-primary/12 text-primary")}>{n}</span>}
+            {!!n && <span className={cn("tabular rounded-full px-1.5 text-xs", value === k ? "bg-white/25" : "bg-primary/12 text-primary")}>{formatNumber(n, locale)}</span>}
           </button>
         ))}
       </div>

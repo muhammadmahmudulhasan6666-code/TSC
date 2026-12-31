@@ -24,7 +24,7 @@ export interface Note {
 
 const ICONS: [RegExp, typeof Bell][] = [
   [/payment|refund|payout/, CreditCard], [/verification|profile|moderation|users/, UserRound], [/message|support/, MessageCircle], [/unlock|request/, KeyRound],
-  [/trial/, CalendarCheck], [/post/, Megaphone], [/match(es)?$/, Zap], [/note|librar|selling|material|content/, BookOpen], [/mathsprint/, Trophy],
+  [/trial/, CalendarCheck], [/post/, Megaphone], [/match(es)?$/, Zap], [/note|librar|selling|material|content/, BookOpen], [/mathsprint|league|honours/, Trophy],
 ];
 export function NoteIcon({ link }: { link: string }) {
   const Icon = ICONS.find(([re]) => re.test(link))?.[1] ?? Bell;

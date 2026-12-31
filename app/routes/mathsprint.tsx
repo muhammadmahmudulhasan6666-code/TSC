@@ -1,8 +1,10 @@
-import { Award, BookOpen, Calculator, CheckCircle2, Clock, CreditCard, Download, Loader2, Play, ShieldCheck, Trophy } from "lucide-react";
+import { Award, BookOpen, Calculator, CheckCircle2, Clock, CreditCard, Download, Loader2, Play, ShieldCheck, Trophy, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/mathsprint";
+import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
+import { Seal } from "~/components/league/badges";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { TIERS, msOverview, msBuyCompanion, type Edition, type Overview } from "~/lib/mathsprint";
@@ -51,8 +53,8 @@ function Countdown({ to }: { to: string }) {
   return (
     <div className="grid grid-cols-4 gap-2" role="timer">
       {parts.map(([n, l]) => (
-        <div key={l} className="glass rounded-2xl p-3 text-center">
-          <div className="tabular text-3xl font-bold sm:text-4xl">{now ? formatNumber(n, locale).padStart(2, locale === "bn" ? "০" : "0") : "–"}</div>
+        <div key={l} className="glass min-w-0 rounded-2xl px-1 py-3 text-center">
+          <div className="tabular text-2xl font-bold sm:text-4xl">{now ? formatNumber(n, locale).padStart(2, locale === "bn" ? "০" : "0") : "–"}</div>
           <div className="text-xs text-muted">{l}</div>
         </div>
       ))}
@@ -63,6 +65,7 @@ function Countdown({ to }: { to: string }) {
 export default function MathSprint({ loaderData }: Route.ComponentProps) {
   const { t, href, locale } = useLocale();
   const x = t.ms;
+  const lt = leagueText(locale);
   const { me } = useAuth();
   const navigate = useNavigate();
   const [ov, setOv] = useState<Overview>(loaderData.overview);
@@ -73,8 +76,8 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   }, [me]);
 
   const editions = ov.editions;
-  const current: Edition | undefined = editions.find((e) => !e.results_published) ?? editions[0];
-  const past = editions.filter((e) => e.results_published);
+  const current: Edition | undefined = [...editions].sort((a, b) => Date.parse(b.exam_at) - Date.parse(a.exam_at))[0]; // the newest edition stands alone; older ones only under "past"
+  const past = editions.filter((e) => e.code !== current?.code);
   const mine = current && ov.me?.find((r) => r.edition === current.code);
   const regOpen = current && now >= Date.parse(current.reg_opens_at) && now <= Date.parse(current.reg_closes_at);
   const examStart = current ? Date.parse(current.exam_at) : 0;
@@ -167,6 +170,14 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
           <Reveal from="up" delay={0.15}>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               {cta}
+              {!examLive && (
+                <Button size="lg" asChild variant={cta ? "secondary" : "primary"}>
+                  <Link to={href("/league")}>
+                    <Play aria-hidden />
+                    {lt.warmupCta}
+                  </Link>
+                </Button>
+              )}
               {mine?.status === "registered" && companionCta}
             </div>
           </Reveal>
@@ -223,26 +234,28 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                       {x.companionTitle}: <b className="tabular text-text">{formatTaka(ov.prices[tier]!, locale)}</b>
                     </p>
                   )}
-                  <div className="mt-2 rounded-2xl bg-surface/70 p-3">
-                    <p className="flex items-center gap-1.5 text-sm font-bold">
-                      <Award className="size-4 text-gold" aria-hidden />
-                      {x.prizes}
-                    </p>
-                    {current.prizes[tier]?.length ? (
-                      <ol className="mt-1 list-inside list-decimal text-sm">
-                        {current.prizes[tier]!.map((p) => (
-                          <li key={p}>{p}</li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="mt-1 text-sm text-muted">{x.prizesTbd}</p>
-                    )}
-                  </div>
                 </CardBody>
               </Card>
             ))}
           </Stagger>
-          <p className="mt-4 text-sm text-muted">{x.prizesNote}</p>
+          <Reveal from="up">
+            <Card tint="gold" className="mt-6">
+              <CardBody className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-center">
+                <Seal code="ms_player" size={84} />
+                <div>
+                  <h3 className="text-xl">{lt.honourTitle}</h3>
+                  <ul className="mt-2 grid gap-1.5">
+                    {lt.honourList.map((h) => (
+                      <li key={h} className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-gold" aria-hidden />
+                        {h}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardBody>
+            </Card>
+          </Reveal>
         </section>
       )}
 
@@ -280,15 +293,16 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                       <h3 className="text-xl">{e.label}</h3>
                       <span className="text-sm text-muted">{formatDate(e.exam_at, locale, { dateStyle: "medium" })}</span>
                     </div>
-                    <p className="flex items-center gap-1.5 text-sm text-muted">
-                      <BookOpen className="size-4" aria-hidden />
-                      {formatNumber(e.registered, locale)}
+                    <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                      <Users className="size-4" aria-hidden />
+                      {lt.participants} {formatNumber(e.registered, locale)} {lt.people}
+                      {m?.status === "registered" && <span className="rounded-full bg-gold-soft px-2.5 py-0.5 font-bold text-gold">{lt.joined}</span>}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button asChild size="sm" variant="secondary">
                         <Link to={href(`/mathsprint/leaderboard/${e.code}`)}>
                           <Trophy aria-hidden />
-                          {x.leaderboard}
+                          {lt.who}
                         </Link>
                       </Button>
                       {m?.attempt && ["submitted", "auto_submitted"].includes(m.attempt.status) && (

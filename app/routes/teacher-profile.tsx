@@ -1,3 +1,5 @@
+import { leagueText } from "~/content/league";
+import { BadgeWall } from "~/components/league/badges";
 import { ArrowLeft, BadgeCheck, CalendarCheck, CalendarDays, GraduationCap, Layers, MapPin, MonitorSmartphone, Phone, Share2, ShieldCheck, Star, Wallet, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, redirect, useNavigate, useParams } from "react-router";
@@ -97,7 +99,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   const navigate = useNavigate();
   const [unlocking, setUnlocking] = useState(false);
   const [reviews, setReviews] = useState<PublicReview[]>(loaderData.reviews ?? []);
-  const [extras, setExtras] = useState<{ media: { id: string; kind: string; url: string; caption: string | null }[]; availability: { day: number; start: string; end: string }[] }>({ media: [], availability: [] });
+  const [extras, setExtras] = useState<{ media: { id: string; kind: string; url: string; caption: string | null }[]; availability: { day: number; start: string; end: string }[]; badges?: import("~/lib/league").Badge[] }>({ media: [], availability: [] });
 
   // Unlock: logged-out → log in and come back; otherwise create/reuse the unlock and go to payment or the list.
   async function unlock() {
@@ -224,6 +226,16 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
                       </ul>
                     </>
                   )}
+                </CardBody>
+              </Card>
+            </Reveal>
+          )}
+          {!!extras.badges?.length && (
+            <Reveal from="orbitLeft" delay={0.09}>
+              <Card>
+                <CardBody>
+                  <h2 className="mb-4 text-xl">{leagueText(locale).achievements}</h2>
+                  <BadgeWall badges={extras.badges} />
                 </CardBody>
               </Card>
             </Reveal>

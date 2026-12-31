@@ -1,4 +1,5 @@
 // Public teacher search and profiles, home page numbers, reviews, saved teachers, portfolios.
+import { badgesOf } from "./badges.ts";
 import type { Row } from "./db.ts";
 import { createPayment } from "./money.ts";
 import { type Trust, trustOf } from "./trust.ts";
@@ -76,6 +77,7 @@ const publicTeacher = (c: Ctx, tsc: any) => {
 const extras = (c: Ctx, tsc: any) => {
   const id = teacherId(c, tsc, true);
   return id && {
+    badges: badgesOf(c, id),
     media: c.db.all("SELECT id, kind, url, caption FROM teacher_media WHERE teacher_id = ? AND status = 'approved' ORDER BY kind DESC, sort_order", id),
     availability: c.db.all("SELECT day_of_week AS day, start_time AS start, end_time AS end FROM teacher_availability WHERE teacher_id = ? ORDER BY day_of_week, start_time", id),
   };

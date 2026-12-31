@@ -18,7 +18,11 @@ export default function Register() {
   const { me, refresh } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [role, setRole] = useState<Role>(params.get("role") === "teacher" ? "teacher" : "student");
+  const [role, setRole] = useState<Role>("student");
+  // After mount: the pre-rendered page cannot know the address behind the "?".
+  useEffect(() => {
+    if (params.get("role") === "teacher") setRole("teacher");
+  }, [params]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

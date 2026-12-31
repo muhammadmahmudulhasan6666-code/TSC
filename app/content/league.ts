@@ -1,0 +1,133 @@
+// Texts of the League, honours and student profile pages, both languages side by side.
+import type { Locale } from "~/i18n";
+
+const bn = {
+  name: "TSC League",
+  metaDesc: "১০টা প্রশ্ন, ৫ মিনিট। Math, Physics আর Chemistry-তে খেলুন, নিজের স্কুল বা কলেজকে সবার উপরে তুলুন। পুরোপুরি free।",
+  title: "নিজের স্কুলকে জেতাও",
+  titleB: "নিজের কলেজকে জেতাও",
+  lead: "প্রতিদিন ১০টা প্রশ্ন। তোমার প্রতিটা সঠিক উত্তর তোমার প্রতিষ্ঠানকে এক ধাপ এগিয়ে দেয়।",
+  play: "এখনই খেলো",
+  invite: "সহপাঠীদের ডাকো",
+  weekEnds: "এই সপ্তাহের শেষ হতে বাকি",
+  day: "দিন", hour: "ঘণ্টা", min: "মিনিট",
+  subjectsTitle: "তোমার মাঠ বেছে নাও",
+  subjectsBody: "প্রতি বিষয়ে দিনে ৩টা run League-এ গোনা হয়, এরপর যত খুশি practice।",
+  questions: "প্রশ্ন",
+  leftToday: "আজ বাকি",
+  practice: "Practice চলবে",
+  subjects: {
+    math: ["MathSprint Daily", "গণিত"], physics: ["PhysicsPulse", "পদার্থবিজ্ঞান"], chemistry: ["ChemQuest", "রসায়ন"], biology: ["BioBlitz", "জীববিজ্ঞান"], ict: ["ByteRush", "ICT"],
+  } as Record<string, [string, string]>,
+  schoolBoard: "প্রতিষ্ঠানের লড়াই", playerBoard: "সেরা খেলোয়াড়", all: "সব বিষয়",
+  points: "পয়েন্ট", players: "জন খেলছে", you: "তুমি", mySchool: "তোমার প্রতিষ্ঠান", private: "TSC Student",
+  boardEmpty: "নতুন সপ্তাহ, মাঠ একদম ফাঁকা। প্রথম নামটা তোমার প্রতিষ্ঠানের হোক।",
+  lastWinner: "গত সপ্তাহের চ্যাম্পিয়ন",
+  myCard: "তোমার এই সপ্তাহ", rank: "Rank", schoolRank: "প্রতিষ্ঠানের Rank", streak: "টানা দিন",
+  gap: (n: string) => `আর মাত্র ${n} পয়েন্ট পেলেই তোমার প্রতিষ্ঠান এক ধাপ উপরে!`,
+  onTop: "তোমার প্রতিষ্ঠান এখন সবার উপরে। জায়গাটা ধরে রাখো!",
+  joinSchool: "তোমার স্কুল বা কলেজের নাম দাও, পয়েন্ট সেখানেই যোগ হবে", schoolName: "স্কুল / কলেজের নাম", save: "Save করো", saved: "Save হয়েছে", badSchool: "প্রতিষ্ঠানের পুরো নামটা লেখো",
+  how: "কীভাবে জিতবে",
+  rules: [
+    "প্রতি run-এ ১০টা প্রশ্ন, প্রতিটায় ৪৫ সেকেন্ড। সঠিক হলে ১০ পয়েন্ট, দ্রুত হলে আরও ৫ পর্যন্ত।",
+    "প্রতিটা উত্তরের পরই ব্যাখ্যা, তাই হার-জিত যাই হোক শেখাটা থেকে যায়।",
+    "শনিবার থেকে শুক্রবার এক সপ্তাহ। শেষে সেরা ৩ জন আর বিজয়ী প্রতিষ্ঠানের সবাই badge পায়।",
+    "অংশ নিতে কোনো টাকা লাগে না। জয়ের পুরস্কার হলো সম্মান: rank, badge আর প্রতিষ্ঠানের নাম।",
+  ],
+  admTitle: "ভার্সিটি Admission-এর প্রস্তুতি?", admBody: "জগন্নাথ (B, C, D unit) আর কুমিল্লা (B, C unit) বিশ্ববিদ্যালয়ের ৫০টা model test, বিগত প্রশ্ন আর ভুলের খাতা একসাথে, BoostEdly MCQ-তে।", admCta: "BoostEdly MCQ খুলুন", admNote: "আলাদা website, নিজস্ব account লাগে।",
+  shareText: (s: string | null) => (s ? `${s}-কে TSC League-এ সবার উপরে তুলতে তোমার পয়েন্ট দরকার। ১০টা প্রশ্ন, ৫ মিনিট, free।` : "TSC League-এ ১০টা প্রশ্ন, ৫ মিনিট। নিজের স্কুলকে জেতাও!"),
+  copied: "Link copy হয়েছে",
+  // play
+  ready: "প্রস্তুত?", readyBody: "১০টা প্রশ্ন, প্রতিটায় ৪৫ সেকেন্ড। মাঝপথে পাতা বন্ধ করলেও সময় চলতে থাকে।", start: "শুরু করো", next: "পরেরটা", finish: "ফল দেখো",
+  right: "দারুণ, সঠিক!", wrong: "এবার শিখে নিলে", late: "সময় শেষ, পরেরটায় মন দাও", answerIs: "সঠিক উত্তর", counted: "League-এ গোনা হচ্ছে", practiceRun: "Practice run",
+  done: "Run শেষ!", doneGreat: "অসাধারণ খেলেছ!", correct: "সঠিক", again: "আরেকবার", board: "Leaderboard", review: "সব প্রশ্ন আর ব্যাখ্যা", report: "প্রশ্নে ভুল আছে", reported: "ধন্যবাদ, আমরা দেখছি", noQuestions: "এই বিষয়ের প্রশ্ন তৈরি হচ্ছে।", enough: "আজকের জন্য দারুণ হয়েছে। কাল আবার এসো!",
+  // honours
+  honours: "আমার অর্জন", honoursBody: "TSC-তে আপনার প্রতিটা অর্জন এক জায়গায়।", first: "প্রথম badge মাত্র এক run দূরে।", solved: "সঠিক উত্তর", bestStreak: "সেরা streak", taughtN: "Student পড়িয়েছেন",
+  hideTitle: "আমার profile teacher-দের দেখান", hideBody: "যাচাই করা teacher-রা শুধু ছোট নাম, class, প্রতিষ্ঠান, জেলা আর badge দেখেন। ফোন, ঠিকানা আর ছবি কখনো না।", on: "দেখা যাচ্ছে", off: "লুকানো আছে", seeMine: "Profile দেখুন", share: "Share করুন",
+  // students
+  students: "Student খুঁজুন", studentsBody: "আগ্রহী আর মেধাবী student-দের চিনুন। তাদের যোগাযোগের তথ্য গোপন রাখা হয়।", search: "নাম, স্কুল, জেলা বা TSC ID", allEditions: "সব student", none: "এই খোঁজে কাউকে পাওয়া যায়নি", more: "আরও দেখুন", verifiedOnly: "যাচাই করা teacher-রা এই পাতা দেখতে পারেন। আপনার profile যাচাই হলেই খুলে যাবে।", toProfile: "Profile যাচাই করুন",
+  studentGone: "এই profile এখন দেখা যাচ্ছে না।", msHistory: "MathSprint যাত্রা", score: "Score", participant: "অংশগ্রহণকারী", unlock: "যোগাযোগের অনুরোধ", subjectsOf: "যেসব বিষয়ে আগ্রহ",
+  achievements: "অর্জন",
+  // MathSprint edition page
+  results: "ফলাফল", participants: "অংশগ্রহণকারী", schools: "স্কুল ও কলেজ", loginToSee: "অংশগ্রহণকারীদের দেখতে Log in করুন", login: "Log in", findPerson: "নাম বা স্কুল লিখুন", noneYet: "এই আসরের তালিকা registration শুরু হলে এখানে দেখা যাবে।",
+  joined: "আপনি অংশ নিয়েছেন", people: "জন", who: "কারা ছিলেন",
+  warmup: "Registration শুরুর আগে গা গরম করে নিন", warmupCta: "MathSprint Daily খেলুন", honourTitle: "যা অর্জন করবেন",
+  honourList: ["নিজের নামে যাচাইযোগ্য certificate", "Profile-এ এই আসরের স্থায়ী badge", "প্রতিষ্ঠানের নামসহ leaderboard-এ জায়গা"],
+};
+type T = typeof bn;
+const en: T = {
+  name: "TSC League",
+  metaDesc: "10 questions, 5 minutes. Play Math, Physics and Chemistry and lift your school or college to the top. Completely free.",
+  title: "Win it for your school",
+  titleB: "Win it for your college",
+  lead: "Ten questions a day. Every right answer moves your school one step up.",
+  play: "Play now",
+  invite: "Call your classmates",
+  weekEnds: "This week ends in",
+  day: "days", hour: "hours", min: "min",
+  subjectsTitle: "Pick your arena",
+  subjectsBody: "Three runs a day per subject count for the League. After that, practise as much as you like.",
+  questions: "questions",
+  leftToday: "Left today",
+  practice: "Practice open",
+  subjects: { math: ["MathSprint Daily", "Maths"], physics: ["PhysicsPulse", "Physics"], chemistry: ["ChemQuest", "Chemistry"], biology: ["BioBlitz", "Biology"], ict: ["ByteRush", "ICT"] },
+  schoolBoard: "School battle", playerBoard: "Top players", all: "All subjects",
+  points: "points", players: "playing", you: "You", mySchool: "Your school", private: "TSC Student",
+  boardEmpty: "A new week and an open field. Let the first name be your school's.",
+  lastWinner: "Last week's champion",
+  myCard: "Your week", rank: "Rank", schoolRank: "School rank", streak: "Day streak",
+  gap: (n) => `Just ${n} more points and your school climbs one place!`,
+  onTop: "Your school is at the top. Hold that place!",
+  joinSchool: "Add your school or college, and your points go there", schoolName: "School / college name", save: "Save", saved: "Saved", badSchool: "Please write the full name",
+  how: "How to win",
+  rules: [
+    "Each run has 10 questions, 45 seconds each. A right answer earns 10 points, plus up to 5 for speed.",
+    "Every answer comes with an explanation, so you learn either way.",
+    "A week runs Saturday to Friday. The top 3 and everyone from the winning school earn a badge.",
+    "Playing costs nothing. The reward is honour: rank, badges and your school's name.",
+  ],
+  admTitle: "Preparing for university admission?", admBody: "50 model tests for Jagannath (units B, C, D) and Comilla (units B, C), with past questions and a mistakes book, on BoostEdly MCQ.", admCta: "Open BoostEdly MCQ", admNote: "A separate website with its own account.",
+  shareText: (s) => (s ? `${s} needs your points to top the TSC League. 10 questions, 5 minutes, free.` : "TSC League: 10 questions, 5 minutes. Win it for your school!"),
+  copied: "Link copied",
+  ready: "Ready?", readyBody: "10 questions, 45 seconds each. The clock keeps running if you close the page.", start: "Start", next: "Next", finish: "See result",
+  right: "Great, correct!", wrong: "Now you know it", late: "Time's up, on to the next", answerIs: "Correct answer", counted: "Counts for the League", practiceRun: "Practice run",
+  done: "Run complete!", doneGreat: "Brilliantly played!", correct: "Correct", again: "Play again", board: "Leaderboard", review: "All questions and explanations", report: "Something is wrong", reported: "Thanks, we'll check it", noQuestions: "Questions for this subject are being prepared.", enough: "Great work today. Come back tomorrow!",
+  honours: "My achievements", honoursBody: "Everything you have achieved on TSC, in one place.", first: "Your first badge is just one run away.", solved: "Correct answers", bestStreak: "Best streak", taughtN: "Students taught",
+  hideTitle: "Show my profile to teachers", hideBody: "Verified teachers see only a short name, class, school, district and badges. Never your phone, address or photo.", on: "Visible", off: "Hidden", seeMine: "View profile", share: "Share",
+  students: "Find students", studentsBody: "Meet keen and talented students. Their contact details stay private.", search: "Name, school, district or TSC ID", allEditions: "All students", none: "Nobody matches this search", more: "Show more", verifiedOnly: "This page is for verified teachers. It opens as soon as your profile is verified.", toProfile: "Verify my profile",
+  studentGone: "This profile isn't visible right now.", msHistory: "MathSprint journey", score: "Score", participant: "Participant", unlock: "Request contact", subjectsOf: "Interested in",
+  achievements: "Achievements",
+  results: "Results", participants: "Participants", schools: "Schools & colleges", loginToSee: "Log in to see the participants", login: "Log in", findPerson: "Type a name or school", noneYet: "The list for this edition appears here once registration opens.",
+  joined: "You took part", people: "people", who: "Who took part",
+  warmup: "Warm up before registration opens", warmupCta: "Play MathSprint Daily", honourTitle: "What you earn",
+  honourList: ["A verifiable certificate in your name", "A permanent badge for this edition on your profile", "A place on the leaderboard with your school's name"],
+};
+export const leagueText = (l: Locale) => (l === "bn" ? bn : en);
+
+/** Badge title and one line below it. `n` arrives already in the reader's numerals. */
+export function badgeText(l: Locale, code: string, ref: string | null | undefined, n: string): [string, string] {
+  const b = l === "bn", [x = "", y = ""] = (ref ?? "").split(":"), tier = y ? y[0].toUpperCase() + y.slice(1) : "", sub = leagueText(l).subjects[x]?.[0] ?? "League";
+  switch (code) {
+    case "ms_gold": return [b ? "চ্যাম্পিয়ন" : "Champion", `MathSprint ${x} · ${tier}`];
+    case "ms_silver": return [b ? "২য় স্থান" : "2nd place", `MathSprint ${x} · ${tier}`];
+    case "ms_bronze": return [b ? "৩য় স্থান" : "3rd place", `MathSprint ${x} · ${tier}`];
+    case "ms_cracker": return ["Cracker", `MathSprint ${x} · ${tier}`];
+    case "ms_player": return [`MathSprint ${x}`, b ? "অংশগ্রহণকারী" : "Participant"];
+    case "league_gold": return [b ? "League চ্যাম্পিয়ন" : "League champion", sub];
+    case "league_silver": return [b ? "League ২য়" : "League 2nd", sub];
+    case "league_bronze": return [b ? "League ৩য়" : "League 3rd", sub];
+    case "school_win": return [b ? "প্রতিষ্ঠানের গর্ব" : "Pride of the school", b ? "বিজয়ী দলের একজন" : "On the winning team"];
+    case "solver": return [b ? `${n}+ সঠিক উত্তর` : `${n}+ correct`, "TSC League"];
+    case "streak": return [b ? `টানা ${n} দিন` : `${n}-day streak`, b ? "নিয়মিত শেখা" : "Learning every day"];
+    case "author": return [b ? "নোট লেখক" : "Note author", b ? `${n}টা প্রকাশিত নোট` : `${n} published`];
+    case "ambassador": return ["TSC Ambassador", b ? "TSC-র প্রতিনিধি" : "Represents TSC"];
+    case "pioneer": return [b ? "শুরুর সঙ্গী" : "Founding member", b ? "TSC-র প্রথম দিকের সদস্য" : "With TSC from the start"];
+    case "taught": return [b ? `${n} জন student পড়িয়েছেন` : `${n} taught`, b ? "TSC-র মাধ্যমে" : "Through TSC"];
+    case "double_id": return [b ? "দুই ID যাচাই" : "Both IDs checked", "NID + University ID"];
+    case "trust": return [`Trust Score ${n}`, b ? "সেরাদের কাতারে" : "Among the best"];
+    case "trials": return [b ? `${n}+ Trial class` : `${n}+ trials`, b ? "সফলভাবে সম্পন্ন" : "Completed"];
+    case "loved": return [b ? "Student-দের প্রিয়" : "Loved by students", b ? `${n}টা review` : `${n} reviews`];
+    case "certified": return ["TSC Certified", b ? "TSC-র সনদপ্রাপ্ত" : "Certified by TSC"];
+    default: return [code, ""];
+  }
+}

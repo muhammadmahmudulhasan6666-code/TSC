@@ -52,7 +52,7 @@ export default function AdminMessages() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
           <Card className={cn(sel && "hidden lg:block")}>
-            <CardBody className="grid max-h-[70svh] gap-1 overflow-y-auto p-2">
+            <CardBody className="grid max-h-[70svh] grid-cols-1 content-start gap-1 overflow-y-auto p-2 [&>*]:min-w-0">
               {threads.map((th) => (
                 <button
                   key={th.user_id}

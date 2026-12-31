@@ -25,6 +25,7 @@ function Paused({ children }: { children: React.ReactNode }) {
 }
 
 export default function SiteLayout() {
+  const playing = useLocation().pathname.includes("/league/play/"); // a timed run: nothing may cover the answers
   return (
     <>
       <Backdrop />
@@ -35,9 +36,13 @@ export default function SiteLayout() {
         </Paused>
       </main>
       <SiteFooter />
-      <Tsci />
-      <WhatsAppFab />
-      <TabBar />
+      {!playing && (
+        <>
+          <Tsci />
+          <WhatsAppFab />
+          <TabBar />
+        </>
+      )}
     </>
   );
 }

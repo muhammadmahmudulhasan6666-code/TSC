@@ -1,0 +1,155 @@
+import { Eye, EyeOff, Merge, Pencil, Plus, Save, Search, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { leagueText } from "~/content/league";
+import { useLocale } from "~/i18n";
+import { cn } from "~/lib/cn";
+import { formatNumber } from "~/lib/format";
+import { TextField } from "~/components/auth/parts";
+import { AdminPage, Spinner, Stats, Tabs, act, rpc } from "~/components/admin/kit";
+import { Button } from "~/components/ui/button";
+import { Card, CardBody } from "~/components/ui/card";
+
+export const meta = () => [{ title: "League: TSC Admin" }, { name: "robots", content: "noindex" }];
+
+interface Q { id?: string; subject: string; topic: string | null; q: string; options: string[]; answer: number; explain: string | null; is_active: number | boolean; reports?: number }
+interface Data {
+  counts: { subject: string; active: number; total: number; reported: number }[];
+  week: { runs: number; players: number; schools: { name: string; points: number; players: number }[] };
+  questions: Q[];
+  schools: { key: string; name: string; players: number }[];
+}
+const CODES = ["math", "physics", "chemistry", "biology", "ict"];
+const box = "w-full rounded-[14px] border border-border-strong bg-surface/80 p-3 text-base focus:border-primary focus:outline-none";
+
+export default function AdminLeague() {
+  const { locale } = useLocale();
+  const bn = locale === "bn", x = leagueText(locale), n = (v: number) => formatNumber(v ?? 0, locale), ok = bn ? "হয়ে গেছে" : "Done";
+  const [d, setD] = useState<Data | null>(null);
+  const [tab, setTab] = useState<"questions" | "schools">("questions");
+  const [subject, setSubject] = useState("math");
+  const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<Q | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const load = useCallback(() => rpc<Data>("admin_league", { _subject: subject, _q: q }).then(setD).catch(() => {}), [subject, q]);
+  useEffect(() => {
+    const id = setTimeout(load, q ? 300 : 0);
+    return () => clearTimeout(id);
+  }, [load, q]);
+  const count = (s: string) => d?.counts.find((c) => c.subject === s);
+  const save = (row: Q) => act(() => rpc("admin_quiz_save", { _p: { ...row, is_active: !!row.is_active } }), ok).then((done) => {
+    if (!done) return;
+    setEdit(null);
+    load();
+  });
+
+  return (
+    <AdminPage title="TSC League">
+      {!d ? (
+        <Spinner />
+      ) : (
+        <>
+          <Stats
+            items={[
+              [bn ? "এই সপ্তাহে খেলছে" : "Players this week", n(d.week.players)],
+              [bn ? "শেষ হওয়া run" : "Finished runs", n(d.week.runs)],
+              [bn ? "এগিয়ে আছে" : "Leading school", <span key="s" className="text-lg">{d.week.schools[0]?.name ?? "–"}</span>],
+              [bn ? "ভুল বলে জানানো প্রশ্ন" : "Reported questions", n(d.counts.reduce((a, c) => a + c.reported, 0)), d.counts.some((c) => c.reported > 0)],
+            ]}
+          />
+          <Tabs value={tab} onChange={setTab} items={[["questions", bn ? "প্রশ্নভান্ডার" : "Questions"], ["schools", bn ? "প্রতিষ্ঠানের নাম" : "School names", d.schools.length]]} />
+          {tab === "questions" ? (
+            <Card>
+              <CardBody className="grid gap-4">
+                <Tabs value={subject} onChange={setSubject} items={CODES.map((s) => [s, x.subjects[s][1], count(s)?.active] as [string, string, number])} />
+                <p className="text-sm text-muted">{bn ? "কোনো বিষয়ে ১০টা প্রশ্ন হলেই সেটা League-এ নিজে থেকে খুলে যায়।" : "A subject opens in the League by itself once it has 10 questions."}</p>
+                <div className="flex flex-wrap gap-2">
+                  <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-border-strong bg-surface/80 px-4">
+                    <Search className="size-4 shrink-0 text-muted" aria-hidden />
+                    <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={bn ? "প্রশ্ন বা topic খুঁজুন" : "Search question or topic"} className="min-w-0 flex-1 bg-transparent focus:outline-none" />
+                  </label>
+                  <Button size="sm" className="h-11" onClick={() => setEdit({ subject, topic: "", q: "", options: ["", "", "", ""], answer: 0, explain: "", is_active: true })}>
+                    <Plus aria-hidden />
+                    {bn ? "নতুন প্রশ্ন" : "New question"}
+                  </Button>
+                </div>
+                {edit && (
+                  <form className="grid gap-3 rounded-2xl bg-surface/80 p-4 ring-1 ring-primary/30" onSubmit={(e) => (e.preventDefault(), save(edit))}>
+                    <div className="flex items-center justify-between">
+                      <b>{x.subjects[edit.subject][1]}</b>
+                      <button type="button" onClick={() => setEdit(null)} className="grid size-10 place-items-center rounded-full hover:bg-text/5" aria-label={bn ? "বন্ধ করুন" : "Close"}><X className="size-5" aria-hidden /></button>
+                    </div>
+                    <TextField label="Topic" value={edit.topic ?? ""} onChange={(e) => setEdit({ ...edit, topic: e.target.value })} />
+                    <label className="grid gap-1 text-sm font-bold">
+                      {bn ? "প্রশ্ন" : "Question"}
+                      <textarea rows={3} className={cn(box, "font-normal")} value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
+                    </label>
+                    <p className="text-sm font-bold">{bn ? "Option লিখুন, সঠিকটার পাশের গোল বাটনে চাপ দিন" : "Write the options and tick the right one"}</p>
+                    {edit.options.map((o, i) => (
+                      <label key={i} className="flex items-center gap-2">
+                        <input type="radio" name="answer" checked={edit.answer === i} onChange={() => setEdit({ ...edit, answer: i })} className="size-5 shrink-0 accent-[var(--primary)]" aria-label={`${"ABCDE"[i]}`} />
+                        <input className={cn(box, "h-11 p-2")} value={o} onChange={(e) => setEdit({ ...edit, options: edit.options.map((v, k) => (k === i ? e.target.value : v)) })} aria-label={`Option ${"ABCDE"[i]}`} />
+                      </label>
+                    ))}
+                    <label className="grid gap-1 text-sm font-bold">
+                      {bn ? "ব্যাখ্যা" : "Explanation"}
+                      <textarea rows={2} className={cn(box, "font-normal")} value={edit.explain ?? ""} onChange={(e) => setEdit({ ...edit, explain: e.target.value })} />
+                    </label>
+                    <Button type="submit" className="justify-self-start"><Save aria-hidden />{bn ? "Save করুন" : "Save"}</Button>
+                  </form>
+                )}
+                <ul className="grid gap-2">
+                  {d.questions.map((r) => (
+                    <li key={r.id} className={cn("grid gap-2 rounded-2xl bg-surface/70 p-3", !r.is_active && "opacity-55")}>
+                      <div className="flex items-start gap-2">
+                        <p className="min-w-0 flex-1 whitespace-pre-line font-bold [overflow-wrap:anywhere]">{r.q}</p>
+                        <button type="button" onClick={() => { setEdit({ ...r }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-text/5" aria-label={bn ? "বদলান" : "Edit"}><Pencil className="size-4" aria-hidden /></button>
+                        <button type="button" onClick={() => save({ ...r, is_active: !r.is_active })} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-text/5" aria-label={r.is_active ? (bn ? "লুকান" : "Hide") : (bn ? "দেখান" : "Show")}>{r.is_active ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}</button>
+                      </div>
+                      <p className="text-sm text-muted">
+                        {r.options.map((o, i) => <span key={i} className={cn("mr-3 inline-block", i === r.answer && "font-bold text-brand")}>{"ABCDE"[i]}. {o}</span>)}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {r.topic}
+                        {!!r.reports && <b className="ml-2 rounded-full bg-danger/10 px-2 py-0.5 text-danger">{bn ? `${n(r.reports)} জন ভুল বলেছেন` : `${n(r.reports)} reports`}</b>}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          ) : (
+            <Card>
+              <CardBody className="grid gap-4">
+                <p className="text-muted">{bn ? "একই প্রতিষ্ঠান দুই বানানে থাকলে এখানে এক করুন। সব পয়েন্ট একসাথে যোগ হয়ে যাবে।" : "If one school appears under two spellings, join them here. All points add up."}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {([[bn ? "এই বানানটা" : "This spelling", from, setFrom], [bn ? "এর সাথে মিলবে" : "Joins this one", to, setTo]] as const).map(([label, v, set]) => (
+                    <label key={label} className="grid min-w-0 gap-1 text-sm font-bold">
+                      {label}
+                      <select value={v} onChange={(e) => set(e.target.value)} className="h-12 w-full min-w-0 rounded-[14px] border border-border-strong bg-surface px-3 text-base font-normal">
+                        <option value="">–</option>
+                        {d.schools.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <Button className="justify-self-start" disabled={!from || !to || from === to} onClick={() => window.confirm(bn ? "দুইটা প্রতিষ্ঠান এক করবেন?" : "Join these two schools?") && act(() => rpc("admin_school_merge", { _from: from, _to: to }), ok).then(() => (setFrom(""), setTo(""), load()))}>
+                  <Merge aria-hidden />
+                  {bn ? "এক করুন" : "Join"}
+                </Button>
+                <ul className="grid gap-1.5 sm:grid-cols-2">
+                  {d.schools.map((s) => (
+                    <li key={s.key} className="flex items-center justify-between gap-3 rounded-xl bg-surface/70 px-3 py-2 text-sm">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{s.name}</span>
+                      <span className="tabular shrink-0 text-muted">{n(s.players)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          )}
+        </>
+      )}
+    </AdminPage>
+  );
+}

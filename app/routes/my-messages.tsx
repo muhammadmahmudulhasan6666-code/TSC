@@ -26,7 +26,9 @@ export function Thread({ items, mineIsAdmin, onSend, busy }: { items: Msg[]; min
   const x = t.hub;
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [items.length]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" }); // returns a promise in new browsers: never hand it back to React
+  }, [items.length]);
   return (
     <div className="grid gap-4">
       <div className="grid max-h-[60svh] gap-3 overflow-y-auto pr-1">

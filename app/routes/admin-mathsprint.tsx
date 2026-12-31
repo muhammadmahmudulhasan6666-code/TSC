@@ -28,6 +28,7 @@ function QuestionImg({ q }: { q: D }) {
 export default function AdminMathSprint() {
   const { t, locale } = useLocale();
   const x = t.admin;
+  const bn = locale === "bn";
   const [codes, setCodes] = useState<string[]>([]);
   const [code, setCode] = useState<string>("3.0");
   const [tab, setTab] = useState<"setup" | "questions" | "registrations" | "live">("setup");
@@ -104,7 +105,7 @@ export default function AdminMathSprint() {
         value={tab}
         onChange={setTab}
         items={[
-          ["setup", "Setup"],
+          ["setup", bn ? "সেটআপ" : "Setup"],
           ["questions", locale === "bn" ? "প্রশ্ন" : "Questions", d?.questions?.length],
           ["registrations", locale === "bn" ? "Registration" : "Registrations", regs.filter((r) => r.status === "registered").length],
           ["live", locale === "bn" ? "Live / ফলাফল" : "Live / results", attempts.length],
@@ -116,32 +117,18 @@ export default function AdminMathSprint() {
         <Card>
           <CardBody className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label="Code" value={e.code ?? ""} onChange={(ev) => setE({ ...e, code: ev.target.value })} />
-              <TextField label="Label" value={e.label ?? ""} onChange={(ev) => setE({ ...e, label: ev.target.value })} />
-              <TextField label="Registration opens (BD time)" type="datetime-local" value={local(e.reg_opens_at)} onChange={(ev) => setE({ ...e, reg_opens_at: toIso(ev.target.value) })} />
-              <TextField label="Registration closes" type="datetime-local" value={local(e.reg_closes_at)} onChange={(ev) => setE({ ...e, reg_closes_at: toIso(ev.target.value) })} />
-              <TextField label="Exam starts" type="datetime-local" value={local(e.exam_at)} onChange={(ev) => setE({ ...e, exam_at: toIso(ev.target.value) })} />
-              <TextField label="Late start allowed (min)" type="number" value={e.late_start_minutes ?? 10} onChange={(ev) => setE({ ...e, late_start_minutes: Number(ev.target.value) })} />
-              <TextField label="Seconds per question" type="number" value={e.seconds_per_question ?? 60} onChange={(ev) => setE({ ...e, seconds_per_question: Number(ev.target.value) })} />
-              <TextField label="Questions per paper" type="number" value={e.questions_per_paper ?? 10} onChange={(ev) => setE({ ...e, questions_per_paper: Number(ev.target.value) })} />
-            </div>
-            <p className="font-bold">{t.ms.prizes} (one per line)</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {TIERS.map((tier) => (
-                <label key={tier} className="grid gap-1 text-sm">
-                  <span className="font-bold capitalize">{tier}</span>
-                  <textarea
-                    rows={3}
-                    className="rounded-[14px] border border-border-strong bg-surface/80 p-2"
-                    value={(e.prizes?.[tier] ?? []).join("\n")}
-                    onChange={(ev) => setE({ ...e, prizes: { ...(e.prizes ?? {}), [tier]: ev.target.value.split("\n").filter(Boolean) } })}
-                  />
-                </label>
-              ))}
+              <TextField label={bn ? "আসরের নম্বর" : "Code"} value={e.code ?? ""} onChange={(ev) => setE({ ...e, code: ev.target.value })} />
+              <TextField label={bn ? "নাম" : "Label"} value={e.label ?? ""} onChange={(ev) => setE({ ...e, label: ev.target.value })} />
+              <TextField label={bn ? "Registration শুরু (বাংলাদেশ সময়)" : "Registration opens (BD time)"} type="datetime-local" value={local(e.reg_opens_at)} onChange={(ev) => setE({ ...e, reg_opens_at: toIso(ev.target.value) })} />
+              <TextField label={bn ? "Registration শেষ" : "Registration closes"} type="datetime-local" value={local(e.reg_closes_at)} onChange={(ev) => setE({ ...e, reg_closes_at: toIso(ev.target.value) })} />
+              <TextField label={bn ? "পরীক্ষা শুরু" : "Exam starts"} type="datetime-local" value={local(e.exam_at)} onChange={(ev) => setE({ ...e, exam_at: toIso(ev.target.value) })} />
+              <TextField label={bn ? "কত মিনিট দেরিতে ঢোকা যাবে" : "Late start allowed (min)"} type="number" value={e.late_start_minutes ?? 10} onChange={(ev) => setE({ ...e, late_start_minutes: Number(ev.target.value) })} />
+              <TextField label={bn ? "প্রতি প্রশ্নে সেকেন্ড" : "Seconds per question"} type="number" value={e.seconds_per_question ?? 60} onChange={(ev) => setE({ ...e, seconds_per_question: Number(ev.target.value) })} />
+              <TextField label={bn ? "প্রশ্নপত্রে কয়টা প্রশ্ন" : "Questions per paper"} type="number" value={e.questions_per_paper ?? 10} onChange={(ev) => setE({ ...e, questions_per_paper: Number(ev.target.value) })} />
             </div>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={!!e.is_published} onChange={(ev) => setE({ ...e, is_published: ev.target.checked })} className="size-5 accent-[var(--primary)]" />
-              Published
+              {bn ? "সবাই দেখতে পাবে" : "Published"}
             </label>
             <Button className="justify-self-start" onClick={() => saveEdition()}>
               <Save aria-hidden />
@@ -239,13 +226,13 @@ export default function AdminMathSprint() {
                 <thead>
                   <tr className="text-left text-xs text-muted">
                     <th className="p-2">#</th>
-                    <th className="p-2">Name</th>
-                    <th className="p-2">Tier</th>
-                    <th className="p-2">Status</th>
-                    <th className="p-2">Q</th>
-                    <th className="p-2">Score</th>
-                    <th className="p-2">Time</th>
-                    <th className="p-2">Flags</th>
+                    <th className="p-2">{bn ? "নাম" : "Name"}</th>
+                    <th className="p-2">{bn ? "বিভাগ" : "Tier"}</th>
+                    <th className="p-2">{bn ? "অবস্থা" : "Status"}</th>
+                    <th className="p-2">{bn ? "প্রশ্ন" : "Q"}</th>
+                    <th className="p-2">{bn ? "Score" : "Score"}</th>
+                    <th className="p-2">{bn ? "সময়" : "Time"}</th>
+                    <th className="p-2">{bn ? "সতর্কতা" : "Flags"}</th>
                     <th className="p-2" />
                   </tr>
                 </thead>

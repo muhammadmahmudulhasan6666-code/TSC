@@ -1,6 +1,6 @@
 import {
   BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, FileSearch, Headphones, History, LayoutDashboard, LineChart,
-  Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, Star, Users, X, Zap,
+  Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, Star, Trophy, Users, X, Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -69,6 +69,7 @@ export function useAdminNav() {
     ] },
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
+      { to: "/admin/league", label: "TSC League", icon: Trophy },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },
       { to: "/admin/content", label: x.content, icon: LayoutDashboard },
       { to: "/admin/tutorials", label: bn ? "Video Tutorial" : "Video tutorials", icon: PlayCircle },

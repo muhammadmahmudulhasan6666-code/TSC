@@ -517,3 +517,87 @@ describe("admin control", () => {
     expect(rpc(student, "admin_health")).toBeNull();
   });
 });
+
+describe("League, badges and student profiles", () => {
+  const seed = (n = 12, subject = "math") => {
+    for (let i = 0; i < n; i++) db.insert("quiz_questions", { id: `${subject}${i}`, subject, topic: "x", q: `q${i}`, options: '["a","b","c","d"]', answer: 2, explain: "e", level: null, year: null, is_active: true, reports: 0, created_at: db.now });
+  };
+  const school = (u: string, name: string) => db.update("student_profiles", { institution_name: name }, { user_id: u });
+  function play(u: string, right = 10, secs = 0) {
+    let s = rpc(u, "league_start", { _subject: "math" });
+    for (let i = 0; i < 10; i++) {
+      at += secs * 1000;
+      rpc(u, "league_answer", { _run: s.run, _index: i, _choice: i < right ? 2 : 1 });
+      s = rpc(u, "league_next", { _run: s.run });
+    }
+    return s;
+  }
+  it("keeps the answer secret, scores by speed, and counts three runs a day", () => {
+    seed();
+    school(student, "Govt. Model School");
+    const s = rpc(student, "league_start", { _subject: "math" });
+    expect(s).toMatchObject({ status: "playing", index: 0, total: 10, counted: true });
+    expect(Object.keys(s)).not.toContain("answer");
+    expect(code(() => rpc(teacher, "league_next", { _run: s.run }))).toBe("TS403");
+    expect(rpc(student, "league_answer", { _run: s.run, _index: 0, _choice: 2 })).toMatchObject({ correct: true, points: 15 });
+    expect(rpc(student, "league_answer", { _run: s.run, _index: 0, _choice: 2 })).toEqual({ stale: true });
+    rpc(student, "league_next", { _run: s.run });
+    at += 60e3; // too late
+    expect(rpc(student, "league_answer", { _run: s.run, _index: 1, _choice: 2 })).toMatchObject({ correct: false, points: 0 });
+    for (let i = 2; i < 10; i++) { rpc(student, "league_next", { _run: s.run }); rpc(student, "league_answer", { _run: s.run, _index: i, _choice: 2 }); }
+    expect(rpc(student, "league_next", { _run: s.run })).toMatchObject({ status: "done", correct: 9, score: 135 });
+    play(student); play(student);
+    expect(play(student).counted).toBe(false);
+    const o = rpc(student, "league_overview");
+    expect(o.me).toMatchObject({ points: 435, rank: 1, school_rank: 1, left: { math: 0 } });
+    expect(o.players[0]).toMatchObject({ name: "rafi", me: true });
+  });
+  it("adds up one school under different spellings and rewards it when the week ends", () => {
+    seed();
+    const ids = ["a", "b", "c"].map((x) => person("student", x));
+    school(ids[0], "Govt. Model School"); school(ids[1], "govt model schl"); school(ids[2], "Government Model School");
+    ids.forEach((u) => play(u, 8));
+    play(teacher); // a teacher may practise, but never counts
+    const o = rpc(null, "league_overview");
+    expect(o.schools).toEqual([{ rank: 1, name: "Govt. Model School", points: 360, players: 3, mine: false }]);
+    expect(o.total_players).toBe(3);
+    expect(JSON.stringify(o)).not.toContain(ids[0]);
+    at += 7 * DAY; jobs(); jobs();
+    expect(db.count("user_badges", { code: "school_win" })).toBe(3);
+    expect(db.count("user_badges", { code: "league_gold" })).toBe(1);
+    expect(inbox(ids[0]).length).toBe(new Set(inbox(ids[0])).size);
+  });
+  it("gives MathSprint badges by registration, never by a wrong old badge row", () => {
+    const e = { label: "x", reg_opens_at: db.now, reg_closes_at: db.now, exam_at: db.now };
+    for (const code of ["1.0", "2.0"]) rpc(admin, "admin_ms_save_edition", { _p: { code, ...e } });
+    db.insert("ms_registrations", { edition: "2.0", user_id: student, tier: "mid", full_name: "Rafi Ahmed", current_class: "class_9", institution_name: "ABC School", guardian_phone: "01712345678", status: "registered" });
+    db.insert("ms_badges", { user_id: student, edition: "1.0", tier: "mid", badge: "competitor", rank: null });
+    const b = rpc(student, "my_honours").badges.filter((x: Row) => x.code.startsWith("ms_"));
+    expect(b.map((x: Row) => x.ref)).toEqual(["2.0"]);
+    db.update("ms_editions", { is_published: true }, { code: ["1.0", "2.0"] });
+    expect(rpc(teacher, "ms_participants", { _edition: "1.0" })).toEqual([]);
+    expect(rpc(teacher, "ms_participants", { _edition: "2.0" })[0]).toMatchObject({ name: "Rafi A.", school: "ABC School" });
+    expect(rpc(null, "ms_schools", { _edition: "2.0" })).toEqual([{ name: "ABC School", players: 1, score: 0 }]);
+  });
+  it("shows students to verified teachers only, without contact details, and respects hiding", () => {
+    db.update("student_profiles", { full_name: "Rafi Ahmed Khan" }, { user_id: student });
+    const S = db.get("student_profiles", { user_id: student })!.tsc_id, other = person("student", "other"), fresh = person("teacher", "fresh");
+    for (const u of [other, fresh]) for (const f of ["search_students", "get_student"]) expect(code(() => rpc(u, f, { _tsc_id: S }))).toBe("TS403");
+    const p = rpc(teacher, "get_student", { _tsc_id: S });
+    expect(p.name).toBe("Rafi A.");
+    expect(JSON.stringify(p)).not.toMatch(/01\d{9}|@|photo|phone/);
+    expect(rpc(teacher, "search_students", { _q: S }).total).toBe(1);
+    rpc(student, "student_hide", { _hidden: true });
+    expect(rpc(teacher, "get_student", { _tsc_id: S })).toBeNull();
+    expect(rpc(teacher, "search_students", { _q: S }).total).toBe(0);
+    expect(rpc(student, "get_student", { _tsc_id: S }).name).toBe("Rafi Ahmed Khan");
+  });
+  it("joins two schools when the admin says so", () => {
+    seed(); const b = person("student", "b");
+    school(student, "ABC School"); school(b, "A.B.C. High School"); play(student); play(b);
+    expect(rpc(admin, "admin_league").schools).toHaveLength(2);
+    rpc(admin, "admin_school_merge", { _from: "a b c high school", _to: "abc school" });
+    expect(rpc(null, "league_overview").schools).toHaveLength(1);
+    expect(rpc(admin, "admin_user_activity", { _user: b })).toEqual([]);
+  });
+});

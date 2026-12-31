@@ -194,17 +194,18 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
   /** Everything one person did or had done to them, newest first. */
   admin_user_activity(c, a) {
     if (!isAdmin(c)) return null;
-    return c.db.all(
-      `SELECT * FROM (
-        SELECT 'unlock' AS kind, CASE WHEN requester_id = ?1 THEN target_id ELSE requester_id END AS other, status, NULL AS label, created_at AS at FROM contact_unlocks WHERE ?1 IN (requester_id, target_id)
-        UNION ALL SELECT 'trial', CASE WHEN student_id = ?1 THEN teacher_id ELSE student_id END, status, code, created_at FROM trial_bookings WHERE ?1 IN (student_id, teacher_id)
-        UNION ALL SELECT 'post', NULL, status, code, created_at FROM tuition_posts WHERE author_id = ?1
-        UNION ALL SELECT 'match', NULL, status, code, created_at FROM smart_match_requests WHERE requester_id = ?1
-        UNION ALL SELECT 'payment', NULL, status, service_code || ' ৳' || amount_bdt, created_at FROM payment_requests WHERE user_id = ?1
-        UNION ALL SELECT 'boost', NULL, status, plan, created_at FROM profile_boosts WHERE teacher_id = ?1
-        UNION ALL SELECT 'admin', admin_user_id, action_type, NULL, created_at FROM admin_audit_log WHERE target_id = ?1
-      ) ORDER BY at DESC LIMIT 100`, str(a._user),
-    ).map(({ other, ...x }) => ({ ...x, person: other ? card(c, other) : null }));
+    // One query each: Cloudflare's SQLite refuses a UNION of this many parts.
+    const u = str(a._user), T = "created_at AS at FROM";
+    return [
+      `SELECT 'unlock' AS kind, CASE WHEN requester_id = ?1 THEN target_id ELSE requester_id END AS other, status, NULL AS label, ${T} contact_unlocks WHERE ?1 IN (requester_id, target_id)`,
+      `SELECT 'trial' AS kind, CASE WHEN student_id = ?1 THEN teacher_id ELSE student_id END AS other, status, code AS label, ${T} trial_bookings WHERE ?1 IN (student_id, teacher_id)`,
+      `SELECT 'post' AS kind, NULL AS other, status, code AS label, ${T} tuition_posts WHERE author_id = ?1`,
+      `SELECT 'match' AS kind, NULL AS other, status, code AS label, ${T} smart_match_requests WHERE requester_id = ?1`,
+      `SELECT 'payment' AS kind, NULL AS other, status, service_code || ' ৳' || amount_bdt AS label, ${T} payment_requests WHERE user_id = ?1`,
+      `SELECT 'boost' AS kind, NULL AS other, status, plan AS label, ${T} profile_boosts WHERE teacher_id = ?1`,
+      `SELECT 'admin' AS kind, admin_user_id AS other, action_type AS status, NULL AS label, ${T} admin_audit_log WHERE target_id = ?1`,
+    ].flatMap((q) => c.db.all(`${q} ORDER BY created_at DESC LIMIT 100`, u)).sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 100)
+      .map(({ other, ...x }) => ({ ...x, person: other ? card(c, other) : null }));
   },
   admin_add_user_note(c, a) {
     mustAdmin(c);

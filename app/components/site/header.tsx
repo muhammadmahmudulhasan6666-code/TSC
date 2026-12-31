@@ -63,6 +63,7 @@ export function SiteHeader() {
   ];
   // Extra destinations shown only in the phone menu (the footer lists them on desktop).
   const more: [string, string][] = [
+    ["/league", "TSC League"],
     ["/smart-match", "Smart Match"],
     ["/free-materials", t.mod.materialsTitle],
     ["/alap-salap", t.mod.communityTitle],

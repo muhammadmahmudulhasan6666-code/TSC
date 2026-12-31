@@ -1,6 +1,10 @@
+import { leagueText } from "~/content/league";
+import { BadgeRow } from "~/components/league/badges";
+import type { Badge as LBadge, Honours } from "~/lib/league";
 import { lightPhoto } from "~/lib/hue";
 import {
   ArrowRight,
+  Award,
   BadgeCheck,
   Bell,
   CalendarCheck,
@@ -20,7 +24,9 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Trophy,
   UserRound,
+  Users,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -119,6 +125,8 @@ export default function Dashboard() {
   const { t, href, locale } = useLocale();
   const d = t.dash;
   const x = t.hub;
+  const lt = leagueText(locale);
+  const [badges, setBadges] = useState<LBadge[]>([]);
   const { me } = useRequireAuth();
   const [sum, setSum] = useState<Summary | null>(null);
   const [voucher, setVoucher] = useState<number | null>(null);
@@ -126,6 +134,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!me) return;
+    rpc("my_honours").then(({ data }) => setBadges((data as Honours | null)?.badges ?? []));
     rpc("my_dashboard").then(({ data }) => setSum(data as Summary));
     rpc("my_vouchers").then(({ data }) => setVoucher(((data as { amount_bdt: number }[]) ?? []).reduce((s, v) => s + v.amount_bdt, 0) || null));
   }, [me]);
@@ -184,6 +193,9 @@ export default function Dashboard() {
     { to: "/dashboard/matches", icon: Zap, label: isTeacher ? t.match.teacherTitle : t.match.myTitle, tint: "violet" as const },
     { to: "/dashboard/payments", icon: CreditCard, label: x.payments, tint: "gold" as const },
     { to: "/dashboard/messages", icon: MessageCircle, label: x.messagesTitle, tint: "mint" as const },
+    { to: "/dashboard/honours", icon: Award, label: lt.honours, tint: "gold" as const },
+    { to: "/league", icon: Trophy, label: "TSC League", tint: "rose" as const },
+    (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
     { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
     { to: "/dashboard/library", icon: Heart, label: t.mod.library, tint: "violet" as const },
     { to: "/dashboard/selling", icon: CreditCard, label: t.mod.sell, tint: "mint" as const },
@@ -213,6 +225,11 @@ export default function Dashboard() {
                 ))}
                 {me.tscId && <Badge>{`${t.common.tscId}: ${me.tscId}`}</Badge>}
               </div>
+              {badges.length > 0 && (
+                <Link to={href("/dashboard/honours")} className="mt-3 block" aria-label={lt.honours}>
+                  <BadgeRow badges={badges} max={3} />
+                </Link>
+              )}
             </div>
           </CardBody>
         </Card>

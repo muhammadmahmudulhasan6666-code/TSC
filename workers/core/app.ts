@@ -4,6 +4,7 @@ import { account, newUserRows, qualifyReferrals } from "./account.ts";
 import { admin, autoUnsuspend } from "./admin.ts";
 import { alertAdmins, control, SETTING_DEFAULTS, settingOr, tellAdmins } from "./control.ts";
 import { content } from "./content.ts";
+import { league, leagueTick } from "./league.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
 import { suggest } from "./suggest.ts";
@@ -41,13 +42,13 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, mathsprint, money, suggest, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, league, mathsprint, money, suggest, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(
   ("service_prices list_portfolio_slugs portfolio_offer get_portfolio submit_portfolio_lead get_public_settings get_home_stats search_teachers get_teacher_filters list_public_teacher_ids get_public_teacher resolve_teacher_ref " +
     "resolve_portfolio_slug note_facets note_seller list_notes list_tuition_posts ms_overview get_teacher_reviews count_material_download get_teacher_extras submit_support_request log_profile_view ms_leaderboard ms_certificate " +
-    "list_free_materials get_note community_feed list_success_stories list_tutorials").split(" "),
+    "list_free_materials get_note community_feed list_success_stories list_tutorials league_overview ms_schools").split(" "),
 );
 
 /** Arguments that may hold a list or an object; all others must be plain values, so an id can never turn into a wider query. */
@@ -152,4 +153,5 @@ export const JOBS: [string, (c: Ctx) => unknown][] = [
   ["portfolios", (c) => c.db.has("teacher_portfolios", ["enabled AND expires_at < ?", c.db.now]) && c.db.update("teacher_portfolios", { enabled: false }, ["enabled AND expires_at < ?", c.db.now])],
   ["suspensions", autoUnsuspend],
   ["referrals", qualifyReferrals],
+  ["league", leagueTick],
 ];
