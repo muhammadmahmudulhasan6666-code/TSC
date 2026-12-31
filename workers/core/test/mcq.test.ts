@@ -88,8 +88,8 @@ it("the mistake book holds what was wrong last time, until it is right", () => {
 });
 it("my own test needs Premium and follows my choice", () => {
   expect(() => as(two, "mcq_start", { _test: "build", _value: { n: 10 } })).toThrow(/premium/);
-  const b = as(me, "mcq_start", { _test: "build", _value: { subject: "physics", n: 30 } });
-  expect([b.kind, b.subject, b.questions.length]).toEqual(["build", "physics", 30]);
+  const b = as(me, "mcq_start", { _test: "build", _value: { subject: "physics" } });
+  expect([b.kind, b.subject, b.questions.length]).toEqual(["build", "physics", 10]);
 });
 it("nobody opens another person's exam; a hidden student stays nameless", () => {
   const id = as(me, "mcq_home").me.recent[0].id;
@@ -100,4 +100,15 @@ it("nobody opens another person's exam; a hidden student stays nameless", () => 
 it("the admin sees the numbers, nobody else", () => {
   expect(as(admin, "admin_mcq")).toMatchObject({ tests: 4, premium: 1 });
   expect(() => as(me, "admin_mcq")).toThrow();
+});
+it("the diary holds every exam; only those who took it like or rate it", () => {
+  const t = core.raw.prepare("SELECT test_id, user_id FROM mcq_sets WHERE status = 'done' AND test_id IS NOT NULL LIMIT 1").get();
+  const h = core.tx(t.user_id, (c: any) => call(c, "mcq_history", {}));
+  expect(h.total).toBeGreaterThan(0);
+  expect(h.days.length).toBe(35);
+  expect(h.items[0].full).toBeGreaterThan(0);
+  core.tx(t.user_id, (c: any) => call(c, "mcq_vote", { _test: t.test_id, _like: true }));
+  expect(core.tx(t.user_id, (c: any) => call(c, "mcq_vote", { _test: t.test_id, _rating: 4 }))).toMatchObject({ likes: 1, rating: 4, my_like: true, my_rating: 4 });
+  const other = core.raw.prepare("SELECT user_id FROM teacher_profiles LIMIT 1").get().user_id;
+  expect(() => core.tx(other, (c: any) => call(c, "mcq_vote", { _test: t.test_id, _like: true }))).toThrow(/finish/);
 });

@@ -12,6 +12,7 @@ import { formatNumber } from "~/lib/format";
 import { buildExam, getMcq, openExam, startExam, submitExam, type McqHome, type McqPaper } from "~/lib/mcq";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
+import { McqVote } from "~/components/mcq/vote";
 import { shareCard } from "~/components/league/card";
 import { shareLink } from "~/components/league/share";
 import { Premium } from "./mcq";
@@ -144,6 +145,7 @@ export default function McqPlay() {
               {s.test && <Button variant="secondary" onClick={() => shareLink(x.inviteText(title), path, x.copied)}><Share2 aria-hidden />{x.invite}</Button>}
               <Button variant="secondary" asChild><Link to={href(s.test ? `/mcq/s/${s.subject}` : "/mcq")}>{x.nextOne}</Link></Button>
             </div>
+            {s.test && s.votes && <McqVote test={s.test} v={s.votes} />}
           </CardBody></Card>
           {!!s.board?.length && (
             <Card><CardBody className="grid gap-3">

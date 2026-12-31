@@ -6,7 +6,10 @@ import type { Route } from "./+types/home";
 import { useLocale } from "~/i18n";
 import { getHomeStats, searchTeachers, type HomeStats, type TeacherCard as TCard } from "~/lib/api";
 import { Hero } from "~/components/home/hero";
+import { Benefits } from "~/components/home/benefits";
 import { SameTsc } from "~/components/home/same-tsc";
+import { FreeSlots } from "~/components/mcq/free-slots";
+import { type McqHome, getMcq } from "~/lib/mcq";
 import { Button } from "~/components/ui/button";
 import { CountUp } from "~/components/fx/count-up";
 import { Magnetic } from "~/components/fx/magnetic";
@@ -45,6 +48,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const stats = useLive<HomeStats>(loaderData.stats, getHomeStats);
   const teachers = useLive<TCard[]>(loaderData.teachers, () => searchTeachers({ limit: 9 }).then((r) => r.items));
 
+  const [mcq, setMcq] = useState<McqHome | null>(null);
+  useEffect(() => {
+    getMcq().then(setMcq).catch(() => {});
+  }, []);
+
   const statItems = [
     [stats.verified_teachers, h.statTeachers, "text-primary"],
     [stats.students, h.statStudents, "text-brand"],
@@ -67,6 +75,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <>
       <Hero />
       <SameTsc />
+
+      {/* ── Free every day ───────────────────────────────────────────── */}
+      <section className="container-page pb-16 sm:pb-24"><Reveal from="up"><FreeSlots d={mcq} /></Reveal></section>
 
       {/* ── Live numbers ─────────────────────────────────────────────── */}
       <section className="container-page">
@@ -126,6 +137,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </Stagger>
         </section>
       )}
+
+      <Benefits />
 
       {/* ── Manifesto ────────────────────────────────────────────────── */}
       <section className="container-page py-16 sm:py-28">

@@ -11,6 +11,7 @@ import { formatNumber, formatTaka } from "~/lib/format";
 import { GROUPS, buyPremium, getMcq, type McqHome } from "~/lib/mcq";
 import { pageMeta } from "~/lib/seo";
 import { useAuth } from "~/lib/auth";
+import { FreeSlots } from "~/components/mcq/free-slots";
 import { McqNumbers } from "~/components/mcq/numbers";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -51,7 +52,7 @@ export function Premium({ price, me }: { price: number; me: McqHome["me"] }) {
 function Builder({ d }: { d: McqHome }) {
   const { locale, href } = useLocale();
   const x = mcqText(locale), names = leagueText(locale).subjects, go = useNavigate();
-  const [v, setV] = useState({ subject: "", level: "", n: 20 });
+  const [v, setV] = useState({ subject: "", level: "" });
   const pick = (on: boolean) => cn("min-h-11 rounded-full border px-4 font-bold", on ? "border-primary bg-primary text-white" : "border-border-strong bg-surface/85 hover:border-primary");
   return (
     <Card tint="gold"><CardBody className="grid gap-5 p-6 sm:p-8">
@@ -63,8 +64,7 @@ function Builder({ d }: { d: McqHome }) {
         </select>
       </label>
       <fieldset className="grid gap-2"><legend className="mb-2 font-bold">{x.level}</legend><div className="flex flex-wrap gap-2">{(["", "E", "M", "H"] as const).map((l) => <button key={l} type="button" aria-pressed={v.level === l} onClick={() => setV({ ...v, level: l })} className={pick(v.level === l)}>{x.levels[l || "all"]}</button>)}</div></fieldset>
-      <fieldset className="grid gap-2"><legend className="mb-2 font-bold">{x.count}</legend><div className="flex flex-wrap gap-2">{[10, 20, 30].map((k) => <button key={k} type="button" aria-pressed={v.n === k} onClick={() => setV({ ...v, n: k })} className={cn("tabular", pick(v.n === k))}>{formatNumber(k, locale)}</button>)}</div></fieldset>
-      <Button className="justify-self-start" onClick={() => go(href(`/mcq/play/build?subject=${v.subject}&level=${v.level}&n=${v.n}`))}><Play aria-hidden />{x.go}</Button>
+      <Button className="justify-self-start" onClick={() => go(href(`/mcq/play/build?subject=${v.subject}&level=${v.level}&n=10`))}><Play aria-hidden />{x.go}</Button>
     </CardBody></Card>
   );
 }
@@ -98,6 +98,7 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
         </Reveal>
       </section>
 
+      {d && !d.me && <Reveal from="up"><FreeSlots d={d} /></Reveal>}
       {d?.me && <section className="grid gap-4"><h2 className="text-2xl">{x.dash}</h2><McqNumbers d={d} /></section>}
 
       <section id="subjects" className="grid scroll-mt-24 gap-8">

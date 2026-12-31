@@ -7,7 +7,7 @@ const MIN = 6e4, DAY = 864e5;
 const KINDS: Record<string, [link: string, mail: 0 | 1 | 2 | 3]> = {
   contact_request: ["/dashboard/requests", 1], contact_unlocked: ["/dashboard/unlocks", 1], contact_rejected: ["/dashboard/unlocks", 1], contact_expired: ["/dashboard/unlocks", 2],
   payment: ["/dashboard/payments", 1], refund: ["/dashboard/payments", 1], verification: ["/dashboard/profile", 1], trial: ["/dashboard/trials", 1], smart_match: ["/dashboard/matches", 1],
-  hand_raise: ["/dashboard/posts", 2], tuition_post: ["/tuition-posts", 3], mynotes: ["/dashboard/library", 2], portfolio: ["/dashboard/portfolio", 2], mathsprint: ["/mathsprint", 2], league: ["/dashboard/honours", 3], mcq: ["/mcq", 1],
+  hand_raise: ["/dashboard/posts", 2], tuition_post: ["/tuition-posts", 3], mynotes: ["/dashboard/library", 2], portfolio: ["/dashboard/portfolio", 2], mathsprint: ["/mathsprint", 2], league: ["/dashboard/honours", 3], mcq: ["/mcq", 1], course: ["/dashboard/courses", 1],
   profile: ["/dashboard/profile", 2], profile_todo: ["/dashboard/profile", 2], media: ["/dashboard/profile", 3], boost: ["/dashboard", 2], gift: ["/dashboard", 2], message: ["/dashboard/messages", 3], review: ["/dashboard", 3],
   referral: ["/dashboard/referral", 3], material: ["/free-materials", 3], community: ["/alap-salap", 0], support: ["/admin/support", 1], broadcast: ["/dashboard", 0], admin: ["/admin", 0],
 };

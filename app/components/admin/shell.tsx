@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, Headphones, History, LayoutDashboard, LineChart,
+  BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, Headphones, History, LayoutDashboard, GraduationCap, LineChart,
   Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, ShieldCheck, Star, Trophy, Users, X, Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -70,6 +70,7 @@ export function useAdminNav() {
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
       { to: "/admin/league", label: "Quiz Vault", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
+      { to: "/admin/courses", label: bn ? "Course" : "Courses", icon: GraduationCap, count: (k) => k.courses_pending ?? 0 },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },
       { to: "/admin/content", label: x.content, icon: LayoutDashboard },
       { to: "/admin/tutorials", label: bn ? "Video Tutorial" : "Video tutorials", icon: PlayCircle },

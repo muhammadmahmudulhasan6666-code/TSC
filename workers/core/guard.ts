@@ -17,6 +17,7 @@ const SOURCES: { t: string; ref: string; user: string; text: string; open: boole
   { t: "tuition_posts", ref: "id", user: "author_id", text: "note", open: true },
   { t: "reviews", ref: "id", user: "reviewer_id", text: "comment", open: true },
   { t: "notes", ref: "id", user: "seller_id", text: "title || ' ' || coalesce(description, '')", open: true },
+  { t: "course_reviews", ref: "course_id || ':' || user_id", user: "user_id", text: "comment", open: true },
   { t: "trial_bookings", ref: "id", user: "student_id", text: "coalesce(topic, '') || ' ' || coalesce(note, '')", open: true },
   { t: "profile_change_requests", ref: "id", user: "user_id", text: "changes", open: false },
   { t: "messages", ref: "id", user: "user_id", text: "CASE WHEN from_admin THEN NULL ELSE body END", open: false },

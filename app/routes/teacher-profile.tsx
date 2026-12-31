@@ -24,6 +24,9 @@ import { SaveButton } from "~/components/teachers/save-button";
 import { hueStyle } from "~/lib/hue";
 import { cn } from "~/lib/cn";
 import { call } from "~/lib/backend";
+import { type CourseCard as Course, listCourses } from "~/lib/courses";
+import { courseText } from "~/content/courses";
+import { CourseCard } from "~/components/courses/card";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const [teacher, reviews] = await Promise.all([getPublicTeacher(params.tscId), getTeacherReviews(params.tscId).catch(() => [])]);
@@ -101,6 +104,8 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   const [reviews, setReviews] = useState<PublicReview[]>(loaderData.reviews ?? []);
   const [extras, setExtras] = useState<{ media: { id: string; kind: string; url: string; caption: string | null }[]; availability: { day: number; start: string; end: string }[]; badges?: import("~/lib/league").Badge[] }>({ media: [], availability: [] });
 
+  const [courses, setCourses] = useState<Course[]>([]);
+
   // Unlock: logged-out → log in and come back; otherwise create/reuse the unlock and go to payment or the list.
   async function unlock() {
     if (!me) {
@@ -123,6 +128,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
     getPublicTeacher(tscId).then(setP).catch(() => {});
     getTeacherReviews(tscId).then(setReviews).catch(() => {});
     call<typeof extras>("get_teacher_extras", { _tsc_id: tscId }).then((e) => e && setExtras(e)).catch(() => {});
+    listCourses({ teacher: tscId }).then(setCourses).catch(() => {});
     call("log_profile_view", { _tsc_id: tscId, _source: document.referrer ? "link" : "direct" }).catch(() => {});
   }, [tscId]);
 
@@ -397,6 +403,12 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
           </Reveal>
         </div>
       </div>
+      {!!courses.length && (
+        <section className="mt-12 grid gap-5">
+          <h2 className="text-2xl sm:text-3xl">{courseText(locale).more}</h2>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{courses.map((k) => <li key={k.code} className="min-w-0"><CourseCard c={k} /></li>)}</ul>
+        </section>
+      )}
     </div>
   );
 }

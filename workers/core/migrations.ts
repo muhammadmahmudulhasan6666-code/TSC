@@ -60,5 +60,16 @@ export const MIGRATIONS: string[][] = [
     "CREATE INDEX mcq_plans_user_idx ON mcq_plans (user_id)",
     // Mahmud, 1 January 2027: ৳100 a month, every subject, no limit.
     "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_month', 'student', 'TSC MCQ Premium (৩০ দিন)', 'TSC MCQ Premium (30 days)', 100, 30, 1, 60, '2027-01-01T00:00:00.000Z')",
+    // What takers thought of an exam: one like and one rating each.
+    "CREATE TABLE mcq_votes (test_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, liked INTEGER NOT NULL, rating INTEGER, created_at TEXT NOT NULL, PRIMARY KEY (test_id, user_id))",
+    "CREATE TABLE courses (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, teacher_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, title TEXT NOT NULL, about TEXT NOT NULL, goals_text TEXT, subject TEXT NOT NULL, level TEXT NOT NULL, price_bdt INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, changes TEXT, sales INTEGER NOT NULL, rating REAL, created_at TEXT NOT NULL, live_at TEXT)",
+    "CREATE TABLE course_lessons (id TEXT PRIMARY KEY, course_id TEXT NOT NULL REFERENCES courses (id) ON DELETE CASCADE, module TEXT NOT NULL, title TEXT NOT NULL, sort INTEGER NOT NULL, kind TEXT NOT NULL, file_key TEXT, video_id TEXT, seconds INTEGER, free INTEGER NOT NULL, status TEXT NOT NULL, note TEXT, changes TEXT, created_at TEXT NOT NULL)",
+    "CREATE INDEX course_lessons_idx ON course_lessons (course_id, sort)",
+    "CREATE TABLE course_buys (id TEXT PRIMARY KEY, course_id TEXT NOT NULL REFERENCES courses (id), buyer_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, price_bdt INTEGER NOT NULL, share_pct INTEGER NOT NULL, teacher_bdt INTEGER NOT NULL, payment_request_id TEXT, status TEXT NOT NULL, paid_at TEXT, share_at TEXT, created_at TEXT NOT NULL, UNIQUE (course_id, buyer_id))",
+    "CREATE INDEX course_buys_buyer_idx ON course_buys (buyer_id)",
+    "CREATE TABLE course_seen (user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, lesson_id TEXT NOT NULL REFERENCES course_lessons (id) ON DELETE CASCADE, seconds INTEGER NOT NULL, done INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (user_id, lesson_id))",
+    "CREATE TABLE course_reviews (course_id TEXT NOT NULL REFERENCES courses (id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, rating INTEGER NOT NULL, comment TEXT, created_at TEXT NOT NULL, PRIMARY KEY (course_id, user_id))",
+    // The price of a course is its teacher's; this row only names the service on receipts.
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('course', 'student', 'TSC Course', 'TSC Course', 0, NULL, 0, 61, '2027-01-01T00:00:00.000Z')",
   ],
 ];

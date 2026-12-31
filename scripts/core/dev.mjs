@@ -41,7 +41,7 @@ const tx = (uid, f) => {
 };
 for (const { subject } of raw.prepare("SELECT DISTINCT subject FROM quiz_questions WHERE is_active AND subject NOT IN (SELECT subject FROM mcq_tests)").all()) tx(null, (c) => buildTests(c, subject));
 const hash = (t) => crypto.createHash("sha256").update(t).digest("hex");
-const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4" };
+const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4", "video/webm": "webm" };
 const PRIVATE = new Set(["document", "payment", "note", "question", "course"]);
 const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", payment: "payments", note: "notes", question: "mathsprint", course: "courses" };
 
@@ -70,6 +70,24 @@ http.createServer(async (q, r) => {
       fs.mkdirSync(path.join(FILES, path.dirname(key)), { recursive: true });
       fs.writeFileSync(path.join(FILES, key), body);
       return send({ key, url: PRIVATE.has(kind) ? null : `https://media.tscmmh.bd/${key}` });
+    }
+    if (p === "/api/video") {
+      const v = (k) => url.searchParams.get(k), me2 = as((c) => c.uid);
+      if (!v("key")) return as((c) => call(c, "course_upload_ok", { _size: Number(v("size")) })), send({ key: `courses/${me2}/${crypto.randomUUID()}.${EXT[v("type")] ?? "mp4"}`, id: "local", part: 16 << 20 });
+      const to = path.join(FILES, v("key"));
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      if (q.method === "PUT") return fs.appendFileSync(to, body), send({ etag: "x" });
+      if (v("stop")) return send(true);
+      return as((c) => call(c, "register_upload", { _key: v("key"), _kind: "course", _mime: "video/mp4", _size: fs.statSync(to).size, _private: true })), send({ key: v("key") });
+    }
+    if (p === "/api/lesson") {
+      const d = as((c) => call(c, "course_file", { _lesson: url.searchParams.get("id"), _next: url.searchParams.get("next") === "1" }));
+      if (!d) return send({ error: "forbidden" }, 403);
+      const f = path.join(FILES, d.key);
+      if (!fs.existsSync(f)) return send({ error: "not found" }, 404);
+      const size = fs.statSync(f).size, m = q.headers.range?.match(/bytes=(\d*)-(\d*)/), from = m ? Number(m[1] || 0) : 0, to = m?.[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+      r.writeHead(m ? 206 : 200, { "content-type": d.kind === "pdf" ? "application/pdf" : f.endsWith(".webm") ? "video/webm" : "video/mp4", "accept-ranges": "bytes", "content-length": to - from + 1, ...(m ? { "content-range": `bytes ${from}-${to}/${size}` } : {}) });
+      return void fs.createReadStream(f, { start: from, end: to }).pipe(r);
     }
     if (p === "/api/file") {
       const key = url.searchParams.get("key") ?? "";

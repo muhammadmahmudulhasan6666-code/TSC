@@ -1,5 +1,6 @@
 // Payments, contact unlocks, boosts. Prices and every state change live here, never in the browser.
 import type { Row } from "./db.ts";
+import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
 import {
   BD_PHONE, type Ctx, DAY, H, RETRY, V, addMonths, ago, audit, card, code6, digits, fail, findContact, hasRole, isAdmin, later, left, mustAdmin, mustLogin, ne, notify, nt,
@@ -88,6 +89,10 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     if (have) D.update("teacher_portfolios", { enabled: true, started_at: have.started_at ?? D.now, expires_at: year(have.expires_at), vanity_slug: have.vanity_slug ?? slug }, { user_id: b.teacher_id });
     else D.insert("teacher_portfolios", { user_id: b.teacher_id, enabled: true, started_at: D.now, expires_at: year(null), vanity_slug: slug });
     notify(c, b.teacher_id, "portfolio", "Premium Portfolio চালু", "এখন Portfolio editor থেকে নিজের brand page সাজান।");
+  }
+  if (svc === "course" && reviewed) {
+    coursePaid(c, now, ok, no);
+    if (no) sorry(now.user_id, {});
   }
   if (svc === "mcq_month" && reviewed) {
     mcqPaid(c, now, ok);

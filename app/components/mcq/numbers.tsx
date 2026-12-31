@@ -51,6 +51,7 @@ export function McqNumbers({ d, short }: { d: McqHome; short?: boolean }) {
             </Link></li>
           ))}
         </ul>
+        {me.total > 0 && <Button variant="ghost" className="justify-self-start" asChild><Link to={href("/dashboard/mcq")}>{x.all}<ArrowRight aria-hidden /></Link></Button>}
       </CardBody></Card>
       {!short && me.premium && (
         <>

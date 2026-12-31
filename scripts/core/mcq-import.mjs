@@ -38,6 +38,8 @@ const byId = new Map([...old.rows.map((r) => [r[at("id")], [r[at("q")], r[at("op
 const src = [...subjects.filter((x) => x.key !== "pp"), ...subjects.filter((x) => x.key === "pp")].flatMap((s) => s.topics.flatMap((t) => t.sets));
 let bad = 0;
 src.forEach((qs, i) => { const p = JSON.parse(tests[i][5]); if (p.length !== qs.length || qs.some((q, k) => { const [a, b, c] = byId.get(p[k]); return a.trim() !== q.q.trim() || b !== JSON.stringify(q.o) && JSON.stringify(JSON.parse(b)) !== JSON.stringify(q.o) || c !== q.a; })) bad++; });
+// Only exams of exactly ten questions are shown; the others stay stored, switched off.
+for (const t of tests) t[9] = JSON.parse(t[5]).length === 10 ? 1 : 0;
 fs.writeFileSync(out, JSON.stringify({ quiz_questions: { cols: COLS, rows }, mcq_tests: { cols: ["id", "subject", "topic", "kind", "no", "paper", "minutes", "mark", "neg", "active", "created_at"], rows: tests } }));
 console.log({ newQuestions: rows.length, shared: seen.size - rows.length, exams: tests.length, questionsInExams: src.reduce((n, q) => n + q.length, 0), examsThatDiffer: bad, repeatsInOneExam: tests.filter((t) => new Set(JSON.parse(t[5])).size !== JSON.parse(t[5]).length).length });
 process.exitCode = bad ? 1 : 0;

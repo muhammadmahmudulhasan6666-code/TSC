@@ -188,7 +188,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     const me = mustLogin(c), k = a._kind;
     if (String(a._key).split("/")[1] !== me) fail("bad key", "TS403");
     if (k === "question") isAdmin(c) || fail("admin only", "TS403");
-    if (["material", "video", "teaching", "brand"].includes(k) && !hasRole(c, me, "teacher") && !isAdmin(c)) fail("teachers only", "TS403");
+    if (["material", "video", "teaching", "brand", "course"].includes(k) && !hasRole(c, me, "teacher") && !isAdmin(c)) fail("teachers only", "TS403");
     if (c.db.count("media_files", ["owner_id = ? AND created_at > ?", me, ago(c, H)]) >= 60) fail("too many uploads", "TS429");
     c.db.insert("media_files", { key: a._key, owner_id: me, kind: k, mime: a._mime, size_bytes: a._size, is_private: !!a._private });
   },

@@ -2,6 +2,7 @@ import { leagueText } from "~/content/league";
 import { BadgeRow } from "~/components/league/badges";
 import type { Badge as LBadge, Honours } from "~/lib/league";
 import { getMcq, type McqHome } from "~/lib/mcq";
+import { courseText, teachText } from "~/content/courses";
 import { McqNumbers } from "~/components/mcq/numbers";
 import { lightPhoto } from "~/lib/hue";
 import {
@@ -17,6 +18,7 @@ import {
   Heart,
   Inbox,
   KeyRound,
+  GraduationCap,
   LayoutDashboard,
   Megaphone,
   MessageCircle,
@@ -200,6 +202,8 @@ export default function Dashboard() {
     { to: "/dashboard/messages", icon: MessageCircle, label: x.messagesTitle, tint: "mint" as const },
     { to: "/dashboard/honours", icon: Award, label: lt.honours, tint: "gold" as const },
     { to: "/league", icon: Trophy, label: "Quiz Vault", tint: "rose" as const },
+    { to: "/dashboard/courses", icon: GraduationCap, label: courseText(locale).mine, tint: "mint" as const },
+    isTeacher && { to: "/dashboard/teaching", icon: GraduationCap, label: teachText(locale).title, tint: "gold" as const },
     { to: "/mcq", icon: BookOpenCheck, label: "TSC MCQ", tint: "violet" as const },
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
     { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
