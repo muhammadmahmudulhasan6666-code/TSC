@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { adminListPayments, adminMarkRefunded, adminPaymentCounts, adminReviewPayment, type AdminPayment } from "~/lib/money";
+import { adminListPayments, adminMarkRefunded, adminPaymentCounts, adminResolveUnlockReport, adminReviewPayment, adminUnlockReports, type AdminPayment, type PersonCard, type UnlockReport } from "~/lib/money";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -12,7 +12,7 @@ import { Reveal } from "~/components/fx/reveal";
 
 export const meta = () => [{ title: "Payments — TSC Admin" }, { name: "robots", content: "noindex" }];
 
-const TABS = ["pending", "refund_due", "approved", "rejected", "refunded", "all"] as const;
+const TABS = ["pending", "refund_due", "reported", "approved", "rejected", "refunded", "all"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AdminPayments() {
@@ -22,12 +22,14 @@ export default function AdminPayments() {
   const isAdmin = isAdminRole(me);
   const [tab, setTab] = useState<Tab>("pending");
   const [rows, setRows] = useState<AdminPayment[] | null>(null);
-  const [counts, setCounts] = useState<{ pending_with_proof: number; pending_no_proof: number; refund_due: number } | null>(null);
+  const [counts, setCounts] = useState<{ pending_with_proof: number; pending_no_proof: number; refund_due: number; reported: number } | null>(null);
+  const [reports, setReports] = useState<UnlockReport[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRows(null);
-    const [list, c] = await Promise.all([adminListPayments(tab), adminPaymentCounts()]);
+    const [list, c] = await Promise.all([tab === "reported" ? [] : adminListPayments(tab), adminPaymentCounts()]);
+    setReports(tab === "reported" ? await adminUnlockReports() : []);
     // Proof-submitted requests first: they are the ones that can be approved now.
     setRows(tab === "pending" ? [...list].sort((a, b) => Number(!!b.trx_id || b.amount_bdt === 0) - Number(!!a.trx_id || a.amount_bdt === 0)) : list);
     setCounts(c);
@@ -58,7 +60,7 @@ export default function AdminPayments() {
     );
   }
 
-  const badge = (k: Tab) => (k === "pending" ? counts?.pending_with_proof : k === "refund_due" ? counts?.refund_due : undefined);
+  const badge = (k: Tab) => (k === "pending" ? counts?.pending_with_proof : k === "refund_due" ? counts?.refund_due : k === "reported" ? counts?.reported : undefined);
 
   return (
     <div className="container-page grid grid-cols-1 gap-5 pb-24 pt-8 sm:pt-12 [&>*]:min-w-0">
@@ -89,6 +91,34 @@ export default function AdminPayments() {
       {rows === null ? (
         <div className="grid place-items-center py-16 text-primary">
           <Loader2 className="size-8 animate-spin" aria-hidden />
+        </div>
+      ) : reports.length > 0 ? (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {reports.map((r) => (
+            <Card key={r.id} className="min-w-0">
+              <CardBody className="grid gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold">{t.unlock.reportReasons[r.report_reason]}</span>
+                  <span className="tabular font-bold text-primary">{formatTaka(r.amount_bdt ?? 0, locale)}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+                  <Party label={x.reportedNumber} person={r.target} phone={r.target_phone} />
+                  <Party label={x.reportedBy} person={r.requester} phone={r.requester_phone} />
+                </div>
+                <p className="text-xs text-muted">{formatDate(r.reported_at, locale, { dateStyle: "medium", timeStyle: "short" })}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button disabled={busy === r.id} onClick={() => act(r.id, () => adminResolveUnlockReport(r.id, true))}>
+                    <RotateCcw aria-hidden />
+                    {x.reportRefund}
+                  </Button>
+                  <Button variant="secondary" disabled={busy === r.id} onClick={() => act(r.id, () => adminResolveUnlockReport(r.id, false))}>
+                    <Check aria-hidden />
+                    {x.reportOk}
+                  </Button>
+                </div>
+              </CardBody>
+            </Card>
+          ))}
         </div>
       ) : rows.length === 0 ? (
         <Card>
@@ -165,6 +195,20 @@ export default function AdminPayments() {
             );
           })}
         </div>
+      )}
+    </div>
+  );
+}
+
+function Party({ label, person, phone }: { label: string; person: PersonCard; phone: string | null }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-surface/70 p-2.5">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="truncate font-bold">{person.full_name?.trim() || person.tsc_id}</p>
+      {phone && (
+        <a href={`tel:${phone}`} className="tabular font-bold text-primary">
+          {phone}
+        </a>
       )}
     </div>
   );

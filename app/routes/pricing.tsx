@@ -34,8 +34,8 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
         [bn ? "Trial class" : "Trial class", free],
         [bn ? "নম্বর Unlock" : "Number unlock", price("contact_unlock"), bn ? "Reject বা ৭২ ঘণ্টায় উত্তর না দিলে পুরো টাকা ফেরত" : "Full refund if declined or no reply in 72 h"],
         ["Smart Match", price("smart_match"), bn ? "১ জন dedicated teacher + ১ বার replacement; কাউকে না পেলে ফেরত" : "1 dedicated teacher + 1 replacement; refund if none found"],
-        [bn ? "MathSprint পরীক্ষা, certificate ও পুরস্কার" : "MathSprint exam, certificate and prizes", free],
-        [bn ? "MathSprint Preparation Companion (ঐচ্ছিক বই)" : "MathSprint Preparation Companion (optional book)", `${price("mathsprint_junior")} / ${price("mathsprint_mid")} / ${price("mathsprint_senior")}`, bn ? "Junior / Mid / Senior — না কিনলেও পরীক্ষা বা পুরস্কারে কোনো পার্থক্য নেই" : "Junior / Mid / Senior — not buying it changes nothing in the exam or prizes"],
+        [bn ? "MathSprint পরীক্ষা, certificate ও rank" : "MathSprint exam, certificate and rank", free],
+        [bn ? "MathSprint Preparation Companion (ঐচ্ছিক বই)" : "MathSprint Preparation Companion (optional book)", `${price("mathsprint_junior")} / ${price("mathsprint_mid")} / ${price("mathsprint_senior")}`, bn ? "Junior / Mid / Senior — না কিনলেও পরীক্ষা বা ফলে কোনো পার্থক্য নেই" : "Junior / Mid / Senior — not buying it changes nothing in the exam or results"],
       ],
     },
     {

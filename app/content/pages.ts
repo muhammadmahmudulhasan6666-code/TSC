@@ -141,12 +141,12 @@ export const PAGES: Record<string, Bi> = {
         {
           faq: [
             ["কীভাবে payment করব?", "Service বাছাই করলে bKash payment পাতা খুলবে। দেখানো নম্বরে ঠিক ওই টাকা Send Money করে sender নম্বর আর TrxID জমা দিন। Admin সাধারণত ১–৩ ঘণ্টায় যাচাই করেন।"],
-            ["Unlock-এর টাকা কখন ফেরত পাব?", "Teacher Reject করলে বা ৭২ ঘণ্টায় উত্তর না দিলে পুরো টাকা ফেরত দেওয়া হয়। Teacher Accept করার পর ফি ফেরতযোগ্য নয় কারণ সেবা দেওয়া হয়ে গেছে।"],
+            ["Unlock-এর টাকা কখন ফেরত পাব?", "Teacher Reject করলে বা ৭২ ঘণ্টায় উত্তর না দিলে পুরো টাকা ফেরত দেওয়া হয়। Accept হওয়ার পর ৭ দিনের মধ্যে নম্বর ভুল বা বন্ধ বলে জানালে TSC যাচাই করে পুরো টাকা ফেরত দেয়। নম্বর ঠিক থাকলে Accept-এর পর ফেরত নেই।"],
             ["Trial class কি free?", "হ্যাঁ। TSC trial-এর জন্য কোনো টাকা নেয় না। তবে trial book করতে আগে teacher-এর সাথে যোগাযোগ (Unlock বা Smart Match) থাকতে হবে।"],
             ["পুরনো Connects-এর কী হলো?", "প্রতিটা Connect এখন ৳১০ হিসেবে 'Welcome Back' ছাড় — আপনার প্রথম paid service-এ নিজে থেকেই কাজে লাগবে।"],
             ["Teacher হিসেবে verified হব কীভাবে?", "Profile পাতায় NID বা University ID-র ছবি upload করুন। Admin ২৪–৪৮ ঘণ্টায় যাচাই করবেন।"],
             ["Password ভুলে গেছি", "Log in পাতায় 'Password ভুলে গেছেন?' চাপুন — email-এ reset link যাবে।"],
-            ["MathSprint-এ কীভাবে অংশ নেব?", "MathSprint পাতা থেকে registration করে bKash-এ ফি দিন। পরীক্ষার দিন সময়মতো একই device থেকে 'পরীক্ষা শুরু করুন' চাপুন।"],
+            ["MathSprint-এ কীভাবে অংশ নেব?", "MathSprint পাতা থেকে free registration করুন। পরীক্ষার দিন সময়মতো একই device থেকে 'পরীক্ষা শুরু করুন' চাপুন।"],
           ],
         },
       ],
@@ -160,12 +160,12 @@ export const PAGES: Record<string, Bi> = {
         {
           faq: [
             ["How do I pay?", "Choose a service and the bKash payment page opens. Send exactly the amount shown to the number shown, then submit your sender number and TrxID. Admins usually verify within 1–3 hours."],
-            ["When is an unlock refunded?", "If the teacher declines or doesn't reply within 72 hours, you get a full refund. After the teacher accepts, the fee isn't refundable because the service has been delivered."],
+            ["When is an unlock refunded?", "If the teacher declines or doesn't reply within 72 hours, you get a full refund. If the number turns out to be wrong or switched off, report it within 7 days of acceptance; TSC checks it and refunds you in full. If the number works, the fee isn't refundable after acceptance."],
             ["Is the trial class free?", "Yes. TSC charges nothing for trials, but you need to be connected with the teacher first (unlock or Smart Match)."],
             ["What happened to my old Connects?", "Each Connect is now a ৳10 'Welcome Back' discount, applied automatically to your first paid service."],
             ["How do I get verified as a teacher?", "Upload a photo of your national or university ID on your profile page. Admins check within 24–48 hours."],
             ["I forgot my password", "Tap 'Forgot password?' on the login page and we'll email you a reset link."],
-            ["How do I join MathSprint?", "Register on the MathSprint page and pay the fee via bKash. On exam day, tap 'Start exam' on time from the same device."],
+            ["How do I join MathSprint?", "Register for free on the MathSprint page. On exam day, tap 'Start exam' on time from the same device."],
           ],
         },
       ],
@@ -241,9 +241,9 @@ export const PAGES: Record<string, Bi> = {
       lead: "অনিশ্চিত কিছুর জন্য টাকা রাখি না — সেবা না পেলে পুরো টাকা ফেরত।",
       updated: "২০২৬-১২-১৫ (খসড়া — চূড়ান্ত অনুমোদনের অপেক্ষায়)",
       blocks: [
-        { h: "নম্বর Unlock", p: "Teacher Reject করলে বা ৭২ ঘণ্টার মধ্যে উত্তর না দিলে পুরো টাকা ফেরত। Accept হওয়ার পর ফেরতযোগ্য নয়।" },
+        { h: "নম্বর Unlock", p: "Teacher Reject করলে বা ৭২ ঘণ্টার মধ্যে উত্তর না দিলে পুরো টাকা ফেরত। Accept হওয়ার পর ৭ দিনের মধ্যে নম্বর ভুল বা বন্ধ বলে জানালে TSC যাচাই করে পুরো টাকা ফেরত দেয়। নম্বর ঠিক থাকলে Accept-এর পর ফেরত নেই।" },
         { h: "Smart Match", p: "Payment-এর পর TSC কোনো teacher প্রস্তাব করতে না পারলে পুরো টাকা ফেরত। প্রস্তাবের পর ফেরতযোগ্য নয় (একবার free replacement আছে)।" },
-        { h: "MathSprint", p: "ফি হলো Preparation Companion-এর দাম; Companion পৌঁছে দেওয়ার পর ফেরতযোগ্য নয়। TSC পরীক্ষা বাতিল করলে পুরো টাকা ফেরত।" },
+        { h: "MathSprint", p: "পরীক্ষা free। ঐচ্ছিক বই Preparation Companion download করার পর ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয়।" },
         { h: "MyNotes, Boost, Portfolio", p: "Digital পণ্য বা চালু হওয়া সেবা ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয় — তখন ঠিক করে দেওয়া বা ফেরত।" },
         { h: "কীভাবে ফেরত পাবেন", p: "যে bKash নম্বর থেকে পাঠিয়েছিলেন সেখানেই ফেরত পাঠানো হয়, সাধারণত ৩ কার্যদিবসের মধ্যে।" },
       ],
@@ -255,9 +255,9 @@ export const PAGES: Record<string, Bi> = {
       lead: "We never keep money for an uncertain outcome — no service, full refund.",
       updated: "2026-12-15 (draft — awaiting final approval)",
       blocks: [
-        { h: "Number unlock", p: "Full refund if the teacher declines or doesn't reply within 72 hours. Not refundable once accepted." },
+        { h: "Number unlock", p: "Full refund if the teacher declines or doesn't reply within 72 hours. If the number turns out to be wrong or switched off, report it within 7 days of acceptance: TSC checks it and refunds you in full. If the number works, it isn't refundable once accepted." },
         { h: "Smart Match", p: "Full refund if TSC can't propose any teacher after payment. Not refundable once a teacher is proposed (one free replacement included)." },
-        { h: "MathSprint", p: "The fee is the price of the Preparation Companion and isn't refundable once delivered. If TSC cancels the exam, you get a full refund." },
+        { h: "MathSprint", p: "The exam is free. The optional Preparation Companion isn't refundable once delivered, unless the file is broken or wrong." },
         { h: "MyNotes, Boost, Portfolio", p: "Digital goods and started services aren't refundable unless the file is broken or wrong — then we fix it or refund you." },
         { h: "How refunds are paid", p: "To the same bKash number you paid from, usually within 3 working days." },
       ],

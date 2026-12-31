@@ -121,8 +121,7 @@ export class Db {
     if (Array.isArray(w)) return [w[0], w.slice(1)];
     const s: string[] = [], p: unknown[] = [];
     for (const [k, v] of Object.entries(w)) {
-      if (v === undefined) throw new Error(`where ${k} is undefined`);
-      if (v === null) s.push(`${k} IS NULL`);
+      if (v === undefined || v === null) s.push(`${k} IS NULL`);
       else if (Array.isArray(v)) {
         s.push(v.length ? `${k} IN (${v.map(() => "?").join(", ")})` : "0");
         p.push(...v);

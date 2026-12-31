@@ -1,0 +1,374 @@
+// Whole journeys through the core on an empty in-memory database: no real data, no network.
+import { DatabaseSync } from "node:sqlite";
+import { beforeEach, describe, expect, it } from "vitest";
+import { JOBS, call, openSession, resetUser, sessionUser, setPassword, signUp, startReset } from "../app";
+import { Db, type Row } from "../db";
+
+const H = 36e5, DAY = 24 * H;
+let db: Db, raw: DatabaseSync, at: number;
+function tx<T>(uid: string | null, f: (c: { db: Db; uid: string | null }) => T): T {
+  db.now = new Date(at).toISOString();
+  raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
+  try {
+    const r = f({ db, uid });
+    raw.exec("COMMIT");
+    return r;
+  } catch (e) {
+    raw.exec("ROLLBACK");
+    throw e;
+  }
+}
+const rpc = (uid: string | null, fn: string, args: Row = {}) => tx(uid, (c) => call(c, fn, args));
+const code = (f: () => unknown) => {
+  try {
+    f();
+  } catch (e) {
+    return (e as { code: string }).code;
+  }
+  return "no error";
+};
+const jobs = () => JOBS.forEach(([, f]) => tx(null, f));
+const inbox = (u: string) => db.find("notifications", { user_id: u }).map((n) => n.title as string);
+let n = 0;
+const phone = () => `017${String(10000000 + ++n)}`;
+function person(role: "student" | "teacher", name: string) {
+  const id = tx(null, (c) => signUp(c, { email: `${name}@example.test`, full_name: name, role }, "hash"));
+  db.update("user_profiles", { phone_number: phone() }, { user_id: id });
+  return id;
+}
+let admin: string, student: string, teacher: string, T: string;
+const trx = () => `TRX${String(100000 + ++n)}`;
+function pay(uid: string, request: string, approve = true) {
+  rpc(uid, "submit_payment_proof", { _request: request, _sender: "01711111111", _trx: trx() });
+  rpc(admin, "admin_review_payment", { _request: request, _approve: approve, _note: approve ? null : "মেলেনি" });
+}
+const status = (id: string) => db.get("payment_requests", { id })!.status;
+function unlocked() {
+  const u = rpc(student, "request_contact_unlock", { _tsc_id: T });
+  pay(student, u.payment_request_id);
+  rpc(teacher, "respond_contact_unlock", { _unlock: u.unlock_id, _accept: true });
+  return u;
+}
+
+beforeEach(() => {
+  raw = new DatabaseSync(":memory:");
+  raw.exec("PRAGMA foreign_keys = ON");
+  db = new Db({ exec: (q, p) => raw.prepare(q).all(...(p as string[])).map((r) => ({ ...r })) });
+  at = Date.parse("2027-01-10T06:00:00Z");
+  db.now = new Date(at).toISOString();
+  db.migrate();
+  for (const [k, v] of Object.entries({ contact_unlock: 100, smart_match: 300, boost_7d: 100, boost_30d: 300, portfolio_founders: 1000, portfolio_year: 1500, mathsprint_junior: 100, mathsprint_mid: 120, mathsprint_senior: 150, note_purchase: 0 }))
+    db.insert("service_prices", { code: k, audience: "any", sort_order: 1, name_bn: k, name_en: k, price_bdt: v, is_active: true });
+  for (const [key, value] of Object.entries({ bkash_receiver: { number: "01700000000", type: "Personal" }, contact_unlock: { monthly_request_limit: 10 }, mynotes: { seller_share_pct: 70 }, referral: { reward_bdt: 20 }, portfolio: { founders_active: true, founders_limit: 50 } }))
+    db.insert("platform_settings", { key, value, is_public: false });
+  admin = person("student", "admin");
+  db.insert("user_roles", { user_id: admin, role: "super_admin" });
+  student = person("student", "rafi");
+  teacher = person("teacher", "karim");
+  rpc(admin, "admin_set_teacher_status", { _user: teacher, _status: "verified" });
+  T = db.get("teacher_profiles", { user_id: teacher })!.tsc_id;
+});
+
+describe("accounts", () => {
+  it("signs up once per e-mail, whatever the letter case", () => {
+    expect(code(() => tx(null, (c) => signUp(c, { email: "RAFI@example.test", full_name: "x" }, "h")))).toBe("user_already_exists");
+    expect(db.get("student_profiles", { user_id: student })!.tsc_id).toMatch(/^S\d+$/);
+  });
+  it("cannot sign up as an admin", () => {
+    const id = tx(null, (c) => signUp(c, { email: "x@example.test", full_name: "x", role: "super_admin" }, "h"));
+    expect(db.find("user_roles", { user_id: id }).map((r) => r.role)).toEqual(["student"]);
+  });
+  it("resets a password with a single-use link and signs other devices out", () => {
+    tx(null, (c) => openSession(c, "s1", student));
+    expect(tx(null, (c) => startReset(c, "rafi@example.test", "r1", "1.1.1.1"))).toBe("rafi@example.test");
+    expect(tx(null, (c) => startReset(c, "nobody@example.test", "r2", "1.1.1.1"))).toBeNull();
+    expect(tx(null, (c) => resetUser(c, "r1"))).toBe(student);
+    tx(null, (c) => setPassword(c, student, "new", null));
+    expect(tx(null, (c) => resetUser(c, "r1"))).toBeNull();
+    expect(tx(null, (c) => sessionUser(c, "s1"))).toBeNull();
+  });
+  it("reset link and session expire", () => {
+    tx(null, (c) => openSession(c, "s1", student));
+    tx(null, (c) => startReset(c, "rafi@example.test", "r1", "1.1.1.1"));
+    at += 2 * H;
+    expect(tx(null, (c) => resetUser(c, "r1"))).toBeNull();
+    expect(tx(null, (c) => sessionUser(c, "s1"))).toBe(student);
+    at += 31 * DAY;
+    expect(tx(null, (c) => sessionUser(c, "s1"))).toBeNull();
+  });
+  it("suspending signs the person out and ends by itself", () => {
+    tx(null, (c) => openSession(c, "s1", student));
+    rpc(admin, "admin_set_user_status", { _user: student, _status: "suspended", _reason: "x", _until: new Date(at + DAY).toISOString() });
+    expect(tx(null, (c) => sessionUser(c, "s1"))).toBeNull();
+    at += 2 * DAY;
+    jobs();
+    expect(db.get("user_profiles", { user_id: student })!.user_status).toBe("active");
+    expect(db.get("auth_users", { id: student })!.banned_until).toBeNull();
+  });
+});
+
+describe("who may do what", () => {
+  it("needs a login for everything that is not public", () => {
+    for (const fn of ["my_unlocks", "request_contact_unlock", "admin_kpis", "admin_set_role", "ms_start", "send_message", "my_notifications"]) expect(code(() => rpc(null, fn))).toBe("TS401");
+  });
+  it("gives a student nothing from any admin function", () => {
+    const before = db.val("SELECT count(*) FROM admin_audit_log");
+    for (const fn of ["admin_kpis", "admin_search_users", "admin_user_detail", "admin_list_payments", "admin_unlock_reports", "admin_audit_log", "admin_settings", "admin_prices"]) expect(rpc(student, fn, { _user: teacher })).toBeNull();
+    for (const [fn, a] of [["admin_set_role", { _user: student, _role: "admin", _grant: true }], ["admin_review_payment", { _request: "x", _approve: true }], ["admin_broadcast", { _audience: "any", sort_order: 1, _title: "x", _body: "x" }], ["admin_grant_voucher", { _user: student, _amount: 100 }], ["admin_ms_publish", { _edition: "x" }]] as const)
+      expect(code(() => rpc(student, fn, a))).not.toBe("no error");
+    expect(db.val("SELECT count(*) FROM admin_audit_log")).toBe(before);
+    expect(db.has("user_roles", { user_id: student, role: "admin" })).toBe(false);
+  });
+  it("lets only a super admin make admins", () => {
+    rpc(admin, "admin_set_role", { _user: teacher, _role: "admin", _grant: true });
+    expect(code(() => rpc(teacher, "admin_set_role", { _user: student, _role: "admin", _grant: true }))).not.toBe("no error");
+    expect(code(() => rpc(teacher, "admin_set_user_status", { _user: admin, _status: "suspended" }))).not.toBe("no error");
+  });
+  it("refuses lists where a single id belongs", () => {
+    expect(code(() => rpc(student, "get_payment_request", { _id: ["a", "b"] }))).toBe("TS422");
+  });
+});
+
+describe("number unlock", () => {
+  it("opens both numbers only after payment and Accept", () => {
+    const u = rpc(student, "request_contact_unlock", { _tsc_id: T });
+    expect(code(() => rpc(admin, "admin_review_payment", { _request: u.payment_request_id, _approve: true }))).not.toBe("no error"); // no proof yet
+    expect(code(() => rpc(teacher, "respond_contact_unlock", { _unlock: u.unlock_id, _accept: true }))).not.toBe("no error"); // not paid yet
+    pay(student, u.payment_request_id);
+    expect(rpc(student, "my_unlocks")[0].phone).toBeNull();
+    rpc(teacher, "respond_contact_unlock", { _unlock: u.unlock_id, _accept: true });
+    expect(rpc(student, "my_unlocks")[0].phone).toMatch(/^017/);
+    expect(rpc(teacher, "incoming_unlock_requests")[0].phone).toMatch(/^017/);
+    expect(inbox(student)).toContain("নম্বর Unlock হয়েছে 🎉");
+  });
+  it("refunds in full on Reject and after 72 silent hours", () => {
+    const a = rpc(student, "request_contact_unlock", { _tsc_id: T });
+    pay(student, a.payment_request_id);
+    rpc(teacher, "respond_contact_unlock", { _unlock: a.unlock_id, _accept: false });
+    expect(status(a.payment_request_id)).toBe("refund_due");
+    rpc(admin, "admin_mark_refunded", { _request: a.payment_request_id });
+    expect(status(a.payment_request_id)).toBe("refunded");
+    const b = rpc(student, "request_contact_unlock", { _tsc_id: T });
+    pay(student, b.payment_request_id);
+    at += 71 * H;
+    jobs();
+    expect(status(b.payment_request_id)).toBe("approved");
+    at += 2 * H;
+    jobs();
+    expect(status(b.payment_request_id)).toBe("refund_due");
+  });
+  it("lets a rejected TrxID be sent again, but never the same one twice", () => {
+    const u = rpc(student, "request_contact_unlock", { _tsc_id: T });
+    rpc(student, "submit_payment_proof", { _request: u.payment_request_id, _sender: "01711111111", _trx: "abcd1234" });
+    rpc(admin, "admin_review_payment", { _request: u.payment_request_id, _approve: false });
+    const again = rpc(student, "renew_unlock_payment", { _unlock: u.unlock_id });
+    rpc(student, "submit_payment_proof", { _request: again, _sender: "01711111111", _trx: "ABCD1234" });
+    const b = rpc(teacher, "request_boost", { _plan: "boost_7d" });
+    expect(code(() => rpc(teacher, "submit_payment_proof", { _request: b.payment_request_id, _sender: "01711111111", _trx: "ABCD 1234" }))).toBe("TS409");
+  });
+  it("refunds a wrong number the admin confirms, once, within 7 days", () => {
+    const u = unlocked();
+    expect(code(() => rpc(teacher, "report_unlock_number", { _unlock: u.unlock_id, _reason: "off" }))).toBe("TS404");
+    rpc(student, "report_unlock_number", { _unlock: u.unlock_id, _reason: "off" });
+    expect(code(() => rpc(student, "report_unlock_number", { _unlock: u.unlock_id, _reason: "off" }))).toBe("TS404");
+    expect(rpc(admin, "admin_payment_counts").reported).toBe(1);
+    expect(rpc(admin, "admin_unlock_reports")).toHaveLength(1);
+    rpc(admin, "admin_resolve_unlock_report", { _unlock: u.unlock_id, _refund: true });
+    expect(status(u.payment_request_id)).toBe("refund_due");
+    expect(rpc(student, "my_unlocks")[0]).toMatchObject({ status: "cancelled", phone: null, report_result: "refunded" });
+    expect(code(() => rpc(admin, "admin_resolve_unlock_report", { _unlock: u.unlock_id, _refund: true }))).not.toBe("no error");
+  });
+  it("keeps the fee when the number works or the 7 days are over", () => {
+    const u = unlocked();
+    rpc(student, "report_unlock_number", { _unlock: u.unlock_id, _reason: "no_answer" });
+    rpc(admin, "admin_resolve_unlock_report", { _unlock: u.unlock_id, _refund: false });
+    expect(status(u.payment_request_id)).toBe("approved");
+    expect(rpc(student, "my_unlocks")[0].phone).toMatch(/^017/);
+    db.update("contact_unlocks", { reported_at: null }, { id: u.unlock_id });
+    at += 8 * DAY;
+    expect(rpc(student, "my_unlocks")[0].can_report).toBe(false);
+    expect(code(() => rpc(student, "report_unlock_number", { _unlock: u.unlock_id, _reason: "off" }))).toBe("TS404");
+  });
+  it("spends a voucher once", () => {
+    rpc(admin, "admin_grant_voucher", { _user: student, _amount: 100 });
+    const v = rpc(student, "my_vouchers")[0].id;
+    const u = rpc(student, "request_contact_unlock", { _tsc_id: T, _voucher: v });
+    expect(db.get("payment_requests", { id: u.payment_request_id })!.amount_bdt).toBe(0);
+    rpc(admin, "admin_review_payment", { _request: u.payment_request_id, _approve: true });
+    expect(rpc(student, "my_vouchers")).toHaveLength(0);
+  });
+});
+
+const need = { curriculum: "bangla_version", level: "class_9", subjects: ["Physics"], mode: "online", days: ["sat", "mon"], budget_min: 3000, budget_max: 5000 };
+describe("Smart Match, posts, trials, reviews", () => {
+  it("Smart Match: teacher, one replacement, refund only when nobody was proposed", () => {
+    const m = rpc(student, "create_smart_match", { _p: need });
+    expect(m.amount_bdt).toBe(300);
+    pay(student, m.payment_request_id);
+    rpc(admin, "admin_assign_match", { _match: m.id, _teacher_tsc: T });
+    expect(rpc(student, "my_matches")[0].teacher_phone).toMatch(/^017/);
+    rpc(student, "request_match_replacement", { _match: m.id, _reason: "সময় মেলে না" });
+    expect(code(() => rpc(admin, "admin_unfulfill_match", { _match: m.id }))).not.toBe("no error");
+    const t2 = person("teacher", "salma");
+    rpc(admin, "admin_set_teacher_status", { _user: t2, _status: "verified" });
+    rpc(admin, "admin_assign_match", { _match: m.id, _teacher_tsc: db.get("teacher_profiles", { user_id: t2 })!.tsc_id });
+    expect(code(() => rpc(student, "request_match_replacement", { _match: m.id }))).toBe("TS429");
+    const b = rpc(student, "create_smart_match", { _p: need });
+    pay(student, b.payment_request_id);
+    rpc(admin, "admin_unfulfill_match", { _match: b.id });
+    expect(status(b.payment_request_id)).toBe("refund_due");
+  });
+  it("Tuition Post: hidden numbers wait for the admin, hands go up once", () => {
+    const bad = rpc(student, "create_tuition_post", { _p: { ...need, note: "call ০১৭১২ ৩৪৫ ৬৭৮" } });
+    expect(bad.status).toBe("pending_review");
+    const p = rpc(student, "create_tuition_post", { _p: need });
+    expect(rpc(teacher, "raise_hand", { _post: p.id })).toBe(1);
+    expect(rpc(teacher, "raise_hand", { _post: p.id })).toBe(1);
+    expect(code(() => rpc(student, "raise_hand", { _post: p.id }))).toBe("TS403");
+    at += 31 * DAY;
+    jobs();
+    expect(db.get("tuition_posts", { id: p.id })!.status).toBe("expired");
+  });
+  it("trial needs contact first; then both confirm and the review counts after approval", () => {
+    const when = { _teacher_tsc: T, _p: { subject: "Physics", mode: "online", scheduled_at: new Date(at + 5 * H).toISOString() } };
+    expect(code(() => rpc(student, "request_trial", when))).toBe("TS409");
+    unlocked();
+    const b = rpc(student, "request_trial", when);
+    rpc(teacher, "respond_trial", { _trial: b.id, _accept: true });
+    at += 7 * H;
+    jobs();
+    rpc(student, "confirm_trial", { _trial: b.id, _answer: "happened" });
+    expect(rpc(teacher, "confirm_trial", { _trial: b.id, _answer: "happened" })).toBe("completed");
+    const r = rpc(student, "submit_review", { _teacher_tsc: T, _p: { rating: 5, teaching: 5, communication: 5, punctuality: 4, comment: "ভালো" } });
+    expect(rpc(null, "get_public_teacher", { _tsc_id: T }).total_reviews).toBe(0);
+    rpc(admin, "admin_review_review", { _review: r, _approve: true });
+    expect(rpc(null, "get_public_teacher", { _tsc_id: T })).toMatchObject({ total_reviews: 1, average_rating: 5 });
+  });
+  it("Boost and Portfolio start after payment and end on time", () => {
+    const b = rpc(teacher, "request_boost", { _plan: "boost_7d" });
+    pay(teacher, b.payment_request_id);
+    expect(rpc(null, "search_teachers").items[0].boosted).toBe(true);
+    const p = rpc(teacher, "buy_portfolio");
+    pay(teacher, p.payment_request_id);
+    rpc(teacher, "save_portfolio", { _p: { vanity_slug: "karim-sir", tagline: "ভালো পড়াই", faqs: [{ question: "কোথায়?", answer: "Online" }], courses: [] } });
+    expect(rpc(null, "get_portfolio", { _slug: "karim-sir" }).faqs).toHaveLength(1);
+    at += 8 * DAY;
+    jobs();
+    expect(rpc(null, "search_teachers").items[0].boosted).toBe(false);
+    at += 366 * DAY;
+    jobs();
+    expect(rpc(null, "get_portfolio", { _slug: "karim-sir" })).toBeNull();
+  });
+});
+
+describe("MyNotes", () => {
+  it("pays the seller 70% and only up to the balance", () => {
+    const key = `notes/${teacher}/a.pdf`;
+    rpc(teacher, "register_upload", { _key: key, _kind: "note", _mime: "application/pdf", _size: 10, _private: true });
+    const note = rpc(teacher, "submit_note", { _p: { title: "Vector", subject: "Physics", class_level: "hsc", pages: 10, price_bdt: 200, full_key: key } });
+    rpc(admin, "admin_review_note", { _id: note.id, _status: "live" });
+    const b = rpc(student, "buy_note", { _note: note.id });
+    expect(rpc(student, "note_download_info", { _code: note.code })).toBeNull();
+    pay(student, b.payment_request_id);
+    expect(rpc(student, "note_download_info", { _code: note.code }).key).toBe(key);
+    expect(rpc(teacher, "seller_dashboard").balance).toBe(140);
+    expect(code(() => rpc(teacher, "request_payout", { _amount: 150, _method: "bkash", _number: "01711111111" }))).toBe("TS422");
+    rpc(teacher, "request_payout", { _amount: 140, _method: "bkash", _number: "01711111111" });
+    expect(code(() => rpc(teacher, "request_payout", { _amount: 100, _method: "bkash", _number: "01711111111" }))).toBe("TS422");
+    rpc(admin, "admin_process_payout", { _id: db.get("note_payouts", {})!.id, _paid: true, _trx: "X" });
+    expect(rpc(teacher, "seller_dashboard").balance).toBe(0);
+  });
+});
+
+describe("MathSprint", () => {
+  const reg = { tier: "junior", full_name: "Rafi Ahmed", current_class: "class_5", institution_name: "ABC", guardian_phone: "01712345678" };
+  const setup = () => {
+    const iso = (d: number) => new Date(at + d).toISOString();
+    rpc(admin, "admin_ms_save_edition", { _p: { code: "t1", label: "T1", reg_opens_at: iso(-DAY), reg_closes_at: iso(DAY), exam_at: iso(2 * DAY), questions_per_paper: 3 } });
+    for (let i = 0; i < 5; i++) rpc(admin, "admin_ms_add_question", { _edition: "t1", _tier: "junior", _key: `mathsprint/x/${i}.webp`, _correct: "a" });
+    rpc(student, "ms_register", { _edition: "t1", _p: reg });
+    at += 2 * DAY + 1000;
+  };
+  it("is free, timed by the server, and moves on when time runs out", () => {
+    setup();
+    expect(db.count("payment_requests")).toBe(0);
+    let s = rpc(student, "ms_start", { _edition: "t1", _device: "d1" });
+    expect(s).toMatchObject({ index: 0, total: 3, seconds: 60 });
+    expect(JSON.stringify(s)).not.toContain("correct");
+    expect(rpc(student, "can_read_file", { _key: s.image_key })).toBe(true);
+    expect(rpc(student, "can_read_file", { _key: "mathsprint/x/none.webp" })).toBe(false);
+    expect(code(() => rpc(student, "ms_start", { _edition: "t1", _device: "d2" }))).toBe("TS409");
+    at += 5000;
+    s = rpc(student, "ms_answer", { _attempt: s.attempt_id, _index: 0, _selected: "A" });
+    expect(s.index).toBe(1);
+    expect(rpc(student, "ms_answer", { _attempt: s.attempt_id, _index: 0, _selected: "A" }).index).toBe(1); // double tap
+    at += 63e3;
+    s = rpc(student, "ms_state", { _attempt: s.attempt_id });
+    expect(s.index).toBe(2);
+    at += 10 * 6e4;
+    s = rpc(student, "ms_state", { _attempt: s.attempt_id });
+    expect(s).toMatchObject({ status: "submitted", score: 1, total: 3, total_ms: 125000 });
+  });
+  it("ranks, gives badges and certificates after publishing; three strikes end the exam", () => {
+    setup();
+    const s = rpc(student, "ms_start", { _edition: "t1", _device: "d1" });
+    for (let i = 0; i < 3; i++) rpc(student, "ms_answer", { _attempt: s.attempt_id, _index: i, _selected: "A" });
+    expect(rpc(null, "ms_certificate", { _attempt: s.attempt_id })).toBeNull();
+    expect(rpc(admin, "admin_ms_publish", { _edition: "t1" })).toBe(1);
+    expect(rpc(null, "ms_certificate", { _attempt: s.attempt_id })).toMatchObject({ rank: 1, badge: "gold", score: 3 });
+    expect(rpc(null, "ms_leaderboard", { _edition: "t1", _tier: "junior" })[0].name).toBe("Rafi A");
+    db.update("ms_attempts", { status: "in_progress", score: 0 }, { id: s.attempt_id });
+    for (let i = 0; i < 3; i++) rpc(student, "ms_strike", { _attempt: s.attempt_id, _kind: "tab" });
+    expect(db.get("ms_attempts", { id: s.attempt_id })).toMatchObject({ status: "auto_submitted", flagged: true });
+    rpc(admin, "admin_ms_publish", { _edition: "t1" });
+    expect(rpc(null, "ms_leaderboard", { _edition: "t1", _tier: "junior" })).toHaveLength(0);
+  });
+  it("sells the optional book and opens it only after payment", () => {
+    setup();
+    at -= DAY;
+    db.update("ms_editions", { companion_keys: { junior: "mathsprint/book.pdf" } }, { code: "t1" });
+    const r = db.get("ms_registrations", { user_id: student })!;
+    const p = rpc(student, "ms_buy_companion", { _registration: r.id });
+    expect(rpc(student, "ms_companion_key", { _edition: "t1" })).toBeNull();
+    pay(student, p.payment_request_id);
+    expect(rpc(student, "ms_companion_key", { _edition: "t1" })).toBe("mathsprint/book.pdf");
+    expect(rpc(student, "can_read_file", { _key: "mathsprint/book.pdf" })).toBe(true);
+  });
+});
+
+describe("admin", () => {
+  it("answers every list on an almost empty site", () => {
+    for (const fn of ["admin_kpis", "admin_analytics", "admin_list_verification", "admin_list_change_requests", "admin_list_media", "admin_list_payments", "admin_list_posts", "admin_list_matches", "admin_list_trials", "admin_list_outcomes", "admin_list_reviews", "admin_list_support",
+      "admin_list_ambassadors", "admin_notes_overview", "admin_content_queue", "admin_message_threads", "admin_audit_log", "admin_notices", "admin_ms_editions", "admin_prices", "admin_settings", "admin_search_users"])
+      expect(rpc(admin, fn), fn).not.toBeNull();
+  });
+  it("broadcasts once to the right people", () => {
+    expect(rpc(admin, "admin_broadcast", { _audience: "teachers", _title: "Hi", _body: "x", _dry_run: true })).toBe(1);
+    expect(inbox(teacher)).not.toContain("Hi");
+    rpc(admin, "admin_broadcast", { _audience: "teachers", _title: "Hi", _body: "x" });
+    expect(inbox(teacher)).toContain("Hi");
+    expect(inbox(student)).not.toContain("Hi");
+    expect(code(() => rpc(admin, "admin_broadcast", { _audience: "teachers", _title: "Hi", _body: "x" }))).toBe("TS409");
+  });
+  it("approves only the chosen profile changes", () => {
+    const r = rpc(teacher, "update_my_teacher_profile", { _p: { full_name: "Karim Uddin", department: "CSE", subjects: ["Physics"] } });
+    expect(r.pending).toMatchObject({ full_name: "Karim Uddin", department: "CSE" });
+    const q = rpc(admin, "admin_list_change_requests")[0];
+    rpc(admin, "admin_review_change_request", { _id: q.id, _approve: true, _keys: ["department"] });
+    expect(db.get("teacher_profiles", { user_id: teacher })).toMatchObject({ full_name: "karim", department: "CSE" });
+  });
+  it("saves notices, prices, settings, notes and user search", () => {
+    const id = rpc(admin, "admin_save_notice", { _p: { title: "N", body: "B", audience: "all" } });
+    expect(rpc(student, "my_dashboard").notices).toHaveLength(1);
+    rpc(admin, "admin_delete_notice", { _id: id });
+    expect(rpc(student, "my_dashboard").notices).toHaveLength(0);
+    rpc(admin, "admin_update_price", { _code: "contact_unlock", _price: 90, _active: true });
+    expect(rpc(null, "service_prices").find((p: Row) => p.code === "contact_unlock").price_bdt).toBe(90);
+    rpc(admin, "admin_set_setting", { _key: "mynotes", _value: { seller_share_pct: 60 } });
+    expect(code(() => rpc(admin, "admin_set_setting", { _key: "nope", _value: 1 }))).not.toBe("no error");
+    rpc(admin, "admin_add_user_note", { _user: student, _note: "ভালো" });
+    expect(rpc(admin, "admin_user_detail", { _user: student }).notes).toHaveLength(1);
+    expect(rpc(admin, "admin_search_users", { _q: "RAFI" }).total).toBe(1);
+    expect(rpc(admin, "admin_search_users", { _q: "%" }).total).toBe(0);
+  });
+});

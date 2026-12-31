@@ -47,6 +47,22 @@ export interface MyUnlock {
   amount_bdt: number | null;
   person: PersonCard;
   phone: string | null;
+  reported_at: string | null;
+  report_result: "refunded" | "number_ok" | null;
+  can_report: boolean;
+}
+
+export type ReportReason = "wrong" | "off" | "no_answer";
+/** A number reported as wrong or dead, waiting for an admin to check it. */
+export interface UnlockReport {
+  id: string;
+  reported_at: string;
+  report_reason: ReportReason;
+  amount_bdt: number | null;
+  requester: PersonCard;
+  requester_phone: string | null;
+  target: PersonCard;
+  target_phone: string | null;
 }
 
 /** Someone asked for my number (incoming). */
@@ -100,7 +116,11 @@ export const myUnlocks = () => call<MyUnlock[]>("my_unlocks");
 export const incomingUnlockRequests = () => call<IncomingRequest[]>("incoming_unlock_requests");
 export const respondContactUnlock = (id: string, accept: boolean) => call<void>("respond_contact_unlock", { _unlock: id, _accept: accept });
 export const adminListPayments = (status: string) => call<AdminPayment[]>("admin_list_payments", { _status: status });
-export const adminPaymentCounts = () => call<{ pending_with_proof: number; pending_no_proof: number; refund_due: number }>("admin_payment_counts");
+export const adminPaymentCounts = () => call<{ pending_with_proof: number; pending_no_proof: number; refund_due: number; reported: number }>("admin_payment_counts");
+export const reportUnlockNumber = (id: string, reason: ReportReason) => call<void>("report_unlock_number", { _unlock: id, _reason: reason });
+export const adminUnlockReports = () => call<UnlockReport[]>("admin_unlock_reports");
+export const adminResolveUnlockReport = (id: string, refund: boolean, note?: string) =>
+  call<void>("admin_resolve_unlock_report", { _unlock: id, _refund: refund, _note: note ?? null });
 export const adminReviewPayment = (id: string, approve: boolean, note?: string) =>
   call<void>("admin_review_payment", { _request: id, _approve: approve, _note: note ?? null });
 export const adminMarkRefunded = (id: string, note?: string) => call<void>("admin_mark_refunded", { _request: id, _note: note ?? null });

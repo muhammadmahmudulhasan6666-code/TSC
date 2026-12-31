@@ -1,10 +1,11 @@
 import { CalendarCheck, Clock, CreditCard, Loader2, MessageCircle, Phone, Search, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatDate } from "~/lib/format";
-import { myUnlocks, renewUnlockPayment, whatsappLink, type MyUnlock, type UnlockStatus } from "~/lib/money";
+import { myUnlocks, renewUnlockPayment, reportUnlockNumber, type ReportReason, whatsappLink, type MyUnlock, type UnlockStatus } from "~/lib/money";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -41,6 +42,19 @@ export default function MyUnlocks() {
     try {
       const id = u.payment_status === "pending" && u.payment_request_id ? u.payment_request_id : await renewUnlockPayment(u.id);
       navigate(href(`/pay/${id}`));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function report(u: MyUnlock, reason: ReportReason) {
+    setBusyId(u.id);
+    try {
+      await reportUnlockNumber(u.id, reason);
+      toast.success(x.reportSent);
+      await load();
+    } catch {
+      toast.error(t.auth.genericError);
     } finally {
       setBusyId(null);
     }
@@ -107,6 +121,23 @@ export default function MyUnlocks() {
                       </Button>
                     </div>
                   </div>
+                )}
+
+                {u.can_report && (
+                  <details className="text-sm">
+                    <summary className="flex min-h-11 cursor-pointer items-center font-bold text-muted hover:text-text">{x.reportTitle}</summary>
+                    <p className="text-muted">{x.reportHint}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(["wrong", "off", "no_answer"] as const).map((r) => (
+                        <Button key={r} size="sm" variant="secondary" disabled={busyId === u.id} onClick={() => report(u, r)}>
+                          {x.reportReasons[r]}
+                        </Button>
+                      ))}
+                    </div>
+                  </details>
+                )}
+                {u.reported_at && (
+                  <p className="text-sm font-medium text-muted">{u.report_result ? x.reportResult[u.report_result] : x.reportWaiting}</p>
                 )}
 
                 {u.status === "accepted" && u.person.kind === "teacher" && (

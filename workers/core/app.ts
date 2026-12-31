@@ -1,0 +1,138 @@
+// Every function the site can call, who may call it, sign-in, and the timed jobs.
+import type { Row } from "./db.ts";
+import { account, newUserRows, qualifyReferrals } from "./account.ts";
+import { admin, autoUnsuspend } from "./admin.ts";
+import { content } from "./content.ts";
+import { mathsprint } from "./mathsprint.ts";
+import { expireUnlocks, money } from "./money.ts";
+import { teachers } from "./teachers.ts";
+import { expirePosts, trialTick, tuition } from "./tuition.ts";
+import { type Ctx, DAY, ago, fail, isAdmin, later, mustLogin, nt, str } from "./util.ts";
+
+type Fn = (c: Ctx, a: any) => any;
+
+/** Small reads the pages used to make straight from the tables. */
+const reads: Record<string, Fn> = {
+  service_prices: (c) => c.db.all("SELECT code, name_bn, name_en, price_bdt FROM service_prices WHERE is_active ORDER BY code"),
+  my_vouchers: (c) => c.db.all("SELECT id, amount_bdt FROM vouchers WHERE user_id = ? AND redeemed_at IS NULL AND (expires_at IS NULL OR expires_at > ?) ORDER BY created_at", c.uid, c.db.now),
+  my_notifications: (c) => ({
+    items: c.db.all("SELECT id, type, title, message, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 20", c.uid),
+    unread: c.db.count("notifications", { user_id: c.uid, is_read: false }),
+  }),
+  mark_notifications_read: (c) => void c.db.update("notifications", { is_read: true }, { user_id: c.uid, is_read: false }),
+  /** The paid book of my tier, or null. */
+  ms_companion_key(c, a) {
+    const r = c.db.get("ms_registrations", { user_id: c.uid, edition: str(a._edition), companion_status: "paid" });
+    return r ? (c.db.get("ms_editions", { code: r.edition })?.companion_keys?.[r.tier] ?? null) : null;
+  },
+  admin_notices: (c) => (isAdmin(c) ? c.db.find("notices", {}, "ORDER BY published_at DESC LIMIT 50") : null),
+  admin_ms_editions: (c) => (isAdmin(c) ? c.db.all("SELECT code FROM ms_editions ORDER BY exam_at DESC").map((r) => r.code) : null),
+  admin_prices: (c) => (isAdmin(c) ? c.db.all("SELECT code, name_bn, name_en, price_bdt, is_active FROM service_prices ORDER BY code") : null),
+  admin_settings: (c) => (isAdmin(c) ? c.db.all("SELECT key, value, description FROM platform_settings ORDER BY key") : null),
+};
+
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, mathsprint, money, teachers, tuition, reads);
+
+/** Callable without signing in. Everything else needs an account. */
+export const PUBLIC = new Set(
+  ("service_prices list_portfolio_slugs portfolio_offer get_portfolio submit_portfolio_lead get_public_settings get_home_stats search_teachers get_teacher_filters list_public_teacher_ids get_public_teacher resolve_teacher_ref " +
+    "resolve_portfolio_slug note_facets note_seller list_notes list_tuition_posts ms_overview get_teacher_reviews count_material_download get_teacher_extras submit_support_request log_profile_view ms_leaderboard ms_certificate " +
+    "list_free_materials get_note community_feed list_success_stories").split(" "),
+);
+
+/** Arguments that may hold a list or an object; all others must be plain values, so an id can never turn into a wider query. */
+const RICH = new Set(["_p", "_slots", "_keys", "_sub", "_value"]);
+export function call(c: Ctx, fn: string, args: any): any {
+  const f = FNS[fn] ?? fail(`unknown function ${fn}`, "TS404");
+  if (!PUBLIC.has(fn)) mustLogin(c);
+  const a: Row = {};
+  for (const [k, v] of Object.entries(args ?? {})) {
+    if (v !== null && typeof v === "object" && !RICH.has(k)) fail(`bad argument ${k}`, "TS422");
+    a[k] = v;
+  }
+  for (const k of ["_p", "_sub"]) if (a[k] != null && (typeof a[k] !== "object" || Array.isArray(a[k]))) fail(`bad argument ${k}`, "TS422");
+  return f(c, a) ?? null;
+}
+
+// ── Sign-in ── (password hashing happens outside, in the tsc-password worker)
+const WINDOW = 15 * 6e4;
+const LIMITS: Record<string, number> = { "e:": 8, "ip:": 40, "s:": 20, "r:": 4 }; // failed logins per e-mail / per address, sign-ups per address, reset mails per e-mail
+const SESSION = 30 * DAY;
+
+export function throttle(c: Ctx, ...keys: string[]) {
+  for (const k of keys) {
+    const max = LIMITS[k.slice(0, k.indexOf(":") + 1)];
+    if (c.db.count("login_failures", ["key = ? AND at > ?", k, ago(c, WINDOW)]) >= max) fail("too many attempts", "rate_limited");
+  }
+}
+export const strike = (c: Ctx, ...keys: string[]) => {
+  c.db.del("login_failures", ["at < ?", ago(c, WINDOW)]);
+  for (const k of keys) c.db.insert("login_failures", { key: k, at: c.db.now });
+};
+export const mail = (v: any) => String(v ?? "").trim().toLowerCase();
+export const userByMail = (c: Ctx, email: string): Row | null =>
+  c.db.one("SELECT u.id, u.email, u.encrypted_password AS hash, u.banned_until, p.user_status FROM auth_users u JOIN user_profiles p ON p.user_id = u.id WHERE lower(u.email) = ? AND u.deleted_at IS NULL", email);
+export const blocked = (c: Ctx, u: Row) => u.user_status !== "active" || (u.banned_until !== null && u.banned_until > c.db.now);
+
+export function openSession(c: Ctx, tokenHash: string, user: string) {
+  c.db.del("sessions", ["expires_at < ?", c.db.now]);
+  c.db.insert("sessions", { token_hash: tokenHash, user_id: user, created_at: c.db.now, expires_at: later(c, SESSION) });
+  c.db.update("auth_users", { last_sign_in_at: c.db.now }, { id: user });
+}
+export function sessionUser(c: Ctx, tokenHash: string | null): string | null {
+  if (!tokenHash) return null;
+  return c.db.val(
+    `SELECT u.id FROM sessions x JOIN auth_users u ON u.id = x.user_id JOIN user_profiles p ON p.user_id = u.id
+     WHERE x.token_hash = ?1 AND x.expires_at > ?2 AND u.deleted_at IS NULL AND (u.banned_until IS NULL OR u.banned_until <= ?2) AND p.user_status = 'active'`, tokenHash, c.db.now);
+}
+export function whoAmI(c: Ctx) {
+  if (!c.uid) return null;
+  const u = c.db.one("SELECT id, email, created_at, raw_user_meta_data FROM auth_users WHERE id = ?", c.uid)!;
+  const p = c.db.one("SELECT full_name, tsc_id, profile_photo_url FROM teacher_profiles WHERE user_id = ?", c.uid) ?? c.db.one("SELECT full_name, tsc_id, profile_photo_url FROM student_profiles WHERE user_id = ?", c.uid);
+  return {
+    id: u.id, email: u.email, created_at: u.created_at, roles: c.db.all("SELECT role FROM user_roles WHERE user_id = ?", c.uid).map((r) => r.role),
+    full_name: p?.full_name ?? u.raw_user_meta_data?.full_name ?? null, tsc_id: p?.tsc_id ?? null, photo_url: p?.profile_photo_url ?? null,
+  };
+}
+export const EMAIL_OK = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
+export function signUp(c: Ctx, p: Row, hash: string): string {
+  const email = mail(p.email), D = c.db;
+  if (D.has("auth_users", ["lower(email) = ?", email])) fail("email already registered", "user_already_exists");
+  const id = crypto.randomUUID(), meta = { full_name: nt(p.full_name), role: p.role === "teacher" ? "teacher" : "student" };
+  D.insert("auth_users", { id, email, encrypted_password: hash, raw_app_meta_data: { provider: "email", providers: ["email"] }, raw_user_meta_data: meta, updated_at: D.now });
+  newUserRows(c, id, meta);
+  return id;
+}
+/** A one-hour, single-use link. Returns the address to mail, or null when there is nobody to mail. */
+export function startReset(c: Ctx, email: string, tokenHash: string, ip: string): string | null {
+  const bySelf = isAdmin(c);
+  if (!bySelf) {
+    throttle(c, `r:${email}`, `s:${ip}`);
+    strike(c, `r:${email}`, `s:${ip}`);
+  }
+  const u = userByMail(c, email);
+  if (!u || u.user_status === "deleted") return null;
+  c.db.del("password_resets", ["expires_at < ? OR user_id = ?", c.db.now, u.id]);
+  c.db.insert("password_resets", { token_hash: tokenHash, user_id: u.id, created_at: c.db.now, expires_at: later(c, 36e5) });
+  return u.email;
+}
+export const resetUser = (c: Ctx, tokenHash: string): string | null =>
+  c.db.val("SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?", tokenHash, c.db.now);
+/** Saves the new password and signs out every other device. */
+export function setPassword(c: Ctx, user: string, hash: string, keep: string | null) {
+  c.db.update("auth_users", { encrypted_password: hash, updated_at: c.db.now }, { id: user });
+  c.db.update("user_profiles", { needs_password_setup: false }, { user_id: user });
+  c.db.del("password_resets", { user_id: user });
+  c.db.del("sessions", ["user_id = ? AND token_hash <> ?", user, keep ?? ""]);
+}
+
+// ── Timed jobs ── every 15 minutes; each only touches rows that are due.
+export const JOBS: [string, (c: Ctx) => unknown][] = [
+  ["unlocks", expireUnlocks],
+  ["trials", trialTick],
+  ["posts", expirePosts],
+  ["boosts", (c) => c.db.has("profile_boosts", ["status = 'active' AND ends_at < ?", c.db.now]) && c.db.update("profile_boosts", { status: "expired" }, ["status = 'active' AND ends_at < ?", c.db.now])],
+  ["portfolios", (c) => c.db.has("teacher_portfolios", ["enabled AND expires_at < ?", c.db.now]) && c.db.update("teacher_portfolios", { enabled: false }, ["enabled AND expires_at < ?", c.db.now])],
+  ["suspensions", autoUnsuspend],
+  ["referrals", qualifyReferrals],
+];

@@ -49,3 +49,6 @@ Bangla version / English version (national curriculum): Play, Nursery, KG, Class
 - New: **Model Test pack ৳100**. Not built yet; needs questions.
 - MathSprint: entry stays free; he does not want to depend on sponsors. Replacement proposed in `docs/COURSES-PLAN.md` §7, awaiting his answer.
 - Courses (70/30, money released after teaching): draft in `docs/COURSES-PLAN.md`.
+- Courses: paid to the teacher in **4 stages** (each 25% of classes); the teacher sets the minimum group, **3–10**.
+- Contact unlock: a wrong or dead number reported within 7 days of Accept is checked by an admin and **refunded in full**.
+- MathSprint: Mahmud will not fund prizes (9 winners, about ৳9,000 a round). Cash prizes are removed from the site; free certificate, rank and leaderboard stay. This supersedes the prize lines above.

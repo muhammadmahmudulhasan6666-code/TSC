@@ -98,6 +98,10 @@ const refund = (c: Ctx, id: any) => {
 };
 export { refund };
 
+/** A number that turned out wrong or dead can be reported for 7 days after Accept. */
+const canReport = (c: Ctx, u: Row) => u.status === "accepted" && u.reported_at === null && u.responded_at > ago(c, 7 * DAY);
+const OPEN_REPORT = "reported_at IS NOT NULL AND report_result IS NULL";
+
 const PAY = "p.id, p.service_code, s.name_bn, s.name_en, p.list_price_bdt, p.discount_bdt, p.amount_bdt, p.reference_code, p.status, p.trx_id, p.sender_number, p.created_at, p.reviewed_at";
 const FROM = "FROM payment_requests p JOIN service_prices s ON s.code = p.service_code";
 
@@ -161,8 +165,15 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
     }
   },
   my_unlocks: (c) =>
-    c.db.all("SELECT u.id, u.status, u.created_at, u.expires_at, u.responded_at, u.payment_request_id, p.status AS payment_status, p.amount_bdt, u.target_id FROM contact_unlocks u LEFT JOIN payment_requests p ON p.id = u.payment_request_id WHERE u.requester_id = ? ORDER BY u.created_at DESC", c.uid)
-      .map(({ target_id, ...u }) => ({ ...u, person: card(c, target_id), phone: u.status === "accepted" ? phoneOf(c, target_id) : null })),
+    c.db.all("SELECT u.id, u.status, u.created_at, u.expires_at, u.responded_at, u.payment_request_id, p.status AS payment_status, p.amount_bdt, u.reported_at, u.report_result, u.target_id FROM contact_unlocks u LEFT JOIN payment_requests p ON p.id = u.payment_request_id WHERE u.requester_id = ? ORDER BY u.created_at DESC", c.uid)
+      .map(({ target_id, ...u }) => ({ ...u, can_report: canReport(c, u), person: card(c, target_id), phone: u.status === "accepted" ? phoneOf(c, target_id) : null })),
+  report_unlock_number(c, a) {
+    const me = mustLogin(c);
+    if (!["wrong", "off", "no_answer"].includes(a._reason)) fail("bad reason", "TS422");
+    const u = c.db.get("contact_unlocks", { id: str(a._unlock), requester_id: me });
+    if (!u || !canReport(c, u)) fail("cannot report this unlock", "TS404");
+    c.db.update("contact_unlocks", { reported_at: c.db.now, report_reason: a._reason }, { id: u!.id });
+  },
   incoming_unlock_requests: (c) =>
     c.db.all("SELECT id, status, created_at, expires_at, responded_at, requester_id FROM contact_unlocks WHERE target_id = ? AND status IN ('pending_teacher', 'accepted', 'rejected', 'expired') ORDER BY created_at DESC", c.uid)
       .map(({ requester_id, ...u }) => ({ ...u, person: card(c, requester_id), phone: u.status === "accepted" ? phoneOf(c, requester_id) : null })),
@@ -195,7 +206,25 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
       pending_with_proof: n("status = 'pending' AND (trx_id IS NOT NULL OR amount_bdt = 0)"),
       pending_no_proof: n("status = 'pending' AND trx_id IS NULL AND amount_bdt > 0"),
       refund_due: n("status = 'refund_due'"),
+      reported: c.db.count("contact_unlocks", [OPEN_REPORT]),
     };
+  },
+  admin_unlock_reports(c) {
+    if (!isAdmin(c)) return null;
+    return c.db.all(`SELECT u.id, u.reported_at, u.report_reason, p.amount_bdt, u.requester_id, u.target_id FROM contact_unlocks u LEFT JOIN payment_requests p ON p.id = u.payment_request_id WHERE ${OPEN_REPORT} ORDER BY u.reported_at`)
+      .map(({ requester_id, target_id, ...u }) => ({ ...u, requester: card(c, requester_id), requester_phone: phoneOf(c, requester_id), target: card(c, target_id), target_phone: phoneOf(c, target_id) }));
+  },
+  admin_resolve_unlock_report(c, a) {
+    mustAdmin(c);
+    if (typeof a._refund !== "boolean") fail("choose an outcome");
+    const note = left(a._note, 200);
+    const u = c.db.update("contact_unlocks", { report_result: a._refund ? "refunded" : "number_ok", report_note: note, status: a._refund ? "cancelled" : undefined }, [`id = ? AND ${OPEN_REPORT}`, str(a._unlock)])[0] ?? fail("no open report");
+    if (a._refund) {
+      refund(c, u.payment_request_id);
+      notify(c, u.requester_id, "refund", "নম্বরের সমস্যা যাচাই হয়েছে", "আপনার পুরো টাকা ফেরত দেওয়া হবে (যে bKash নম্বর থেকে পাঠিয়েছিলেন)।", { unlock_id: u.id });
+    } else
+      notify(c, u.requester_id, "contact_unlocked", "নম্বর যাচাই করা হয়েছে", `${nt(note) ? `TSC জানিয়েছে: ${nt(note)}। ` : ""}নম্বরটা চালু আছে, আরেকবার চেষ্টা করুন। দরকার হলে WhatsApp-এ TSC-কে জানান।`, { unlock_id: u.id });
+    audit(c, "unlock_report_resolved", "contact_unlocks", u.id, { refund: a._refund, note: str(a._note) });
   },
   admin_review_payment(c, a) {
     mustAdmin(c);
