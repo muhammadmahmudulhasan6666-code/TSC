@@ -40,12 +40,12 @@ language sql stable security definer set search_path = '' as $$
   select case when not private.is_admin() then null else json_build_object(
     'days', (select d from p),
     'signups', (select coalesce(json_agg(json_build_object('day', day, 'students', st, 'teachers', te) order by day), '[]') from (
-        select (u.created_at at time zone 'Asia/Dhaka')::date day,
+        select (u.created_at at time zone 'Asia/Dhaka')::date as day,
                count(*) filter (where s.user_id is not null) st, count(*) filter (where t.user_id is not null) te
         from auth.users u left join public.student_profiles s on s.user_id = u.id left join public.teacher_profiles t on t.user_id = u.id
         where u.created_at > (select t from since) group by 1) x),
     'revenue', (select coalesce(json_agg(json_build_object('day', day, 'bdt', bdt) order by day), '[]') from (
-        select (reviewed_at at time zone 'Asia/Dhaka')::date day, sum(amount_bdt) bdt from public.payment_requests
+        select (reviewed_at at time zone 'Asia/Dhaka')::date as day, sum(amount_bdt) bdt from public.payment_requests
         where status = 'approved' and reviewed_at > (select t from since) group by 1) x),
     'by_service', (select coalesce(json_agg(json_build_object('service', service_code, 'bdt', bdt, 'n', n) order by bdt desc), '[]') from (
         select service_code, sum(amount_bdt) bdt, count(*) n from public.payment_requests
