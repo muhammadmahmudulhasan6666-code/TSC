@@ -7,7 +7,7 @@ await go("/mcq/model"); await until(/Medical/); await b.wait(900);
 ok("a visitor sees the real shapes", /১০০টা প্রশ্ন, ৭৫ মিনিট, পূর্ণমান ১০০/.test(await text()) && /Login করে শুরু করো/.test(await text()), await text());
 await shot("model-visitor");
 await as("me", { role: "student" }); await go("/mcq/model");
-ok("without the plan it says when, and offers no start", await until(/Model Test আসছে/) && !/Model Test শুরু করো/.test(await text()), await text());
+ok("without the plan it shows the prices, and offers no start", await until(/১৩০[\s\S]*৩৫০[\s\S]*৬৪০[\s\S]*১,১৫০/) && !/Model Test শুরু করো/.test(await text()), await text());
 ok("the server says the same", (await api("me", "mcq_start", { _test: "model", _value: { pattern: "medical", parts: { biology: 30 }, minutes: 75 } })).code === "TS402");
 await as("admin", { role: "super_admin" }); await go("/mcq/model"); await until(/Model Test শুরু করো/);
 ok("CUET counts 500 marks", await own("/^CUET/") && await until(/পূর্ণমান ৫০০/), await text());
