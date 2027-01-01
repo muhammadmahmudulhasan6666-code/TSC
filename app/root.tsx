@@ -3,7 +3,8 @@ import type { Route } from "./+types/root";
 import { getDict, localeFromPath, localizePath, stripLocale } from "~/i18n";
 import { themeInitScript } from "~/components/site/theme";
 import { ErrorState } from "~/components/site/error-state";
-import { Toaster } from "sonner";
+import { useEffect } from "react";
+import { Toaster, toast } from "sonner";
 import { AuthProvider } from "~/lib/auth";
 import "./app.css";
 
@@ -52,6 +53,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useEffect(() => {
+    const say = () => toast.info(localeFromPath(location.pathname) === "bn" ? "TSC একটু বিশ্রামে আছে। সকাল ৬টার পর আবার সব চলবে, আপনার কোনো তথ্য হারায়নি।" : "TSC is resting. Everything works again after 6 am, and nothing you saved is lost.", { id: "rest", duration: Infinity });
+    addEventListener("tsc-rest", say);
+    return () => removeEventListener("tsc-rest", say);
+  }, []);
   return (
     <AuthProvider>
       <Outlet />

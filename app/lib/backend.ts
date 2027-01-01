@@ -7,6 +7,8 @@ export interface ApiError {
 export type Reply<T = unknown> = { data: T; error: null } | { data: null; error: ApiError };
 
 /** While pages are pre-rendered there is no own address yet, so the build asks a deployed one. */
+/** The server rests until morning (its daily limit): the page says so once (root.tsx). */
+const resting = (code?: string) => { if (code === "resting" && typeof window !== "undefined") window.dispatchEvent(new Event("tsc-rest")); };
 const BASE = typeof window === "undefined" ? (import.meta.env.VITE_API_BASE ?? "https://tscmmh.bd") : "";
 
 async function post(path: string, body: unknown): Promise<Reply> {
@@ -14,6 +16,7 @@ async function post(path: string, body: unknown): Promise<Reply> {
     const r = await fetch(`${BASE}/api/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) });
     const j = await r.json().catch(() => null);
     if (r.ok) return { data: j, error: null };
+    resting(j?.code);
     return { data: null, error: { code: j?.code ?? "server_error", message: j?.message ?? "Error", status: r.status } };
   } catch {
     return { data: null, error: { code: "offline", message: "No connection", status: 0 } };
@@ -40,6 +43,7 @@ export interface SessionUser {
 export const auth = {
   me: async (): Promise<SessionUser | null> => {
     const r = await fetch("/api/auth/me");
+    if (!r.ok) resting((await r.json().catch(() => null))?.code);
     if (!r.ok) throw new Error(`me ${r.status}`);
     return r.json();
   },

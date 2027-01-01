@@ -102,11 +102,12 @@ it("publishes a question only when the engine gives the same answer", () => {
   expect(db.count("quiz_questions", { review: "ok", is_active: 1 })).toBe(9);
   const two = checkTake(c)!;
   checkDone(c, two, answer(two.list, () => 1));
-  expect(db.count("mcq_tests", { subject: "gk" })).toBe(1);
+  expect(db.count("mcq_tests", { subject: "gk" })).toBe(0);
   const three = checkTake(c)!;
   expect([three.hard, three.list.length]).toEqual([true, 1]);
   checkDone(c, three, answer(three.list, () => -1));
   expect(checkTake(c)).toBeNull();
+  expect(db.count("mcq_tests", { subject: "gk" })).toBe(1);
   expect(checkState(c)).toMatchObject({ left: 0, held: [{ id: "q01", answer: 1, check_pick: -1 }] });
   expect(run(admin, "admin_kpis").quiz_pending).toBe(1);
   checkSettle(c, [], ["q01"]);

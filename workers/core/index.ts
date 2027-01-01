@@ -41,7 +41,7 @@ const okPassword = (p: unknown): p is string => typeof p === "string" && p.lengt
 function toError(e: any) {
   if (e instanceof Fail) return { code: e.code, message: e.message };
   const m = String(e?.message ?? e);
-  if (/Exceeded allowed rows/.test(m)) return { code: "TS503", message: "TSC-র server এখন শুধু দেখার mode-এ আছে। একটু পরে আবার চেষ্টা করুন।" };
+  if (/Exceeded allowed rows/.test(m)) return { code: "resting", message: "TSC-র server আজকের সীমায় পৌঁছে গেছে। সকাল ৬টার পর আবার সব চলবে, কোনো তথ্য হারায়নি।" };
   const code = /CHECK constraint/.test(m) ? "23514" : /UNIQUE constraint/.test(m) ? "23505" : /NOT NULL constraint/.test(m) ? "23502" : /FOREIGN KEY constraint/.test(m) ? "23503" : "server_error";
   console.error("core", m, e?.stack);
   return { code, message: code === "server_error" ? "server error" : "invalid value" };
@@ -50,11 +50,14 @@ function toError(e: any) {
 export class Core extends DurableObject<Env> {
   private db: Db;
   private mailing = false;
+  /** Rows read since this object woke up. */
+  private read = 0;
+  private checkedBy = { day: "", read: 0 };
   /** Today's TSCI questions. In memory: a restart only forgets the count, and the model has its own daily limit. */
   private asked = { day: "", all: 0, by: new Map<string, number>() };
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.db = new Db({ exec: (q, p) => ctx.storage.sql.exec(q, ...(p as SqlStorageValue[])).toArray() as Row[] });
+    this.db = new Db({ exec: (q, p) => { const cur = ctx.storage.sql.exec(q, ...(p as SqlStorageValue[])), rows = cur.toArray() as Row[]; this.read += cur.rowsRead; return rows; } });
     ctx.blockConcurrencyWhile(async () => {
       this.db.now = new Date().toISOString();
       ctx.storage.transactionSync(() => this.db.migrate());
@@ -298,10 +301,16 @@ export class Core extends DurableObject<Env> {
   }
   /** One round of the checking engine; false when nothing is left. */
   private async solve(): Promise<boolean> {
+    // Checking may use a fifth of the day's free reads (5 million for the whole site); the visitors come first.
+    const day = new Date().toISOString().slice(0, 10);
+    if (this.checkedBy.day !== day) this.checkedBy = { day, read: 0 };
+    if (this.checkedBy.read > 1e6) return false;
     const r: Round | null = this.tx(null, checkTake);
     if (!r || !this.env.AI) return false;
     const picks = checkRead(await this.ask(checkPrompt(r.list), r.hard ? 100e3 : 50e3, r.hard), r.list);
+    const before = this.read;
     if (picks) this.tx(null, (c) => checkDone(c, r, picks));
+    this.checkedBy.read += this.read - before + r.list.length * 2;
     return true;
   }
   /** From the owner's PC: settles held questions, runs rounds, and tells where it stands. */
@@ -309,7 +318,7 @@ export class Core extends DurableObject<Env> {
     if (p.ok?.length || p.no?.length) this.tx(null, (c) => checkSettle(c, p.ok ?? [], p.no ?? []));
     let error: string | null = null;
     try { for (let i = 0; i < Math.min(p.rounds ?? 0, 4); i++) if (!(await this.solve())) break; } catch (e) { error = String(e); }
-    return { ...this.tx(null, checkState), error };
+    return { ...this.tx(null, checkState), error, read: this.checkedBy.read };
   }
   private async wakeForMail() {
     const due = this.tx(null, mailDue);

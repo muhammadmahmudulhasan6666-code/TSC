@@ -1,5 +1,5 @@
 // Sign-in: GET me · POST login, signup, logout, reset (mail a link), reset-check, reset-save, password. See Core in workers/core.
-import { type Env, cookie, core, foreign, json, newSession, reply, session } from "../../_lib/core";
+import { type Env, cookie, core, foreign, json, oops, newSession, reply, session } from "../../_lib/core";
 
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url), route = url.pathname.slice("/api/auth/".length);
@@ -23,6 +23,6 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     return json({ code: "TS404", message: "not found" }, 404);
   } catch (e) {
     console.error("auth", e);
-    return json({ code: "server_error", message: "server error" }, 500);
+    return oops(e);
   }
 };

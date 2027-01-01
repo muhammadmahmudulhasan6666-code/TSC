@@ -4,6 +4,9 @@ import type { Row } from "./db.ts";
 import { buildTests, buildTracks } from "./mcq.ts";
 import type { Ctx } from "./util.ts";
 
+// Every row read counts towards a daily limit for the whole site (1 January 2027: this engine used it up and TSC stood still).
+// So what waits is found through its own small index (quiz_pending), and exams are built once, at the end, not every round.
+
 const SIZE = 10, HARD = 3;
 export interface Round { hard: boolean; list: Row[] }
 
@@ -31,32 +34,30 @@ export function checkRead(raw: string, list: Row[]): Map<string, number> | null 
   for (const x of j.a) if (Number.isInteger(x?.i) && list[x.i] && Number.isInteger(x?.pick)) out.set(list[x.i].id, x.pick);
   return out.size ? out : null;
 }
-/** New questions become exams of their subject; once nothing waits, of every goal too. */
-function publish(c: Ctx, made: Set<string>) {
-  for (const s of made) buildTests(c, s);
-  if (!c.db.count("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"])) buildTracks(c);
+/** Once nothing waits, new questions become exams of their subject and of every goal. */
+function publish(c: Ctx) {
+  if (c.db.count("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"])) return;
+  for (const { subject } of c.db.all("SELECT DISTINCT subject FROM quiz_questions WHERE checked = 'ok'")) buildTests(c, subject);
+  buildTracks(c);
 }
 /** Publishes what agrees. Questions the model left out stay for the next round. */
 export function checkDone(c: Ctx, { hard, list }: Round, picks: Map<string, number>) {
-  const made = new Set<string>();
   for (const q of list) {
     const pick = picks.get(q.id);
     if (pick === undefined) continue;
     const same = pick === q.answer;
-    const now = c.db.update("quiz_questions", same ? { review: "ok", is_active: 1, checked: "ok", check_pick: pick } : { checked: hard ? "differs" : "again", check_pick: pick }, { id: q.id, review: "pending" });
-    if (same && now.length) made.add(q.subject);
+    c.db.update("quiz_questions", same ? { review: "ok", is_active: 1, checked: "ok", check_pick: pick } : { checked: hard ? "differs" : "again", check_pick: pick }, { id: q.id, review: "pending" });
   }
-  publish(c, made);
+  publish(c);
 }
 /** A person's word on what the engine held back. */
 export function checkSettle(c: Ctx, ok: string[], no: string[]) {
-  const made = new Set<string>();
-  for (const id of ok) for (const q of c.db.update("quiz_questions", { review: "ok", is_active: 1, checked: "ok" }, { id, review: "pending" })) made.add(q.subject);
+  for (const id of ok) c.db.update("quiz_questions", { review: "ok", is_active: 1, checked: "ok" }, { id, review: "pending" });
   for (const id of no) c.db.update("quiz_questions", { review: "no", is_active: 0 }, { id, review: "pending" });
-  publish(c, made);
+  publish(c);
 }
 export const checkState = (c: Ctx) => ({
   left: c.db.count("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"]),
-  ok: c.db.count("quiz_questions", ["review = 'ok' AND checked = 'ok'"]),
+  ok: c.db.count("quiz_questions", ["checked = 'ok'"]),
   held: c.db.all("SELECT id, subject, q, options, answer, check_pick, explain FROM quiz_questions WHERE review = 'pending' AND checked = 'differs'"),
 });

@@ -110,4 +110,4 @@ http.createServer(async (q, r) => {
     if (!known) console.error(q.url, e.message, e.stack?.split("\n")[1]);
     send({ code: e.code ?? "server_error", message: e.message }, { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS429: 429 }[e.code] ?? 422);
   }
-}).listen(8799, "127.0.0.1", () => console.log("ready", path.basename(file)));
+}).listen(Number(process.env.PORT ?? 8799), "127.0.0.1", () => console.log("ready", path.basename(file)));

@@ -133,4 +133,9 @@ export const MIGRATIONS: string[][] = [
     "UPDATE notes SET full_key = 'mynotes-full/full/7d8f3cb6-a841-4d29-87a2-cb45d054d5e1.pdf' WHERE id = '7d8f3cb6-a841-4d29-87a2-cb45d054d5e1' AND full_key IS NULL",
     "UPDATE notes SET full_key = 'mynotes-full/full/3fb87bbf-aa74-4b3b-8b3e-97d39d4be8c3.pdf' WHERE id = '3fb87bbf-aa74-4b3b-8b3e-97d39d4be8c3' AND full_key IS NULL",
   ],
+  [
+    // The checking engine finds its work here instead of reading every question.
+    "CREATE INDEX quiz_pending ON quiz_questions (created_at, id) WHERE review = 'pending'",
+    "CREATE INDEX quiz_checked ON quiz_questions (checked, subject) WHERE checked IS NOT NULL",
+  ],
 ];

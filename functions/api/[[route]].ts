@@ -6,7 +6,7 @@
 //   GET  /api/note?code=<code>     the bought note, stamped with the buyer's identity
 //   POST /api/video?size=&type=    opens a course video upload; PUT ?key=&id=&part= sends a part; POST ?key=&id=&done=1 closes it
 //   GET  /api/lesson?id=<lesson>   plays a course lesson for whoever may open it
-import { type Env, core, foreign, json, reply, session } from "../_lib/core";
+import { type Env, core, foreign, json, oops, reply, session } from "../_lib/core";
 
 type Kind = { private: boolean; max: number; types: RegExp; folder: string };
 const KINDS: Record<string, Kind> = {
@@ -223,6 +223,6 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: "not found" }, 404);
   } catch (e) {
     console.error(e);
-    return json({ error: "server error" }, 500);
+    return oops(e);
   }
 };

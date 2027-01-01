@@ -16,8 +16,14 @@ const text = (body: string, headers: Record<string, string>) => new Response(bod
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
-const STATUS: Record<string, number> = { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS423: 423, TS429: 429, rate_limited: 429, invalid_credentials: 401, account_suspended: 403, user_already_exists: 409, server_error: 500, TS503: 503 };
+const STATUS: Record<string, number> = { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS423: 423, TS429: 429, rate_limited: 429, invalid_credentials: 401, account_suspended: 403, user_already_exists: 409, server_error: 500, resting: 503, TS503: 503 };
 export const reply = (r: Result, headers: Record<string, string> = {}) => (r.error ? json(r.error, STATUS[r.error.code] ?? 422) : text(noEmoji(JSON.stringify(r.data)), headers));
+
+/** What a visitor gets when the core itself cannot answer: over the host's daily limit, or a fault. */
+export const oops = (e: unknown) =>
+  /Exceeded allowed|free tier/i.test(String(e))
+    ? json({ code: "resting", message: "TSC-র server আজকের সীমায় পৌঁছে গেছে। সকাল ৬টার পর আবার সব চলবে, কোনো তথ্য হারায়নি।" }, 503)
+    : json({ code: "server_error", message: "server error" }, 500);
 
 const COOKIE = "tsc_session";
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
