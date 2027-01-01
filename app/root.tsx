@@ -61,7 +61,11 @@ export default function App() {
 }
 
 export function HydrateFallback() {
-  return <div className="min-h-dvh" aria-busy="true" />;
+  return (
+    <div className="grid min-h-dvh place-items-center" aria-busy="true">
+      <img src="/apple-touch-icon.png" alt="TSC" width={72} height={72} className="size-18 animate-pulse rounded-2xl motion-reduce:animate-none" />
+    </div>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
