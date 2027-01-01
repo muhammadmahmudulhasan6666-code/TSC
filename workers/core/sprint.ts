@@ -50,7 +50,7 @@ export function awardTeams(c: Ctx, edition: string, label: string) {
     const code = `team_${["gold", "silver", "bronze"][t.rank! - 1]}`, ref = `sprint:${edition}`;
     D.insert("user_badges", { user_id: r.user_id, code, ref, created_at: D.now }, true);
     if (!had.has(r.user_id + ref + code))
-      notify(c, r.user_id, "mathsprint", `${t.name} ${["১ম", "২য়", "৩য়"][t.rank! - 1]} হয়েছে!`, `${label}-এ আপনার প্রতিষ্ঠান সেরা ${t.level === "college" ? "কলেজ" : "স্কুল"}গুলোর একটি। এই জয়ে আপনার নম্বরও আছে।`, { edition });
+      notify(c, r.user_id, "mathsprint", `${t.name} ${["১ম", "২য়", "৩য়"][t.rank! - 1]} হয়েছে!`, `${label}-এ তোমার প্রতিষ্ঠান সেরা ${t.level === "college" ? "কলেজ" : "স্কুল"}গুলোর একটি। এই জয়ে তোমার নম্বরও আছে।`, { edition });
   }
 }
 

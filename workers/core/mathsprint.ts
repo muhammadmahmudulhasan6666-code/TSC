@@ -118,7 +118,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     if (r) r = D.update("ms_registrations", { ...row, tier: r.companion_status === "none" ? tier : r.tier }, { id: r.id })[0];
     else {
       r = D.insert("ms_registrations", { edition: e.code, user_id: me, tier, ...row })!;
-      notify(c, me, "mathsprint", `${e.label}: registration সম্পন্ন`, `পরীক্ষার দিন সময়মতো চলে আসুন। সহপাঠীদেরও ডাকুন: ${TEAM} জন পরীক্ষা দিলেই আপনার প্রতিষ্ঠান স্কুল-কলেজের লড়াইয়ে নামবে।`, { edition: e.code });
+      notify(c, me, "mathsprint", `${e.label}: তুমি এখন দলে!`, `পরীক্ষার দিন সময়মতো চলে এসো। সহপাঠীদেরও ডাকো: ${TEAM} জন পরীক্ষা দিলেই তোমার প্রতিষ্ঠান স্কুল-কলেজের লড়াইয়ে নামবে।`, { edition: e.code });
     }
     return { registration_id: r.id, status: r.status };
   },
@@ -254,7 +254,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     awardRounders(c, edition);
     gifts(c, editionOf(c, edition), ranked);
     for (const x of D.find("ms_attempts", ["edition = ? AND status <> 'void'", edition]))
-      notify(c, x.user_id, "mathsprint", `${D.get("ms_editions", { code: edition })!.label}: ফলাফল প্রকাশিত`, `আপনার স্কোর ${x.score}/${x.paper.length}, rank আর সঠিক উত্তরগুলো দেখে নিন।`, { edition, link: `/mathsprint/exam/${edition}` });
+      notify(c, x.user_id, "mathsprint", `${D.get("ms_editions", { code: edition })!.label}-এর ফল এসেছে`, `তোমার score ${x.score}/${x.paper.length}, rank আর সঠিক উত্তরগুলো দেখে নাও।`, { edition, link: `/mathsprint/exam/${edition}` });
     audit(c, "ms_results_published", "ms_editions", null, { edition });
     return ranked.length;
   },

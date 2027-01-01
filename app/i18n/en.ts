@@ -905,7 +905,7 @@ export const en: Dict = {
     rules: [
       "10 questions, one at a time, 60 seconds each; when time runs out the next one appears.",
       "No going back, and unused time doesn't carry over.",
-      "Every candidate gets a different paper drawn from a larger bank.",
+      "Everyone gets 10 shuffled questions out of a bank of 50.",
       "The exam runs fullscreen; switching tabs gives a warning and the 3rd time submits the exam.",
       "One device, one attempt; questions carry your TSC ID as a watermark.",
       "Ties are broken by total time.",
