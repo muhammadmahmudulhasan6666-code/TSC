@@ -348,7 +348,7 @@ describe("MathSprint", () => {
   });
   it("sells a Companion without registration and opens only that book after payment", () => {
     const key = "companions/math-senior.pdf", state = () => rpc(student, "companions").find((b: Row) => b.code === "math-senior");
-    expect(rpc(null, "companions").map((b: Row) => b.price)).toEqual([100, 120, 150]);
+    expect(rpc(null, "companions").map((b: Row) => b.price)).toEqual([100, 120, 150, 120, 150, 120, 150, 120, 150]);
     expect(code(() => rpc(null, "companion_buy", { _book: "math-senior" }))).not.toBe("no error");
     expect(code(() => rpc(student, "companion_buy", { _book: "toString" }))).toBe("TS404");
     const p = rpc(student, "companion_buy", { _book: "math-senior" });

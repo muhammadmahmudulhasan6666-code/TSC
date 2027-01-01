@@ -152,11 +152,9 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                   </Link>
                 </Button>
               )}
-              {(current?.subject ?? "math") === "math" && (
-                <Button size="lg" variant="secondary" asChild>
-                  <Link to={href("/companions")}><BookOpen aria-hidden />{x.buyCompanion}</Link>
-                </Button>
-              )}
+              <Button size="lg" variant="secondary" asChild>
+                <Link to={href("/companions")}><BookOpen aria-hidden />{x.buyCompanion}</Link>
+              </Button>
             </div>
             {others.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">

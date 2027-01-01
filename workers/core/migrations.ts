@@ -105,4 +105,8 @@ export const MIGRATIONS: string[][] = [
     // Preparation Companions (companions.ts), sold apart from the registration.
     "CREATE TABLE companion_buys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, book TEXT NOT NULL, status TEXT NOT NULL, payment_request_id TEXT, created_at TEXT NOT NULL, UNIQUE (user_id, book))",
   ],
+  [
+    // The Companions of the three science Sprints.
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('companion_physics_ssc', 'student', 'Physics SSC Preparation Companion', 'Physics SSC Preparation Companion', 120, NULL, 1, 80, '2027-01-01T06:00:00.000Z'), ('companion_physics_hsc', 'student', 'Physics HSC Preparation Companion', 'Physics HSC Preparation Companion', 150, NULL, 1, 81, '2027-01-01T06:00:00.000Z'), ('companion_chem_ssc', 'student', 'Chemistry SSC Preparation Companion', 'Chemistry SSC Preparation Companion', 120, NULL, 1, 82, '2027-01-01T06:00:00.000Z'), ('companion_chem_hsc', 'student', 'Chemistry HSC Preparation Companion', 'Chemistry HSC Preparation Companion', 150, NULL, 1, 83, '2027-01-01T06:00:00.000Z'), ('companion_bio_ssc', 'student', 'Biology SSC Preparation Companion', 'Biology SSC Preparation Companion', 120, NULL, 1, 84, '2027-01-01T06:00:00.000Z'), ('companion_bio_hsc', 'student', 'Biology HSC Preparation Companion', 'Biology HSC Preparation Companion', 150, NULL, 1, 85, '2027-01-01T06:00:00.000Z')",
+  ],
 ];

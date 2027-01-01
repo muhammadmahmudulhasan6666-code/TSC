@@ -4,7 +4,8 @@ import { type Ctx, RETRY, fail, mustLogin, notify, reason, str } from "./util.ts
 import type { Row } from "./db.ts";
 
 /** book → the price it is sold at. Only books whose PDFs are in storage stand here. */
-export const BOOKS: Record<string, string> = { "math-junior": "mathsprint_junior", "math-mid": "mathsprint_mid", "math-senior": "mathsprint_senior" };
+export const BOOKS: Record<string, string> = { "math-junior": "mathsprint_junior", "math-mid": "mathsprint_mid", "math-senior": "mathsprint_senior",
+  "physics-ssc": "companion_physics_ssc", "physics-hsc": "companion_physics_hsc", "chem-ssc": "companion_chem_ssc", "chem-hsc": "companion_chem_hsc", "bio-ssc": "companion_bio_ssc", "bio-hsc": "companion_bio_hsc" };
 export const bookKey = (code: string) => `companions/${code}.pdf`;
 const has = (code: unknown): code is string => typeof code === "string" && Object.hasOwn(BOOKS, code);
 
