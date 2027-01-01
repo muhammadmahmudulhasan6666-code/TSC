@@ -27,6 +27,27 @@ export const getHistory = (from = 0) => call<McqHistory>("mcq_history", { _from:
 export const voteExam = (test: string, v: { like?: boolean; rating?: number }) => call<McqVotes>("mcq_vote", { _test: test, _like: v.like ?? null, _rating: v.rating ?? null });
 export const buyPremium = () => call<{ payment_request_id: string }>("mcq_buy");
 
+/** Exams by goal. Hints: what ten questions hold. */
+export const TRACKS: { code: string; bn: string; en: string }[] = [
+  { code: "engineering", bn: "BUET, CKRUET ধাঁচে: Math, Physics, Chemistry", en: "Maths, Physics, Chemistry" },
+  { code: "medical", bn: "Biology, Chemistry, Physics, English, GK", en: "Biology, Chemistry, Physics, English, GK" },
+  { code: "unit_ka", bn: "Physics, Chemistry, Math, Biology", en: "Physics, Chemistry, Maths, Biology" },
+  { code: "unit_kha", bn: "বাংলা, English, সাধারণ জ্ঞান", en: "Bangla, English, GK" },
+  { code: "unit_ga", bn: "English, হিসাববিজ্ঞান, ব্যবসা, Finance, বাংলা", en: "English, Accounting, Business, Finance, Bangla" },
+  { code: "unit_gha", bn: "বাংলা, English, সাধারণ জ্ঞান বেশি", en: "Bangla, English and more GK" },
+  { code: "unit_cha", bn: "সাধারণ জ্ঞান, বাংলা, English (আঁকা ছাড়া)", en: "GK, Bangla, English (drawing not included)" },
+];
+const UNI: Record<string, [string, string]> = { JnU: ["জগন্নাথ বিশ্ববিদ্যালয়", "Jagannath University"], CoU: ["কুমিল্লা বিশ্ববিদ্যালয়", "Comilla University"], GST: ["GST গুচ্ছ", "GST cluster"], DU: ["ঢাকা বিশ্ববিদ্যালয়", "University of Dhaka"], RU: ["রাজশাহী বিশ্ববিদ্যালয়", "University of Rajshahi"], CU: ["চট্টগ্রাম বিশ্ববিদ্যালয়", "University of Chittagong"], JU: ["জাহাঙ্গীরনগর বিশ্ববিদ্যালয়", "Jahangirnagar University"], KU: ["খুলনা বিশ্ববিদ্যালয়", "Khulna University"] };
+/** "JnU-B 05-06" → the university, its unit and the session. Null for an ordinary topic. */
+export function pastOf(topic: string | null | undefined, l: "bn" | "en") {
+  const m = /^([A-Za-z]+)-([A-Z]) (\d\d)-(\d\d)$/.exec(topic ?? "");
+  if (!m) return null;
+  const year = `20${m[3]}-${m[4]}`, i = l === "bn" ? 0 : 1;
+  return { code: m[1], uni: UNI[m[1]]?.[i] ?? m[1], unit: m[2], year: l === "bn" ? year.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]) : year, sort: +m[3] };
+}
+/** The name of an exam as people say it. */
+export const topicName = (topic: string | null | undefined, l: "bn" | "en") => { const p = pastOf(topic, l); return p ? `${p.uni}, ${p.unit} Unit ${p.year}` : (topic ?? null); };
+
 export const GROUPS: { code: string; bn: string; en: string; hintBn: string; hintEn: string; subjects: string[] }[] = [
   { code: "science", bn: "Science", en: "Science", hintBn: "SSC, HSC আর admission-এর ভিত", hintEn: "SSC, HSC and admission basics", subjects: ["physics", "chemistry", "math", "biology"] },
   { code: "commerce", bn: "Commerce", en: "Commerce", hintBn: "হিসাব থেকে ব্যবসা, এক জায়গায়", hintEn: "From accounts to business", subjects: ["accounting", "business", "finance", "economics"] },

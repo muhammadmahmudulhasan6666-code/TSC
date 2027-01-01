@@ -9,7 +9,7 @@ import { useRequireAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
-import { buildExam, getMcq, openExam, startExam, submitExam, type McqHome, type McqPaper } from "~/lib/mcq";
+import { buildExam, getMcq, openExam, startExam, submitExam, type McqHome, type McqPaper, topicName } from "~/lib/mcq";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { McqVote } from "~/components/mcq/vote";
@@ -126,7 +126,7 @@ export default function McqPlay() {
       </div>
     );
   }
-  const title = `${s.topic && s.topic !== "মিশ্র" ? s.topic : `${names[s.subject]?.[1] ?? ""}${s.topic ? ` ${s.topic}` : ""}`}${s.no ? ` ${n(s.no)}` : ""}`.trim() || x.wrongBook, look = SUBJECT_LOOK[s.subject];
+  const title = `${s.topic && s.topic !== "মিশ্র" && s.topic !== "Model Test" ? topicName(s.topic, locale) : `${names[s.subject]?.[1] ?? ""}${s.topic ? ` ${s.topic}` : ""}`}${s.no ? ` ${n(s.no)}` : ""}`.trim() || x.wrongBook, look = SUBJECT_LOOK[s.subject];
   const total = s.questions.length, given = picks.filter((p) => p !== null).length, done = s.status === "done", full = total * s.mark, marks = done ? `${n(s.score!)}/${n(full)}` : "";
   const path = href(`/mcq/play/${s.test}`), clock = (ms: number) => `${n(Math.floor(ms / 60000))}:${n(Math.floor((ms % 60000) / 10000))}${n(Math.floor((ms % 10000) / 1000))}`;
   return (
@@ -171,7 +171,7 @@ export default function McqPlay() {
               <div className="flex gap-3">
                 <span className="tabular grid size-9 shrink-0 place-items-center rounded-full bg-[var(--chip)] font-bold text-[var(--accent)]">{n(i + 1)}</span>
                 <div className="min-w-0 flex-1">
-                  {(q.topic || q.year) && <p className="mb-1 text-xs font-bold text-muted">{[q.topic, q.year].filter(Boolean).join(" · ")}</p>}
+                  {(q.topic || q.year) && <p className="mb-1 text-xs font-bold text-muted">{[q.topic, topicName(q.year, locale)].filter(Boolean).join(" · ")}</p>}
                   <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]">{q.q}</p>
                 </div>
               </div>

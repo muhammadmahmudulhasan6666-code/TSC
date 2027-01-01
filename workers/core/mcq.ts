@@ -4,7 +4,7 @@ import type { Db, Row } from "./db.ts";
 import { settingOr } from "./control.ts";
 import { shortName } from "./league.ts";
 import { createPayment } from "./money.ts";
-import { MCQ_SUBJECTS } from "./subjects.ts";
+import { MCQ_SUBJECTS, TRACKS } from "./subjects.ts";
 import { type Ctx, DAY, ago, dhakaDay, fail, int, isAdmin, mustAdmin, mustLogin, notify, nt, str } from "./util.ts";
 
 const SIZE = 10, MINUTES = 8, NEG = 0.25, MONTH = 30;
@@ -100,6 +100,23 @@ export function buildTests(c: Ctx, subject: string): number {
   }
   // Leftovers of many topics are dealt out in turn, so a mixed exam is really mixed.
   while (rest.length >= SIZE) add("মিশ্র", Array.from({ length: SIZE }, (_, i) => rest.splice(Math.floor((i * rest.length) / SIZE) % rest.length, 1)[0]));
+  return made;
+}
+
+/** A fixed shuffle: the same question always gets the same place in a goal, so new ones join at the end of what is left. */
+const mix = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+const TRACK_MAX = 40;
+/** Exams for one goal (engineering, medical, a university unit), mixed from approved questions. No question comes twice in the same goal. */
+export function buildTracks(c: Ctx): number {
+  const D = c.db, bank = new Map<string, string[]>();
+  const of = (s: string) => bank.get(s) ?? bank.set(s, D.all("SELECT id FROM quiz_questions WHERE subject = ? AND review = 'ok'", s).map((q) => q.id as string)).get(s)!;
+  let made = 0;
+  for (const [track, recipe] of Object.entries(TRACKS)) {
+    const old = D.all("SELECT paper FROM mcq_tests WHERE subject = ?", track).map((t) => ids(t.paper)), used = new Set(old.flat());
+    const left = new Map(recipe.map(([s]) => [s, of(s).filter((q) => !used.has(q)).sort((x, y) => mix(track + x) - mix(track + y))]));
+    for (let no = old.length + 1; no <= TRACK_MAX && recipe.every(([s, n]) => left.get(s)!.length >= n); no++, made++)
+      D.insert("mcq_tests", { id: crypto.randomUUID().slice(0, 13), subject: track, topic: "Model Test", kind: "set", no, paper: recipe.flatMap(([s, n]) => left.get(s)!.splice(0, n)), minutes: MINUTES, mark: 1, neg: NEG, active: 1, created_at: D.now });
+  }
   return made;
 }
 

@@ -8,7 +8,7 @@ import { mcqText } from "~/content/mcq";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
 import { formatNumber, formatTaka } from "~/lib/format";
-import { GROUPS, buyPremium, getMcq, type McqHome } from "~/lib/mcq";
+import { GROUPS, TRACKS, buyPremium, getMcq, type McqHome } from "~/lib/mcq";
 import { pageMeta } from "~/lib/seo";
 import { useAuth } from "~/lib/auth";
 import { FreeSlots } from "~/components/mcq/free-slots";
@@ -60,7 +60,7 @@ function Builder({ d }: { d: McqHome }) {
       <label className="grid gap-2 font-bold sm:max-w-sm">{x.subject}
         <select value={v.subject} onChange={(e) => setV({ ...v, subject: e.target.value })} className="min-h-12 rounded-full border border-border-strong bg-surface/85 px-4 font-normal focus:border-primary focus:outline-none">
           <option value="">{x.allSubjects}</option>
-          {d.subjects.filter((s) => s.tests).map((s) => <option key={s.code} value={s.code}>{names[s.code]?.[1]}</option>)}
+          {d.subjects.filter((s) => s.tests && !TRACKS.some((t) => t.code === s.code)).map((s) => <option key={s.code} value={s.code}>{names[s.code]?.[1]}</option>)}
         </select>
       </label>
       <fieldset className="grid gap-2"><legend className="mb-2 font-bold">{x.level}</legend><div className="flex flex-wrap gap-2">{(["", "E", "M", "H"] as const).map((l) => <button key={l} type="button" aria-pressed={v.level === l} onClick={() => setV({ ...v, level: l })} className={pick(v.level === l)}>{x.levels[l || "all"]}</button>)}</div></fieldset>
@@ -102,6 +102,20 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
       {d?.me && <section className="grid gap-4"><h2 className="text-2xl">{x.dash}</h2><McqNumbers d={d} /></section>}
 
       <section id="subjects" className="grid scroll-mt-24 gap-8">
+        <div className="grid gap-4">
+          <div><h2 className="text-3xl">{x.goalTitle}</h2><p className="mt-1 text-muted">{x.goalBody}</p></div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            {TRACKS.filter((t) => sub(t.code)?.tests).map((t) => {
+              const { icon: Icon, tint } = SUBJECT_LOOK[t.code];
+              return (
+                <li key={t.code}><Card tint={tint} className="lift h-full"><Link to={href(`/mcq/s/${t.code}`)} className="block h-full"><CardBody className="flex h-full items-start gap-4 p-4 sm:p-5">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)]"><Icon className="size-6" aria-hidden /></span>
+                  <span className="min-w-0"><b className="block text-lg leading-snug">{names[t.code][1]}</b><span className="block text-sm text-muted">{t[locale]}</span><span className="mt-1 block text-sm font-bold text-[var(--accent)]">{n(sub(t.code)!.tests)} Model Test</span></span>
+                </CardBody></Link></Card></li>
+              );
+            })}
+          </ul>
+        </div>
         {!!adm?.tests && (
           <Link to={href("/mcq/s/admission")} className="block">
             <Card tint="mint" className="lift"><CardBody className="flex flex-wrap items-center gap-5 p-5 sm:p-7">
@@ -111,9 +125,10 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
             </CardBody></Card>
           </Link>
         )}
+        <h2 className="-mb-4 text-3xl">{x.bySubject}</h2>
         {GROUPS.map((g) => (
           <div key={g.code} className="grid gap-4">
-            <h2 className="text-2xl">{g[locale]} <span className="ml-1 text-base font-normal text-muted">{locale === "bn" ? g.hintBn : g.hintEn}</span></h2>
+            <h3 className="text-2xl">{g[locale]} <span className="ml-1 text-base font-normal text-muted">{locale === "bn" ? g.hintBn : g.hintEn}</span></h3>
             <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {g.subjects.map((code) => {
                 const s = sub(code), look = SUBJECT_LOOK[code], Icon = look.icon, off = !s?.tests;

@@ -1,3 +1,4 @@
+import { topicName } from "~/lib/mcq";
 import { ArrowRight, NotebookPen, Target, Trophy } from "lucide-react";
 import { Link } from "react-router";
 import { leagueText } from "~/content/league";
@@ -46,7 +47,7 @@ export function McqNumbers({ d, short }: { d: McqHome; short?: boolean }) {
         <ul className="grid gap-2">
           {me.recent.slice(0, short ? 4 : 6).map((r) => (
             <li key={r.id}><Link to={href(`/mcq/play/${r.test}?r=${r.id}`)} className="flex min-h-14 items-center gap-3 rounded-2xl bg-surface/80 px-4 py-2 hover:ring-1 hover:ring-primary">
-              <span className="min-w-0 flex-1"><b className="block truncate">{r.topic ?? names[r.subject]?.[1]}{r.no ? ` ${n(r.no)}` : ""}</b><span className="text-xs text-muted">{names[r.subject]?.[1]}</span></span>
+              <span className="min-w-0 flex-1"><b className="block truncate">{r.topic === "Model Test" ? `${names[r.subject]?.[1]} ${r.topic}` : (topicName(r.topic, locale) ?? names[r.subject]?.[1])}{r.no ? ` ${n(r.no)}` : ""}</b><span className="text-xs text-muted">{names[r.subject]?.[1]}</span></span>
               <span className="text-right"><b className="tabular block">{n(r.score)}/{n(r.full)}</b>{r.rank && <span className="tabular text-xs font-bold text-primary">{x.rankOf(ordinal(r.rank, locale, n(r.rank)), n(r.players))}</span>}</span>
             </Link></li>
           ))}

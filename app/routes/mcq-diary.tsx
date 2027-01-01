@@ -8,7 +8,7 @@ import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { formatDate, formatNumber } from "~/lib/format";
-import { type McqHistory, getHistory, voteExam } from "~/lib/mcq";
+import { type McqHistory, getHistory, voteExam, topicName } from "~/lib/mcq";
 import { Reveal } from "~/components/fx/reveal";
 import { ShareCard } from "~/components/league/share-card";
 import { LikeButton } from "~/components/mcq/vote";
@@ -43,7 +43,7 @@ export default function McqDiary() {
         </CardBody></Card>
         <ul className="grid gap-3">
           {d.items.map((r) => {
-            const title = `${r.topic ?? names[r.subject]?.[1]}${r.no ? ` ${n(r.no)}` : ""}`, marks = `${n(r.score)}/${n(r.full)}`;
+            const title = `${r.topic === "Model Test" ? `${names[r.subject]?.[1]} ${r.topic}` : (topicName(r.topic, locale) ?? names[r.subject]?.[1])}${r.no ? ` ${n(r.no)}` : ""}`, marks = `${n(r.score)}/${n(r.full)}`;
             return (
               <li key={r.id}><Card><CardBody className="flex flex-wrap items-center gap-x-4 gap-y-3 !p-4 sm:!p-5">
                 <Link to={href(`/mcq/play/${r.test}?r=${r.id}`)} className="min-w-0 flex-1 basis-56 hover:text-primary"><b className="block text-lg leading-snug [overflow-wrap:anywhere]">{title}</b><span className="text-sm text-muted">{names[r.subject]?.[1]} · {formatDate(r.day, locale, { day: "numeric", month: "long" })} · {n(r.correct)} {x.right}, {n(r.wrong)} {x.wrong}</span></Link>

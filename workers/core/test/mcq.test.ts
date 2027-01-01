@@ -1,7 +1,7 @@
 // TSC MCQ: answers stay on the server until an exam is handed in; the same exam ranks everyone; free limit, then Premium.
 import { beforeAll, expect, it } from "vitest";
 import { call } from "../app.ts";
-import { buildTests } from "../mcq.ts";
+import { buildTests, buildTracks } from "../mcq.ts";
 // @ts-expect-error plain module
 import { openCore } from "./load.mjs";
 
@@ -111,4 +111,16 @@ it("the diary holds every exam; only those who took it like or rate it", () => {
   expect(core.tx(t.user_id, (c: any) => call(c, "mcq_vote", { _test: t.test_id, _rating: 4 }))).toMatchObject({ likes: 1, rating: 4, my_like: true, my_rating: 4 });
   const other = core.raw.prepare("SELECT user_id FROM teacher_profiles LIMIT 1").get().user_id;
   expect(() => core.tx(other, (c: any) => call(c, "mcq_vote", { _test: t.test_id, _like: true }))).toThrow(/finish/);
+});
+
+it("a goal mixes its subjects by recipe and never repeats a question", () => {
+  const add = core.raw.prepare("INSERT INTO quiz_questions (id, subject, topic, q, options, answer, is_active, reports, created_at, review) VALUES (?, ?, 't', ?, '[\"a\",\"b\"]', 0, 1, 0, '2027-01-01', ?)");
+  for (const s of ["math", "chemistry"]) for (let i = 0; i < 9; i++) add.run(`${s}${i}`, s, `${s} ${i}`, "ok");
+  for (let i = 0; i < 9; i++) add.run(`held${i}`, "math", `held ${i}`, "hold");
+  expect(core.tx(admin, buildTracks)).toBe(2);
+  expect(core.tx(admin, buildTracks)).toBe(0);
+  const papers = core.raw.prepare("SELECT paper FROM mcq_tests WHERE subject = 'engineering'").all().map((r: any) => JSON.parse(r.paper));
+  expect(papers.map((p: string[]) => p.length)).toEqual([10, 10]);
+  expect(new Set(papers.flat()).size).toBe(20);
+  expect(papers.flat().some((q: string) => q.startsWith("held"))).toBe(false);
 });

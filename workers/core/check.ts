@@ -1,7 +1,7 @@
 // Checking engine for Quiz Vault questions: a model solves each one without seeing our answer. Same answer: it goes live.
 // A different answer gets a second, slower look; what still differs is held back with both answers next to it.
 import type { Row } from "./db.ts";
-import { buildTests } from "./mcq.ts";
+import { buildTests, buildTracks } from "./mcq.ts";
 import type { Ctx } from "./util.ts";
 
 const SIZE = 10, HARD = 3;
@@ -31,6 +31,11 @@ export function checkRead(raw: string, list: Row[]): Map<string, number> | null 
   for (const x of j.a) if (Number.isInteger(x?.i) && list[x.i] && Number.isInteger(x?.pick)) out.set(list[x.i].id, x.pick);
   return out.size ? out : null;
 }
+/** New questions become exams of their subject; once nothing waits, of every goal too. */
+function publish(c: Ctx, made: Set<string>) {
+  for (const s of made) buildTests(c, s);
+  if (!c.db.count("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"])) buildTracks(c);
+}
 /** Publishes what agrees. Questions the model left out stay for the next round. */
 export function checkDone(c: Ctx, { hard, list }: Round, picks: Map<string, number>) {
   const made = new Set<string>();
@@ -41,14 +46,14 @@ export function checkDone(c: Ctx, { hard, list }: Round, picks: Map<string, numb
     const now = c.db.update("quiz_questions", same ? { review: "ok", is_active: 1, checked: "ok", check_pick: pick } : { checked: hard ? "differs" : "again", check_pick: pick }, { id: q.id, review: "pending" });
     if (same && now.length) made.add(q.subject);
   }
-  for (const s of made) buildTests(c, s);
+  publish(c, made);
 }
 /** A person's word on what the engine held back. */
 export function checkSettle(c: Ctx, ok: string[], no: string[]) {
   const made = new Set<string>();
   for (const id of ok) for (const q of c.db.update("quiz_questions", { review: "ok", is_active: 1, checked: "ok" }, { id, review: "pending" })) made.add(q.subject);
   for (const id of no) c.db.update("quiz_questions", { review: "no", is_active: 0 }, { id, review: "pending" });
-  for (const s of made) buildTests(c, s);
+  publish(c, made);
 }
 export const checkState = (c: Ctx) => ({
   left: c.db.count("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"]),
