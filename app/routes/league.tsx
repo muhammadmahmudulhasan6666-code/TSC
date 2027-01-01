@@ -1,8 +1,9 @@
-import { ArrowRight, Atom, Banknote, BookOpen, Briefcase, Calculator, ChartLine, Clock, Cpu, Crown, Dna, Flame, FlaskConical, Globe, Landmark, Languages, Map, ReceiptText, Scale, Loader2, Play, Share2, Trophy, Users } from "lucide-react";
+import { ArrowRight, Atom, Banknote, BookOpen, Briefcase, Calculator, ChartLine, Clock, Cpu, Crown, Dna, Flame, FlaskConical, Globe, Landmark, Languages, Map, ReceiptText, Scale, Play, Share2, Trophy, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/league";
+import { champText } from "~/content/champions";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
@@ -11,7 +12,7 @@ import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import { getLeague, type League } from "~/lib/league";
 import { pageMeta } from "~/lib/seo";
-import { TextField } from "~/components/auth/parts";
+import { SchoolPicker, type SchoolChoice } from "~/components/site/school-picker";
 import { Tabs } from "~/components/admin/kit";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { shareLink } from "~/components/league/share";
@@ -63,48 +64,24 @@ function WeekClock({ to }: { to: string }) {
   );
 }
 
-function SchoolForm({ onSaved }: { onSaved: () => void }) {
+function SchoolForm({ onSaved, name = "" }: { onSaved: () => void; name?: string }) {
   const { locale } = useLocale();
-  const x = leagueText(locale);
-  const [name, setName] = useState("");
-  const [hints, setHints] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => (name.trim().length > 2 ? call<string[]>("league_schools", { _q: name }).then(setHints).catch(() => {}) : setHints([])), 250);
-    return () => clearTimeout(id);
-  }, [name]);
-  async function save(v: string) {
-    setBusy(true);
+  const x = leagueText(locale), c = champText(locale);
+  async function save(s: SchoolChoice) {
     try {
-      await call("league_set_school", { _name: v });
+      await call("league_set_school", { _school: s.school ?? null, _name: s.institution_name, _add: !!s.school_add, _district: s.school_district ?? null, _thana: s.school_thana ?? null });
       toast.success(x.saved);
       onSaved();
     } catch {
       toast.error(x.badSchool);
-    } finally {
-      setBusy(false);
     }
   }
   return (
-    <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), save(name))}>
-      <p className="font-bold">{x.joinSchool}</p>
-      <TextField label={x.schoolName} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="organization" />
-      {hints.filter((h) => h !== name).length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {hints.map((h) => (
-            <li key={h}>
-              <button type="button" onClick={() => save(h)} className="min-h-10 rounded-2xl border border-border-strong bg-surface/70 px-3 py-1.5 text-left text-sm font-bold hover:border-primary/50">
-                {h}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Button type="submit" size="sm" className="justify-self-start" disabled={busy || name.trim().length < 3}>
-        {busy && <Loader2 className="animate-spin" aria-hidden />}
-        {x.save}
-      </Button>
-    </form>
+    <div className="grid gap-3">
+      <p className="font-bold">{name ? c.sureTitle : x.joinSchool}</p>
+      {name && <p className="text-sm text-muted"><b className="text-text">{name}</b>. {c.sureBody}</p>}
+      <SchoolPicker value="" onPick={save} />
+    </div>
   );
 }
 
@@ -168,8 +145,8 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
           <Card tint="gold">
             <CardBody className="grid gap-5 p-6 sm:p-8">
               <WeekClock to={d.week.ends_at} />
-              {mine?.student && !mine.school ? (
-                <SchoolForm onSaved={load} />
+              {mine?.student && (!mine.school || mine.school_sure === false) ? (
+                <SchoolForm onSaved={load} name={mine.school ?? ""} />
               ) : mine?.student ? (
                 <div className="grid gap-3">
                   <p className="flex items-start gap-2 font-bold">
@@ -254,10 +231,11 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
               ) : board === "schools" ? (
                 <ol className="grid gap-1.5">
                   {d.schools.map((r) => (
-                    <li key={r.name} className={cn("flex items-center gap-3 rounded-2xl px-3 py-3", r.mine ? "bg-primary/10 ring-1 ring-primary/40" : (PLACE[r.rank - 1] ?? "bg-surface/60"))}>
+                    <li key={r.rank} className={cn("flex items-center gap-3 rounded-2xl px-3 py-3", r.mine ? "bg-primary/10 ring-1 ring-primary/40" : (PLACE[r.rank - 1] ?? "bg-surface/60"))}>
                       <span className="tabular w-8 text-center text-lg font-bold"><Place rank={r.rank} /></span>
                       <span className="min-w-0 flex-1">
                         <b className="block [overflow-wrap:anywhere]">{r.name}</b>
+                        {r.place && <span className="block text-xs text-muted">{r.place}</span>}
                         <span className="inline-flex items-center gap-1 text-xs text-muted">
                           <Users className="size-3.5" aria-hidden />
                           {n(r.players)} {x.players}

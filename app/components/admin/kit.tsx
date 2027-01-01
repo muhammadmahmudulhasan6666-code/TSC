@@ -52,7 +52,7 @@ export function CsvButton({ name, rows }: { name: string; rows: Record<string, u
 export function Tabs<K extends string>({ value, onChange, items }: { value: K; onChange: (k: K) => void; items: [K, string, number?][] }) {
   const { locale } = useLocale();
   return (
-    <div className="-mx-4 overflow-x-auto px-4" role="tablist">
+    <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
       <div className="flex w-max gap-2">
         {items.map(([k, label, n]) => (
           <button

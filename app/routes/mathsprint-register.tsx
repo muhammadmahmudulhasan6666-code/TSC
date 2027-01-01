@@ -1,11 +1,13 @@
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { champText } from "~/content/champions";
 import { useLocale } from "~/i18n";
 import { LEVELS } from "~/data/education";
 import { useRequireAuth } from "~/lib/auth";
 import { TIERS, msOverview, msRegister, type Overview, type Tier } from "~/lib/mathsprint";
 import { rpc } from "~/lib/backend";
+import { SchoolPicker, type SchoolChoice } from "~/components/site/school-picker";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
@@ -13,7 +15,7 @@ import { FormError, TextField } from "~/components/auth/parts";
 import { Field, useOptions } from "~/components/posts/requirement-steps";
 import { Reveal } from "~/components/fx/reveal";
 
-export const meta = () => [{ title: "MathSprint registration | TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Sprint registration | TSC" }, { name: "robots", content: "noindex" }];
 
 export default function MathSprintRegister() {
   const { t, href, locale } = useLocale();
@@ -25,6 +27,10 @@ export default function MathSprintRegister() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [tier, setTier] = useState<Tier>();
   const [p, setP] = useState({ full_name: "", current_class: "", institution_name: "", guardian_phone: "" });
+  const [district, setDistrict] = useState<string | null>(null);
+  // Only what was picked here; an untouched name keeps the school of the profile.
+  const [choice, setChoice] = useState<Partial<SchoolChoice>>({});
+  const setSchool = (s: SchoolChoice) => (setChoice(s), setP((c) => ({ ...c, institution_name: s.institution_name })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +41,7 @@ export default function MathSprintRegister() {
     rpc("get_my_profile")
       .then(({ data }) => {
         const s = (data as { student?: Record<string, string>; student_private?: Record<string, string>; phone?: string } | null) ?? {};
+        setDistrict(s.student?.district ?? null);
         setP((c) => ({
           full_name: c.full_name || s.student?.full_name || me.fullName || "",
           current_class: c.current_class || s.student?.current_class || "",
@@ -53,8 +60,8 @@ export default function MathSprintRegister() {
     setBusy(true);
     setError(null);
     try {
-      const r = await msRegister(edition, { ...p, tier });
-      navigate(href(r.payment_request_id ? `/pay/${r.payment_request_id}` : "/mathsprint"));
+      const r = await msRegister(edition, { ...p, ...choice, district, tier });
+      navigate(href(r.payment_request_id ? `/pay/${r.payment_request_id}` : `/mathsprint/leaderboard/${edition}?view=schools`));
     } catch (err) {
       const c = (err as { code?: string }).code;
       setError(c === "TS409" ? x.errPhoneUsed : c === "TS423" ? x.errClosed : c === "TS422" ? x.errPhone : t.auth.genericError);
@@ -90,7 +97,8 @@ export default function MathSprintRegister() {
           <Field label={x.class}>
             <Chips options={L(classes)} value={p.current_class || undefined} onChange={(v) => set("current_class", v ?? "")} />
           </Field>
-          <TextField label={x.institution} value={p.institution_name} onChange={(ev) => set("institution_name", ev.target.value)} />
+          <SchoolPicker value={p.institution_name} district={district} onPick={setSchool} />
+          {!p.institution_name && <p className="text-sm text-muted">{champText(locale).steps[2][1]}</p>}
           <TextField label={x.guardianPhone} inputMode="tel" value={p.guardian_phone} onChange={(ev) => set("guardian_phone", ev.target.value)} placeholder="01XXXXXXXXX" />
           <p className="text-sm text-muted">{x.feeNote}</p>
           <FormError>{error}</FormError>

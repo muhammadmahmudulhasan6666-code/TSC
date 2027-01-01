@@ -8,6 +8,7 @@ export const TIERS: Tier[] = ["junior", "mid", "senior"];
 export interface Edition {
   code: string;
   label: string;
+  subject?: string;
   reg_opens_at: string;
   reg_closes_at: string;
   exam_at: string;

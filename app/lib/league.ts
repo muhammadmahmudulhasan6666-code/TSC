@@ -1,13 +1,14 @@
 // Quiz Vault, honours and student profiles: types and calls (server: workers/core/league.ts).
 import { LEVELS } from "~/data/education";
 import type { Locale } from "~/i18n";
+import { publicRpc } from "./api";
 import { call } from "./backend";
 
 export interface Badge { code: string; ref?: string | null; n?: number; at?: string | null }
-export interface SchoolRow { rank: number; name: string; score: number; players: number; mine: boolean }
+export interface SchoolRow { rank: number; name: string; place: string | null; score: number; players: number; mine: boolean }
 export interface PlayerRow { rank: number; name: string | null; school: string | null; points: number; correct: number; runs: number; me: boolean }
 export interface LeagueMe {
-  student: boolean; school: string | null; points: number; rank: number | null; school_score: number; school_rank: number | null; school_players: number; gap: number | null;
+  student: boolean; school: string | null; school_sure?: boolean; points: number; rank: number | null; school_score: number; school_rank: number | null; school_players: number; gap: number | null;
   left: Record<string, number>; streak: number; played_today: boolean; solved: number;
 }
 export interface League {
@@ -31,6 +32,18 @@ export interface StudentPage extends StudentCard {
 }
 export interface Honours { role: "student" | "teacher"; name: string | null; tsc_id: string | null; photo_url: string | null; school: string | null; badges: Badge[]; solved: number; streak: number; best_streak: number; taught: number; hidden: boolean }
 export interface Participant { name: string; school: string | null; class: string | null; tier: string; medal: string | null; me: boolean; tsc_id: string | null }
+
+/** School against school in a Sprint (server: workers/core/sprint.ts). */
+export interface Team { key: string; name: string; district: string; thana: string; level: "school" | "college"; joined: number; took: number; average: number; score: number; rank: number | null; mine?: boolean }
+export interface SprintBoard { label: string; results: boolean; team: number; school: Team[]; college: Team[]; mine: Team | null }
+export interface Champions { team: number; editions: { code: string; label: string; day: string; school: Team[]; college: Team[] }[]; next: { code: string; label: string; subject: string; exam_at: string; reg_opens_at: string; reg_closes_at: string }[] }
+export const getChampions = () => publicRpc<Champions>("champions");
+export const getSprintSchools = (edition: string) => call<SprintBoard | null>("sprint_schools", { _edition: edition });
+/** "3.0" is MathSprint 3.0; the other Sprints carry their name in the code: "physics-1.0". */
+export const sprintName = (code: string) => {
+  const m = /^(physics|chem|bio)-(.+)$/.exec(code);
+  return m ? `${{ physics: "PhysicsSprint", chem: "ChemSprint", bio: "BioSprint" }[m[1]]} ${m[2]}` : `MathSprint ${code}`;
+};
 
 export const getLeague = (subject: string | null = null, kind: string | null = null) => call<League>("league_overview", { _subject: subject, _kind: kind });
 export const getChallenge = (run: string) => call<Versus>("league_challenge", { _run: run });

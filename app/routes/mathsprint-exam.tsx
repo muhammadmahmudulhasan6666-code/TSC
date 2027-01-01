@@ -2,6 +2,7 @@ import { AlertTriangle, Award, CheckCircle2, Loader2, Maximize } from "lucide-re
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
+import { sprintName } from "~/lib/league";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatNumber } from "~/lib/format";
@@ -11,7 +12,7 @@ import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
-export const meta = () => [{ title: "MathSprint exam | TSC" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "Sprint exam | TSC" }, { name: "robots", content: "noindex" }];
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
@@ -114,7 +115,7 @@ export default function MathSprintExam() {
             <AlertTriangle className="size-10 text-gold" aria-hidden />
             <p className="text-lg font-bold">{error}</p>
             <Button asChild variant="secondary">
-              <Link to={href("/mathsprint")}>MathSprint</Link>
+              <Link to={href("/mathsprint")}>{sprintName(edition)}</Link>
             </Button>
           </CardBody>
         </Card>
@@ -142,7 +143,7 @@ export default function MathSprintExam() {
             <Button asChild>
               <Link to={href("/mathsprint")}>
                 <Award aria-hidden />
-                MathSprint
+                {sprintName(edition)}
               </Link>
             </Button>
           </CardBody>

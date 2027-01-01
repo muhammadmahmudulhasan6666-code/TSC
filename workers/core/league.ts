@@ -4,6 +4,7 @@ import type { Row } from "./db.ts";
 import { flag } from "./guard.ts";
 import { badgesOf, playDays, solved, streaks, taught } from "./badges.ts";
 import { buildTests } from "./mcq.ts";
+import { levelOf, pickSchool, schoolKey, schoolOf } from "./schools.ts";
 import { MCQ_SUBJECTS, SUBJECTS } from "./subjects.ts";
 import { type Ctx, DAY, ago, audit, connected, dhakaDay, fail, findContact, int, isAdmin, left, list, mustAdmin, mustLogin, notify, nt, str, verifiedTeacher } from "./util.ts";
 
@@ -14,20 +15,12 @@ const WRONG = -2.5;
  *  joins lifts it, and a big college cannot win by size alone. */
 const REST = 10;
 export const schoolScore = (points: number, players: number) => Math.round((points / (players + REST)) * 10) / 10;
-export const isCollege = (name: unknown) => /college|collage|কলেজ|university|বিশ্ববিদ্যালয়|বিশ্ববিদ্যালয়|polytechnic|পলিটেকনিক/i.test(String(name ?? ""));
 
 /** The league week runs Saturday to Friday, Dhaka time; named by its Saturday. */
 export const weekOf = (iso: string) => {
   const d = new Date(dhakaDay(iso));
   return new Date(+d - ((d.getUTCDay() + 1) % 7) * DAY).toISOString().slice(0, 10);
 };
-/** "Govt. Model High Schl." and "govt model high school" are one school. */
-export function schoolKey(name: unknown): string | null {
-  const s = String(name ?? "").toLowerCase().normalize("NFKC").replace(/['’`]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().split(" ")
-    .map((w) => (/^(gov|govt|goverment|government|govt)$/.test(w) ? "govt" : /^(collage|college|clg|colleg|coll)$/.test(w) ? "college" : /^(school|schol|schl|schllo|skul|scool)$/.test(w) ? "school" : /^(madrasa|madrasah|madrasha)$/.test(w) ? "madrasah" : w))
-    .filter((w) => !["the", "and", "of"].includes(w)).join(" ");
-  return s.length >= 3 && /\p{L}{2}/u.test(s) ? s.slice(0, 120) : null;
-}
 /** First name and an initial: enough to be proud of, not enough to be found by a stranger. */
 export function shortName(full: unknown): string {
   const w = String(full ?? "").trim().split(/\s+/).filter(Boolean);
@@ -36,14 +29,6 @@ export function shortName(full: unknown): string {
   return `${title}${w[0]}${w[1] ? ` ${[...w[1]][0]}.` : ""}`;
 }
 const hiddenSet = (c: Ctx) => new Set(c.db.all("SELECT user_id FROM student_privacy WHERE hidden = 1").map((r) => r.user_id as string));
-const schoolOf = (c: Ctx, name: unknown): { key: string; name: string } | null => {
-  let key = schoolKey(name);
-  if (!key) return null;
-  const known = c.db.get("school_names", { key });
-  if (!known) c.db.insert("school_names", { key, name: left(nt(name), 120), merged_into: null, created_at: c.db.now });
-  else if (known.merged_into) key = known.merged_into as string;
-  return { key, name: c.db.get("school_names", { key })?.name ?? String(name) };
-};
 
 // ── A run ──
 const mine = (c: Ctx, id: unknown): Row => c.db.get("quiz_runs", { id: str(id), user_id: c.uid }) ?? fail("not yours", "TS403");
@@ -52,12 +37,12 @@ function finish(c: Ctx, id: string) {
   const D = c.db, r = D.get("quiz_runs", { id })!;
   if (r.status !== "playing") return;
   const s = D.one("SELECT coalesce(sum(points), 0) AS score, coalesce(sum(is_correct), 0) AS correct, coalesce(sum(ms), 0) AS ms FROM quiz_answers WHERE run_id = ?", id)!;
-  const st = D.get("student_profiles", { user_id: r.user_id }), sc = st ? schoolOf(c, st.institution_name) : null;
+  const st = D.get("student_profiles", { user_id: r.user_id }), sc = schoolOf(c, st);
   // Nobody reads and solves this fast, and nobody needs another window: such runs wait for a person to look.
   const quick = D.one("SELECT count(*) AS n FROM quiz_answers WHERE run_id = ? AND is_correct AND ms < 1800", id)!.n as number;
   const odd = r.counted ? (quick >= 6 ? "fast" : r.away >= 3 ? "away" : null) : null;
   if (odd) flag(c, { source: "quiz_runs", ref: id, kind: "quiz", high: false, why: odd === "fast" ? `${quick}টা সঠিক উত্তর ১.৮ সেকেন্ডের কমে` : `খেলার মাঝে ${r.away} বার অন্য পাতায় গেছে` }, r.user_id, `${r.subject}: ${s.correct}/${r.paper.length} সঠিক, মোট ${Math.round(s.ms / 1000)} সেকেন্ড`);
-  D.update("quiz_runs", { status: "done", flag: odd, finished_at: D.now, served_at: null, score: Math.max(0, s.score), correct: s.correct, total_ms: s.ms, school_key: sc?.key ?? null }, { id });
+  D.update("quiz_runs", { status: "done", flag: odd, finished_at: D.now, served_at: null, score: Math.max(0, s.score), correct: s.correct, total_ms: s.ms, school_key: sc?.key ?? null, level: sc && levelOf(sc, st!.current_class) }, { id });
 }
 function mark(c: Ctx, r: Row, choice: number | null) {
   const D = c.db, q = D.get("quiz_questions", { id: r.paper[r.idx] })!, ms = Math.min(Date.parse(D.now) - Date.parse(r.served_at), SECS * 1000);
@@ -106,10 +91,9 @@ const people = (c: Ctx, week: string, subject: string | null) =>
      WHERE week = ?1 AND counted = 1 AND flag IS NULL AND status = 'done' AND (?2 IS NULL OR subject = ?2) GROUP BY user_id HAVING points > 0 ORDER BY points DESC, ms`, week, subject);
 const schools = (c: Ctx, week: string, subject: string | null, kind: string | null = null): Row[] =>
   c.db.all(
-    `SELECT r.school_key AS key, n.name, sum(r.score) AS points, count(DISTINCT r.user_id) AS players FROM quiz_runs r JOIN school_names n ON n.key = r.school_key
-     WHERE r.week = ?1 AND r.counted = 1 AND r.flag IS NULL AND r.status = 'done' AND (?2 IS NULL OR r.subject = ?2) GROUP BY r.school_key HAVING points > 0`, week, subject)
-    .filter((x) => !kind || (kind === "college") === isCollege(x.name)).map((x): Row => ({ ...x, score: schoolScore(x.points, x.players) }))
-    .sort((a, b) => b.score - a.score || b.players - a.players || (a.key < b.key ? -1 : 1));
+    `SELECT r.school_key AS key, n.name, n.district, n.thana, sum(r.score) AS points, count(DISTINCT r.user_id) AS players FROM quiz_runs r JOIN school_names n ON n.key = r.school_key
+     WHERE r.week = ?1 AND r.counted = 1 AND r.flag IS NULL AND r.status = 'done' AND (?2 IS NULL OR r.subject = ?2) AND (?3 IS NULL OR r.level = ?3) GROUP BY r.school_key HAVING points > 0`, week, subject, kind)
+    .map((x): Row => ({ ...x, score: schoolScore(x.points, x.players) })).sort((a, b) => b.score - a.score || b.players - a.players || (a.key < b.key ? -1 : 1));
 const named = (c: Ctx, rows: Row[], hide: Set<string>, offset = 0) =>
   rows.map((x, i) => {
     const s = c.db.one("SELECT full_name, institution_name FROM student_profiles WHERE user_id = ?", x.user_id);
@@ -134,7 +118,7 @@ export function leagueTick(c: Ctx) {
   for (const kind of ["school", "college"]) {
     const best = schools(c, week, null, kind).find((x) => x.players >= 3);
     if (!best) continue;
-    for (const r of D.all("SELECT DISTINCT user_id FROM quiz_runs WHERE week = ? AND counted = 1 AND flag IS NULL AND status = 'done' AND score > 0 AND school_key = ?", week, best.key))
+    for (const r of D.all("SELECT DISTINCT user_id FROM quiz_runs WHERE week = ? AND counted = 1 AND flag IS NULL AND status = 'done' AND score > 0 AND school_key = ? AND level = ?", week, best.key, kind))
       award(r.user_id, "school_win", week, "আপনার প্রতিষ্ঠান জিতেছে!", `${best.name} গত সপ্তাহের Quiz Vault-এ ${kind === "college" ? "কলেজ" : "স্কুল"}দের মধ্যে সবার উপরে। এই জয়ে আপনার পয়েন্টও আছে।`);
   }
 }
@@ -144,17 +128,17 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
     const D = c.db, subject = SUBJECTS.includes(a._subject) ? (a._subject as string) : null, week = weekOf(D.now), hide = hiddenSet(c), kind = ["school", "college"].includes(a._kind) ? (a._kind as string) : null;
     const ppl = people(c, week, subject), sch = schools(c, week, subject, kind);
     const count = Object.fromEntries(D.all("SELECT subject, count(*) AS n FROM quiz_questions WHERE is_active GROUP BY subject").map((r) => [r.subject, r.n]));
-    const st = c.uid ? D.get("student_profiles", { user_id: c.uid }) : null, key = st ? schoolOf(c, st.institution_name)?.key : null;
+    const st = c.uid ? D.get("student_profiles", { user_id: c.uid }) : null, key = schoolOf(c, st)?.key;
     const at = ppl.findIndex((x) => x.user_id === c.uid), sat = sch.findIndex((x) => x.key === key);
     const today = dhakaDay(D.now);
     const prev = weekOf(ago(c, 7 * DAY)), last = schools(c, prev, null)[0];
     return {
       week: { start: week, ends_at: new Date(Date.parse(week) + 7 * DAY - 6 * 36e5).toISOString() },
       subjects: SUBJECTS.map((code) => ({ code, questions: count[code] ?? 0 })).filter((s) => s.questions >= SIZE),
-      players: named(c, ppl.slice(0, 20), hide), schools: sch.slice(0, 20).map((x, i) => ({ rank: i + 1, name: x.name, score: x.score, points: x.points, players: x.players, mine: x.key === key })),
+      players: named(c, ppl.slice(0, 20), hide), schools: sch.slice(0, 20).map((x, i) => ({ rank: i + 1, name: x.name, place: [x.thana, x.district].filter(Boolean).join(", ") || null, score: x.score, points: x.points, players: x.players, mine: x.key === key })),
       total_players: ppl.length, total_schools: sch.length, last_school: last ? { name: last.name, score: last.score } : null,
       me: c.uid ? {
-        student: !!st, school: nt(st?.institution_name), points: ppl[at]?.points ?? 0, rank: at < 0 ? null : at + 1, school_score: sch[sat]?.score ?? 0, school_rank: sat < 0 ? null : sat + 1, school_players: sch[sat]?.players ?? 0,
+        student: !!st, school: nt(st?.institution_name), school_sure: !!st?.school_key, points: ppl[at]?.points ?? 0, rank: at < 0 ? null : at + 1, school_score: sch[sat]?.score ?? 0, school_rank: sat < 0 ? null : sat + 1, school_players: sch[sat]?.players ?? 0,
         gap: sat > 0 ? Math.max(1, Math.ceil((sch[sat - 1].score + 0.1) * (sch[sat].players + REST) - sch[sat].points)) : null,
         left: Object.fromEntries(SUBJECTS.map((s) => [s, Math.max(0, DAILY - D.count("quiz_runs", { user_id: c.uid, subject: s, day: today, counted: 1 }))])),
         streak: streaks(playDays(c, c.uid), today).now, played_today: D.has("quiz_runs", { user_id: c.uid, day: today, status: "done" }), solved: solved(c, c.uid),
@@ -214,12 +198,13 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
     if (!q || q.length < 3) return [];
     return c.db.all("SELECT name FROM school_names WHERE merged_into IS NULL AND instr(key, ?) > 0 ORDER BY length(key) LIMIT 8", q).map((r) => r.name);
   },
+  /** A picked school, a new one with its place, or only a name. */
   league_set_school(c, a) {
-    const name = left(nt(a._name), 120);
-    if (!c.db.has("student_profiles", { user_id: c.uid })) fail("students only", "TS403");
-    if (!name || !schoolKey(name) || findContact(name)) fail("school name needed", "TS422");
-    c.db.update("student_profiles", { institution_name: schoolOf(c, name)!.name }, { user_id: c.uid });
-    return true;
+    const st = c.db.get("student_profiles", { user_id: c.uid }) ?? fail("students only", "TS403");
+    const got = pickSchool(c, { id: a._school, name: a._name, district: a._district, thana: a._thana, add: a._add === true }, st.district);
+    if (!got.institution_name || (!got.school_key && !schoolKey(got.institution_name))) fail("school name needed", "TS422");
+    c.db.update("student_profiles", got, { user_id: c.uid });
+    return got;
   },
 
   // ── Honours and student profiles ──
@@ -261,14 +246,14 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
   },
 
   // ── MathSprint: who is in which edition, and for which school ──
-  ms_schools(c, a) {
+  ms_schools(c, a) { // older open pages still ask for this; sprint_schools has taken over
     const by = new Map<string, Row>();
     for (const r of c.db.all(
-      `SELECT r.institution_name AS name, CASE WHEN e.results_published AND NOT a.flagged AND a.status IN ('submitted', 'auto_submitted') THEN a.score ELSE 0 END AS score FROM ms_registrations r JOIN ms_editions e ON e.code = r.edition
+      `SELECT r.institution_name AS name, r.school_key, CASE WHEN e.results_published AND NOT a.flagged AND a.status IN ('submitted', 'auto_submitted') THEN a.score ELSE 0 END AS score FROM ms_registrations r JOIN ms_editions e ON e.code = r.edition
        LEFT JOIN ms_attempts a ON a.registration_id = r.id WHERE r.edition = ? AND r.status = 'registered' AND e.is_published`, str(a._edition))) {
-      const k0 = schoolKey(r.name), k = k0 && ((c.db.get("school_names", { key: k0 })?.merged_into as string | null) ?? k0);
+      const s = schoolOf(c, { institution_name: r.name, school_key: r.school_key }), k = s?.key;
       if (!k) continue;
-      const x = by.get(k) ?? { name: c.db.get("school_names", { key: k })?.name ?? nt(r.name), players: 0, score: 0 };
+      const x = by.get(k) ?? { name: s.name, players: 0, score: 0 };
       x.players++;
       x.score += r.score ?? 0;
       by.set(k, x);
@@ -295,7 +280,7 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
       week: { runs: D.count("quiz_runs", { week, status: "done" }), players: people(c, week, null).length, schools: schools(c, week, null).slice(0, 5) },
       pending: D.all("SELECT * FROM quiz_questions WHERE review = 'pending' AND (?1 IS NULL OR subject = ?1) ORDER BY topic, id LIMIT 100", subject).map((x) => ({ ...x, options: JSON.parse(x.options) })),
       questions: D.all("SELECT * FROM quiz_questions WHERE (?1 IS NULL OR subject = ?1) AND (q LIKE ?2 OR topic LIKE ?2) ORDER BY reports DESC, created_at DESC LIMIT 60", subject, q).map((x) => ({ ...x, options: JSON.parse(x.options) })),
-      schools: D.all("SELECT n.key, n.name, (SELECT count(DISTINCT user_id) FROM quiz_runs r WHERE r.school_key = n.key) AS players FROM school_names n WHERE merged_into IS NULL ORDER BY n.key LIMIT 500"),
+      schools: D.all("SELECT n.key, n.name, n.district, n.thana, (SELECT count(DISTINCT user_id) FROM quiz_runs r WHERE r.school_key = n.key) AS players FROM school_names n WHERE merged_into IS NULL ORDER BY n.key LIMIT 500"),
     };
   },
   admin_quiz_save(c, a) {
@@ -317,16 +302,6 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
     const q = c.db.update("quiz_questions", { review: a._ok === true ? "ok" : "no", is_active: a._ok === true }, { id: str(a._id), review: "pending" })[0] ?? fail("already decided", "TS409");
     if (a._ok === true) buildTests(c, q.subject);
     audit(c, a._ok === true ? "quiz_question_approved" : "quiz_question_declined", "quiz_questions", null, { subject: q.subject, id: q.id });
-    return true;
-  },
-  /** Two spellings of one school become one, with all their points. */
-  admin_school_merge(c, a) {
-    mustAdmin(c);
-    const D = c.db, from = str(a._from), to = str(a._to);
-    if (from === to || !D.has("school_names", { key: from }) || !D.has("school_names", ["key = ? AND merged_into IS NULL", to])) fail("pick two schools", "TS422");
-    D.update("school_names", { merged_into: to }, ["key = ? OR merged_into = ?", from, from]);
-    D.update("quiz_runs", { school_key: to }, { school_key: from });
-    audit(c, "school_merged", "school_names", null, { from, to });
     return true;
   },
 };

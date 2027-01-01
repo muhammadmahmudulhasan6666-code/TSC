@@ -10,6 +10,7 @@ import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { privateFileUrl, publicMediaUrl, uploadFile, type UploadKind } from "~/lib/upload";
 import { cn } from "~/lib/cn";
+import { SchoolPicker } from "~/components/site/school-picker";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
@@ -274,7 +275,7 @@ function StudentForm({ data, reload }: { data: MyProfile; reload: () => void }) 
         <Field label={f.subjects}>
           <Chips multi max={8} options={L(SUBJECTS)} value={p.subjects} onChange={(v) => set("subjects", v)} />
         </Field>
-        <TextField label={x.institution} value={p.institution_name} onChange={(e) => set("institution_name", e.target.value)} />
+        <SchoolPicker value={p.institution_name} district={p.district} onPick={(s) => setP((c) => ({ ...c, school: undefined, school_add: undefined, school_district: undefined, school_thana: undefined, ...s }))} />
       </Section>
       <Section title={x.where}>
         <Area p={p} set={set} />

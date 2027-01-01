@@ -1,31 +1,33 @@
-import { Landmark, Search, Trophy, Users } from "lucide-react";
+import { Search, Trophy, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import type { Route } from "./+types/mathsprint-leaderboard";
+import { champText } from "~/content/champions";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
-import { classLabel, type Participant } from "~/lib/league";
+import { classLabel, getSprintSchools, sprintName, type Participant, type SprintBoard } from "~/lib/league";
 import { TIERS, fmtMs, msLeaderboard, type BoardRow, type Tier } from "~/lib/mathsprint";
 import { pageMeta } from "~/lib/seo";
 import { Spinner, Tabs } from "~/components/admin/kit";
 import { Reveal } from "~/components/fx/reveal";
 import { Seal } from "~/components/league/badges";
+import { MyTeam, Podium, TeamList } from "~/components/league/teams";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
 export const meta: Route.MetaFunction = ({ location, params }) =>
   pageMeta({
     path: location.pathname,
-    bn: { title: `MathSprint ${params.edition}: ফলাফল ও অংশগ্রহণকারী | TSC`, description: `MathSprint ${params.edition}-এর ফলাফল, অংশগ্রহণকারী আর তাদের স্কুল-কলেজ।` },
-    en: { title: `MathSprint ${params.edition}: results and participants | TSC`, description: `Results, participants and schools of MathSprint ${params.edition}.` },
+    bn: { title: `${sprintName(params.edition)}: ফলাফল ও অংশগ্রহণকারী | TSC`, description: `${sprintName(params.edition)}-এর ফলাফল, অংশগ্রহণকারী আর তাদের স্কুল-কলেজ।` },
+    en: { title: `${sprintName(params.edition)}: results and participants | TSC`, description: `Results, participants and schools of ${sprintName(params.edition)}.` },
   });
 
 type View = "results" | "participants" | "schools";
-type SchoolLine = { name: string; players: number; score: number };
+const VIEWS: View[] = ["results", "participants", "schools"];
 
 /** Everything about one edition and only that edition. */
 export default function EditionPage() {
@@ -38,25 +40,32 @@ export default function EditionPage() {
   const [tier, setTier] = useState<Tier>("senior");
   const [board, setBoard] = useState<Record<Tier, BoardRow[]> | null>(null);
   const [people, setPeople] = useState<Participant[] | null>(null);
-  const [schools, setSchools] = useState<SchoolLine[] | null>(null);
+  const [schools, setSchools] = useState<SprintBoard | null | undefined>();
+  const [level, setLevel] = useState<"school" | "college">("school");
+  const c = champText(locale);
+  const [params] = useSearchParams();
   const [q, setQ] = useState("");
 
   useEffect(() => {
     setBoard(null);
     setPeople(null);
-    setSchools(null);
+    setSchools(undefined);
     let live = true;
     Promise.all(TIERS.map((k) => msLeaderboard(edition, k).catch(() => [] as BoardRow[]))).then(([junior, mid, senior]) => {
       if (!live) return;
       setBoard({ junior, mid, senior });
       if (!senior.length) setTier(mid.length ? "mid" : junior.length ? "junior" : "senior");
-      if (!junior.length && !mid.length && !senior.length) setView("participants");
+      setView(VIEWS.find((v) => v === params.get("view")) ?? (junior.length || mid.length || senior.length ? "results" : "schools"));
     });
-    call<SchoolLine[]>("ms_schools", { _edition: edition }).then((r) => live && setSchools(r)).catch(() => live && setSchools([]));
+    getSprintSchools(edition).then((r) => {
+      if (!live) return;
+      setSchools(r);
+      if (r?.mine?.level === "college" || (r && !r.school.length && r.college.length)) setLevel("college");
+    }).catch(() => live && setSchools(null));
     return () => {
       live = false;
     };
-  }, [edition]);
+  }, [edition, me]);
   useEffect(() => {
     if (me) call<Participant[]>("ms_participants", { _edition: edition }).then(setPeople).catch(() => setPeople([]));
   }, [me, edition]);
@@ -68,10 +77,10 @@ export default function EditionPage() {
       <Reveal from="blur">
         <h1 className="flex items-center gap-3 text-3xl sm:text-4xl">
           <Trophy className="size-8 shrink-0 text-gold" aria-hidden />
-          MathSprint {edition}
+          {sprintName(edition)}
         </h1>
       </Reveal>
-      <Tabs value={view} onChange={setView} items={[["results", x.results], ["participants", x.participants, people?.length], ["schools", x.schools, schools?.length]]} />
+      <Tabs value={view} onChange={setView} items={[["results", x.results], ["participants", x.participants, people?.length], ["schools", x.schools, schools ? schools.school.length + schools.college.length : undefined]]} />
       {view === "results" && (
         <>
           <Tabs value={tier} onChange={setTier} items={TIERS.map((k) => [k, k[0].toUpperCase() + k.slice(1)] as [Tier, string])} />
@@ -151,22 +160,19 @@ export default function EditionPage() {
           </>
         ))}
       {view === "schools" &&
-        (!schools ? (
+        (schools === undefined ? (
           <Spinner />
-        ) : schools.length === 0 ? (
+        ) : !schools ? (
           <p className="py-10 text-center text-muted">{x.noneYet}</p>
         ) : (
-          <ol className="grid gap-2">
-            {schools.map((s, i) => (
-              <li key={s.name} className="glass flex items-center gap-3 rounded-2xl p-3">
-                <span className="tabular grid size-9 shrink-0 place-items-center rounded-xl bg-gold-soft font-bold text-gold">{i < 3 ? <Landmark className="size-5" aria-hidden /> : n(i + 1)}</span>
-                <b className="min-w-0 flex-1 [overflow-wrap:anywhere]">{s.name}</b>
-                <span className="shrink-0 text-sm text-muted">
-                  {n(s.players)} {x.people}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <div className="grid gap-4">
+            <MyTeam board={schools} code={edition} />
+            <Tabs value={level} onChange={setLevel} items={[["school", c.school, schools.school.length], ["college", c.college, schools.college.length]]} />
+            {!schools.results && <p className="text-muted">{c.before}</p>}
+            {schools[level].some((t) => t.rank) ? <Podium teams={schools[level].filter((t) => t.rank && t.rank <= 3)} /> : schools.results && schools[level].length > 0 && <p className="rounded-2xl bg-gold-soft p-4">{c.emptyEdition}</p>}
+            {schools[level].length === 0 ? <p className="py-10 text-center text-muted">{c.noneYet}</p> : <TeamList teams={schools[level]} results={schools.results} />}
+            <Button asChild variant="secondary" className="justify-self-start"><Link to={href("/champions")}>{c.how}</Link></Button>
+          </div>
         ))}
     </div>
   );

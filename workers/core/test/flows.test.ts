@@ -560,7 +560,7 @@ describe("League, badges and student profiles", () => {
     ids.forEach((u) => play(u, 8));
     play(teacher); // a teacher may practise, but never counts
     const o = rpc(null, "league_overview");
-    expect(o.schools).toEqual([{ rank: 1, name: "Govt. Model School", score: 24.7, points: 321, players: 3, mine: false }]);
+    expect(o.schools).toEqual([{ rank: 1, name: "Govt. Model School", place: null, score: 24.7, points: 321, players: 3, mine: false }]);
     expect(o.total_players).toBe(3);
     expect(JSON.stringify(o)).not.toContain(ids[0]);
     at += 7 * DAY; jobs(); jobs();
@@ -653,5 +653,77 @@ describe("League, badges and student profiles", () => {
     rpc(admin, "admin_school_merge", { _from: "a b c high school", _to: "abc school" });
     expect(rpc(null, "league_overview").schools).toHaveLength(1);
     expect(rpc(admin, "admin_user_activity", { _user: b })).toEqual([]);
+  });
+});
+
+describe("Schools and Sprints", () => {
+  const pickId = (q: string, district: string | null = null) => rpc(student, "school_search", { _q: q, _district: district })[0];
+  const edition = (c = "9.0", more: Row = {}) => rpc(admin, "admin_ms_save_edition", { _p: { code: c, label: `MathSprint ${c}`, reg_opens_at: new Date(at - DAY).toISOString(), reg_closes_at: new Date(at + DAY).toISOString(), exam_at: new Date(at + 2 * DAY).toISOString(), ...more } });
+  let m = 0;
+  /** One student with a mark out of 10. */
+  const sat = (edition: string, schoolKey: string, cls: string, score: number | null, flagged = false) => {
+    const u = person("student", `s${++m}`), id = crypto.randomUUID();
+    db.insert("ms_registrations", { id, edition, user_id: u, tier: "senior", full_name: "A B", current_class: cls, institution_name: "x", school_key: schoolKey, guardian_phone: "01712345678", status: "registered" });
+    if (score !== null) db.insert("ms_attempts", { id: crypto.randomUUID(), registration_id: id, edition, tier: "senior", user_id: u, paper: Array.from({ length: 10 }, (_, i) => `q${i}`), status: "submitted", score, flagged, started_at: db.now });
+    return u;
+  };
+  it("finds the same school in Bangla, English and a loose spelling", () => {
+    const a = pickId("কুমিল্লা জিলা স্কুল"), b = pickId("comilla zilla school"), c = pickId("Cumilla Jilla Schol");
+    expect(a).toMatchObject({ district: "Comilla", kind: "s" });
+    expect([b.id, c.id]).toEqual([a.id, a.id]);
+    expect(code(() => rpc(null, "school_search", { _q: "dhaka" }))).not.toBe("no error");
+  });
+  it("puts a listed and an added school under one key, and refuses nonsense", () => {
+    const a = pickId("comilla zilla school");
+    expect(rpc(student, "league_set_school", { _school: a.id })).toEqual({ school_key: a.id, institution_name: a.name });
+    const u1 = person("student", "u1"), u2 = person("student", "u2"), add = { _add: true, _district: "Sylhet", _thana: "Sylhet Sadar" };
+    const k1 = rpc(u1, "league_set_school", { _name: "Blue Lotus Kindergarten School", ...add }), k2 = rpc(u2, "league_set_school", { _name: "blu lotas kindergarten schl", ...add });
+    expect(k1.school_key).toMatch(/^n:/);
+    expect(k2).toEqual(k1);
+    expect(code(() => rpc(u1, "league_set_school", { _name: "Call 01712345678 School", ...add }))).toBe("TS422");
+    expect(code(() => rpc(u1, "league_set_school", { _name: "Some New Academy", _add: true }))).toBe("TS422");
+    expect(code(() => rpc(u1, "league_set_school", { _school: "e999999999" }))).toBe("TS404");
+    expect(rpc(admin, "admin_schools")).toHaveLength(1);
+    rpc(admin, "admin_school_merge", { _from: k1.school_key, _to: a.id });
+    expect(db.get("student_profiles", { user_id: u2 })!.school_key).toBe(a.id);
+    expect(rpc(u2, "league_set_school", { _name: "Blue Lotus Kindergarten School", ...add }).school_key).toBe(a.id);
+  });
+  it("ties old profiles to the list without changing what they wrote", () => {
+    db.update("student_profiles", { institution_name: "comilla jilla scool", school_key: null }, { user_id: student });
+    jobs();
+    expect(db.get("student_profiles", { user_id: student })).toMatchObject({ institution_name: "comilla jilla scool", school_key: pickId("comilla zilla school").id });
+  });
+  it("places schools and colleges apart, by the shared average, only after the results", () => {
+    edition();
+    const big = pickId("comilla zilla school").id, small = pickId("Mymensingh Zilla School").id, both = pickId("Rajuk Uttara Model College").id, lone = pickId("Barisal Zilla School").id;
+    for (let i = 0; i < 20; i++) sat("9.0", big, "class_9", 7);
+    const winner = [0, 1, 2, 3, 4].map(() => sat("9.0", small, "class_10", 8))[0];
+    sat("9.0", lone, "class_8", 10); // one genius is not a school
+    sat("9.0", big, "class_8", 10, true); // a flagged paper counts for nothing
+    sat("9.0", big, "class_8", null); // did not come
+    for (let i = 0; i < 5; i++) sat("9.0", both, "hsc_1", 6);
+    let b = rpc(null, "sprint_schools", { _edition: "9.0" });
+    expect(JSON.stringify(b)).not.toMatch(/"rank":[0-9]|"took":[1-9]|"score":[1-9]/);
+    expect(rpc(null, "champions").editions).toEqual([]);
+    rpc(admin, "admin_ms_publish", { _edition: "9.0", _publish: true });
+    b = rpc(winner, "sprint_schools", { _edition: "9.0" });
+    expect(b.school.map((t: Row) => [t.key, t.rank, t.took, t.average, t.score])).toEqual([[big, 1, 20, 70, 56], [small, 2, 5, 80, 40], [lone, null, 1, 100, 16.7]]);
+    expect(b.college).toMatchObject([{ key: both, rank: 1, score: 30 }]);
+    expect(b.mine.key).toBe(small);
+    const ch = rpc(null, "champions").editions[0];
+    expect([ch.school.length, ch.college.length]).toEqual([2, 1]);
+    expect(db.count("user_badges", { code: "team_gold" })).toBe(25);
+    expect(db.count("user_badges", { code: "team_silver" })).toBe(5);
+    const mail = inbox(winner).length;
+    rpc(admin, "admin_ms_publish", { _edition: "9.0", _publish: true });
+    expect(db.count("user_badges", { code: "team_gold" })).toBe(25);
+    expect(inbox(winner).filter((t) => t.includes("হয়েছে!"))).toHaveLength(1);
+    expect(mail).toBeGreaterThan(0);
+  });
+  it("keeps a hidden Sprint hidden and knows its subject", () => {
+    edition("physics-1.0", { label: "PhysicsSprint 1.0", subject: "physics", is_published: false });
+    expect(rpc(null, "sprint_schools", { _edition: "physics-1.0" })).toBeNull();
+    expect(rpc(null, "champions").next).toEqual([]);
+    expect(db.get("ms_editions", { code: "physics-1.0" })!.subject).toBe("physics");
   });
 });

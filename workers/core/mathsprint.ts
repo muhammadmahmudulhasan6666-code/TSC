@@ -1,7 +1,9 @@
 // MathSprint: registration, the timed exam, results. The server alone decides time, order and score.
 import type { Row } from "./db.ts";
 import { type Ctx, BD_PHONE, audit, bool, digits, fail, int, isAdmin, left, mustAdmin, mustLogin, notify, nt, str, ts } from "./util.ts";
+import { schoolFrom } from "./account.ts";
 import { createPayment } from "./money.ts";
+import { TEAM, awardTeams } from "./sprint.ts";
 
 const DONE_SQL = "status IN ('submitted', 'auto_submitted')";
 const TIERS = ["junior", "mid", "senior"];
@@ -79,7 +81,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     return {
       editions: D.find("ms_editions", { is_published: true }, "ORDER BY exam_at DESC").map((e) => ({
         code: e.code, label: e.label, reg_opens_at: e.reg_opens_at, reg_closes_at: e.reg_closes_at, exam_at: e.exam_at, late_start_minutes: e.late_start_minutes, seconds_per_question: e.seconds_per_question,
-        questions_per_paper: e.questions_per_paper, tiers: e.tiers, prizes: e.prizes, results_published: e.results_published, registered: D.count("ms_registrations", { edition: e.code, status: "registered" }),
+        questions_per_paper: e.questions_per_paper, subject: e.subject, tiers: e.tiers, prizes: e.prizes, results_published: e.results_published, registered: D.count("ms_registrations", { edition: e.code, status: "registered" }),
       })),
       prices: Object.keys(prices).length ? prices : null,
       free_entry: true,
@@ -94,13 +96,13 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     if (!BD_PHONE.test(digits(p.guardian_phone))) fail("invalid phone", "TS422");
     const phone = digits(p.guardian_phone).slice(-11), name = nt(p.full_name) ?? fail("name required", "TS422");
     if (D.has("ms_registrations", ["edition = ? AND guardian_phone = ? AND user_id <> ? AND status <> 'cancelled'", e.code, phone, me])) fail("this guardian phone is already registered", "TS409");
-    const row = { full_name: name, current_class: str(p.current_class), institution_name: str(p.institution_name), guardian_phone: phone, status: "registered" };
+    const row = { full_name: name, current_class: str(p.current_class), ...schoolFrom(c, p, D.get("ms_registrations", { edition: e.code, user_id: me }) ?? D.get("student_profiles", { user_id: me })), guardian_phone: phone, status: "registered" };
     let r = D.get("ms_registrations", { edition: e.code, user_id: me });
     // Details can be corrected until the exam; the tier is locked once a Companion was bought for it.
     if (r) r = D.update("ms_registrations", { ...row, tier: r.companion_status === "none" ? tier : r.tier }, { id: r.id })[0];
     else {
       r = D.insert("ms_registrations", { edition: e.code, user_id: me, tier, ...row })!;
-      notify(c, me, "mathsprint", "MathSprint registration সম্পন্ন", "পরীক্ষার দিন সময়মতো চলে আসুন। প্রস্তুতির জন্য চাইলে Preparation Companion নিতে পারেন, পরীক্ষায় অংশ নিতে এটা লাগে না।", { edition: e.code });
+      notify(c, me, "mathsprint", `${e.label}: registration সম্পন্ন`, `পরীক্ষার দিন সময়মতো চলে আসুন। সহপাঠীদেরও ডাকুন: ${TEAM} জন পরীক্ষা দিলেই আপনার প্রতিষ্ঠান স্কুল-কলেজের লড়াইয়ে নামবে।`, { edition: e.code });
     }
     return { registration_id: r.id, status: r.status };
   },
@@ -108,6 +110,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     const D = c.db, r = D.get("ms_registrations", { id: str(a._registration), user_id: c.uid, status: "registered" }) ?? fail("not registered", "TS403");
     if (["paid", "payment_review"].includes(r.companion_status) || (r.companion_payment_id && D.has("payment_requests", { id: r.companion_payment_id, status: "pending" })))
       return { payment_request_id: r.companion_payment_id, companion_status: r.companion_status };
+    if (editionOf(c, r.edition).subject !== "math") fail("no Companion for this Sprint", "TS404");
     const pay = createPayment(c, `mathsprint_${r.tier}`, "ms_registrations", r.id, a._voucher);
     D.update("ms_registrations", { companion_payment_id: pay.id, companion_status: pay.amount_bdt === 0 ? "payment_review" : "awaiting_payment" }, { id: r.id });
     return { payment_request_id: pay.id, amount_bdt: pay.amount_bdt };
@@ -225,8 +228,9 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
       for (const badge of ["competitor", ["gold", "silver", "bronze"][x.rk - 1]]) if (badge) D.insert("ms_badges", { user_id: x.user_id, edition, tier: x.tier, rank: x.rk, badge }, true);
     }
     D.update("ms_editions", { results_published: true, results_published_at: D.now }, { code: edition });
+    awardTeams(c, edition, D.get("ms_editions", { code: edition })!.label);
     for (const x of D.find("ms_attempts", ["edition = ? AND status <> 'void'", edition]))
-      notify(c, x.user_id, "mathsprint", "MathSprint ফলাফল প্রকাশিত", `আপনার স্কোর ${x.score}/${x.paper.length}, rank আর certificate দেখুন।`, { edition });
+      notify(c, x.user_id, "mathsprint", `${D.get("ms_editions", { code: edition })!.label}: ফলাফল প্রকাশিত`, `আপনার স্কোর ${x.score}/${x.paper.length}, rank আর certificate দেখুন।`, { edition });
     audit(c, "ms_results_published", "ms_editions", null, { edition });
     return ranked.length;
   },
@@ -234,7 +238,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     mustAdmin(c);
     const p = a._p ?? {}, code = str(p.code);
     const row: Row = {
-      label: str(p.label), reg_opens_at: ts(p.reg_opens_at), reg_closes_at: ts(p.reg_closes_at), exam_at: ts(p.exam_at), late_start_minutes: int(p.late_start_minutes) ?? 10, seconds_per_question: int(p.seconds_per_question) ?? 60,
+      label: str(p.label), subject: ["math", "physics", "chemistry", "biology"].includes(p.subject) ? p.subject : "math", reg_opens_at: ts(p.reg_opens_at), reg_closes_at: ts(p.reg_closes_at), exam_at: ts(p.exam_at), late_start_minutes: int(p.late_start_minutes) ?? 10, seconds_per_question: int(p.seconds_per_question) ?? 60,
       questions_per_paper: int(p.questions_per_paper) ?? 10, prizes: p.prizes ?? {}, companion_keys: "companion_keys" in p ? (p.companion_keys ?? {}) : undefined, is_published: bool(p.is_published) ?? true,
     };
     if (c.db.has("ms_editions", { code })) c.db.update("ms_editions", row, { code });

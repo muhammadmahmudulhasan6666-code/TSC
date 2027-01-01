@@ -1,4 +1,5 @@
 // Own profile, dashboard, uploads, messages, referrals, support.
+import { pickSchool } from "./schools.ts";
 import type { Row } from "./db.ts";
 import { settingOr, tellAdmins } from "./control.ts";
 import { myTrust } from "./teachers.ts";
@@ -82,6 +83,13 @@ export function newUserRows(c: Ctx, id: string, meta: Row) {
   D.insert(`${role}_private`, { user_id: id });
 }
 
+/** The school of a profile form. An untouched name keeps the school it already has. */
+export function schoolFrom(c: Ctx, p: Row, old: Row | null): Row {
+  const name = nt(p.institution_name);
+  if (!p.school && !p.school_add && old && name === nt(old.institution_name)) return { institution_name: old.institution_name, school_key: old.school_key };
+  return pickSchool(c, { id: p.school, name, district: p.school_district, thana: p.school_thana, add: p.school_add === true }, ne(p.district));
+}
+
 export const account: Record<string, (c: Ctx, a: any) => any> = {
   get_my_profile(c) {
     const D = c.db, w = { user_id: c.uid };
@@ -100,7 +108,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     noContact(p.bio_summary);
     c.db.update("student_profiles", {
       full_name: nt(p.full_name) ?? old.full_name, gender: ne(p.gender), curriculum: ne(p.curriculum), current_class: ne(p.current_class), group_stream: ne(p.group_stream), subjects: list(p.subjects),
-      institution_name: nt(p.institution_name), district: ne(p.district), thana: ne(p.thana), teaching_mode_preference: ne(p.mode), monthly_budget_min: num(p.budget_min), monthly_budget_max: num(p.budget_max),
+      ...schoolFrom(c, p, old), district: ne(p.district), thana: ne(p.thana), teaching_mode_preference: ne(p.mode), monthly_budget_min: num(p.budget_min), monthly_budget_max: num(p.budget_max),
       budget_negotiable: bool(p.negotiable) ?? old.budget_negotiable, bio_summary: left(nt(p.bio_summary), 300),
     }, { user_id: me });
     upsertPrivate(c, "student_private", me, { guardian_name: nt(p.guardian_name), guardian_phone: ne(digits(p.guardian_phone)), guardian_relationship: ne(p.guardian_relationship), exact_address: nt(p.address) });

@@ -9,6 +9,8 @@ import { Hero } from "~/components/home/hero";
 import { Benefits } from "~/components/home/benefits";
 import { SameTsc } from "~/components/home/same-tsc";
 import { FreeSlots } from "~/components/mcq/free-slots";
+import { ChampionsStrip } from "~/components/league/champions-strip";
+import { type Champions, getChampions } from "~/lib/league";
 import { type McqHome, getMcq } from "~/lib/mcq";
 import { Button } from "~/components/ui/button";
 import { CountUp } from "~/components/fx/count-up";
@@ -21,8 +23,8 @@ import { organizationLd, pageMeta } from "~/lib/seo";
 
 // Pre-rendered with real numbers at build time (SEO), then refreshed live in the browser.
 export async function loader() {
-  const [stats, teachers] = await Promise.all([getHomeStats(), searchTeachers({ limit: 9 })]);
-  return { stats, teachers: teachers.items };
+  const [stats, teachers, champions] = await Promise.all([getHomeStats(), searchTeachers({ limit: 9 }), getChampions().catch((): Champions => ({ team: 5, editions: [], next: [] }))]);
+  return { stats, teachers: teachers.items, champions };
 }
 
 export const meta: Route.MetaFunction = ({ location }) =>
@@ -78,6 +80,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       {/* ── Free every day ───────────────────────────────────────────── */}
       <section className="container-page pb-16 sm:pb-24"><Reveal from="up"><FreeSlots d={mcq} /></Reveal></section>
+
+      {/* ── Champion schools ─────────────────────────────────────────── */}
+      <section className="container-page pb-16 sm:pb-24"><Reveal from="up"><ChampionsStrip first={loaderData.champions} /></Reveal></section>
 
       {/* ── Live numbers ─────────────────────────────────────────────── */}
       <section className="container-page">

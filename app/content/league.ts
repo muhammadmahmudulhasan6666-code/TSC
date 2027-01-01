@@ -1,5 +1,6 @@
 // Texts of the Quiz Vault, honours and student profile pages, both languages side by side.
 import type { Locale } from "~/i18n";
+import { sprintName } from "~/lib/league";
 
 const bn = {
   name: "Quiz Vault",
@@ -117,15 +118,18 @@ export const leagueText = (l: Locale) => (l === "bn" ? bn : en);
 export function badgeText(l: Locale, code: string, ref: string | null | undefined, n: string): [string, string] {
   const b = l === "bn", [x = "", y = ""] = (ref ?? "").split(":"), tier = y ? y[0].toUpperCase() + y.slice(1) : "", sub = leagueText(l).subjects[x]?.[0] ?? "Quiz Vault";
   switch (code) {
-    case "ms_gold": return [b ? "চ্যাম্পিয়ন" : "Champion", `MathSprint ${x} · ${tier}`];
-    case "ms_silver": return [b ? "২য় স্থান" : "2nd place", `MathSprint ${x} · ${tier}`];
-    case "ms_bronze": return [b ? "৩য় স্থান" : "3rd place", `MathSprint ${x} · ${tier}`];
-    case "ms_cracker": return ["Cracker", `MathSprint ${x} · ${tier}`];
-    case "ms_player": return [`MathSprint ${x}`, b ? "অংশগ্রহণকারী" : "Participant"];
+    case "ms_gold": return [b ? "চ্যাম্পিয়ন" : "Champion", `${sprintName(x)} · ${tier}`];
+    case "ms_silver": return [b ? "২য় স্থান" : "2nd place", `${sprintName(x)} · ${tier}`];
+    case "ms_bronze": return [b ? "৩য় স্থান" : "3rd place", `${sprintName(x)} · ${tier}`];
+    case "ms_cracker": return ["Cracker", `${sprintName(x)} · ${tier}`];
+    case "ms_player": return [sprintName(x), b ? "অংশগ্রহণকারী" : "Participant"];
     case "league_gold": return [b ? "Quiz Vault চ্যাম্পিয়ন" : "Quiz Vault champion", sub];
     case "league_silver": return [b ? "Quiz Vault ২য়" : "Quiz Vault 2nd", sub];
     case "league_bronze": return [b ? "Quiz Vault ৩য়" : "Quiz Vault 3rd", sub];
     case "school_win": return [b ? "প্রতিষ্ঠানের গর্ব" : "Pride of the school", b ? "বিজয়ী দলের একজন" : "On the winning team"];
+    case "team_gold": return [b ? "চ্যাম্পিয়ন দল" : "Champion team", sprintName(y)];
+    case "team_silver": return [b ? "২য় সেরা দল" : "2nd best team", sprintName(y)];
+    case "team_bronze": return [b ? "৩য় সেরা দল" : "3rd best team", sprintName(y)];
     case "solver": return [b ? `${n}+ সঠিক উত্তর` : `${n}+ correct`, "Quiz Vault"];
     case "streak": return [b ? `টানা ${n} দিন` : `${n}-day streak`, b ? "নিয়মিত শেখা" : "Learning every day"];
     case "author": return [b ? "নোট লেখক" : "Note author", b ? `${n}টা প্রকাশিত নোট` : `${n} published`];

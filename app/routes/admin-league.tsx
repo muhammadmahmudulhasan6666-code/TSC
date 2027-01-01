@@ -6,6 +6,7 @@ import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import { TextField } from "~/components/auth/parts";
 import { AdminPage, Spinner, Stats, Tabs, act, rpc } from "~/components/admin/kit";
+import { type School, placeLine } from "~/components/site/school-picker";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
@@ -17,10 +18,42 @@ interface Data {
   pending: Q[];
   week: { runs: number; players: number; schools: { name: string; score: number; players: number }[] };
   questions: Q[];
-  schools: { key: string; name: string; players: number }[];
+  schools: { key: string; name: string; district: string | null; thana: string | null; players: number }[];
 }
 const CODES = ["math", "physics", "chemistry", "biology", "ict", "bangla", "english", "gk"];
 const box = "w-full rounded-[14px] border border-border-strong bg-surface/80 p-3 text-base focus:border-primary focus:outline-none";
+
+interface Added { key: string; name: string; district: string | null; thana: string | null; students: number; like: School[] }
+/** Schools people added themselves: fix the name, or join it to the listed one. */
+function NewSchools({ onDone }: { onDone: () => void }) {
+  const { locale } = useLocale();
+  const bn = locale === "bn", ok = bn ? "হয়ে গেছে" : "Done";
+  const [list, setList] = useState<Added[] | null>(null);
+  const load = useCallback(() => rpc<Added[]>("admin_schools").then(setList).catch(() => setList([])), []);
+  useEffect(() => void load(), [load]);
+  const after = (done: unknown) => done && (load(), onDone());
+  if (!list) return null;
+  return (
+    <div className="grid gap-2">
+      <b>{bn ? "যে প্রতিষ্ঠানগুলো user-রা যোগ করেছে" : "Schools added by users"} ({formatNumber(list.length, locale)})</b>
+      {list.length === 0 && <p className="text-sm text-muted">{bn ? "এখনো কেউ নতুন প্রতিষ্ঠান যোগ করেনি।" : "None yet."}</p>}
+      {list.map((s) => (
+        <div key={s.key} className="grid gap-2 rounded-2xl bg-surface/80 p-3 ring-1 ring-border">
+          <div className="flex items-start justify-between gap-2">
+            <span className="min-w-0"><b className="block [overflow-wrap:anywhere]">{s.name}</b><span className="text-sm text-muted">{placeLine(s, bn)} · {formatNumber(s.students, locale)} {bn ? "জন" : "students"}</span></span>
+            <Button size="sm" variant="ghost" onClick={() => { const name = window.prompt(bn ? "সঠিক নাম" : "Right name", s.name)?.trim(); if (name && name !== s.name) act(() => rpc("admin_school_rename", { _key: s.key, _name: name }), ok).then(after); }}><Pencil aria-hidden />{bn ? "নাম ঠিক করুন" : "Rename"}</Button>
+          </div>
+          {s.like.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-muted">{bn ? "আসলে কি এটা?" : "Is it really this one?"}</span>
+              {s.like.map((l) => <Button key={l.id} size="sm" variant="secondary" className="h-auto min-h-9 whitespace-normal py-1.5 text-left" onClick={() => window.confirm(bn ? `"${s.name}" আর "${l.name}" এক করবেন?` : `Join "${s.name}" with "${l.name}"?`) && act(() => rpc("admin_school_merge", { _from: s.key, _to: l.id }), ok).then(after)}><Merge aria-hidden />{l.name}, {placeLine(l, bn)}</Button>)}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminLeague() {
   const { locale } = useLocale();
@@ -159,6 +192,7 @@ export default function AdminLeague() {
           ) : (
             <Card>
               <CardBody className="grid gap-4">
+                <NewSchools onDone={load} />
                 <p className="text-muted">{bn ? "একই প্রতিষ্ঠান দুই বানানে থাকলে এখানে এক করুন। সব পয়েন্ট একসাথে যোগ হয়ে যাবে।" : "If one school appears under two spellings, join them here. All points add up."}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {([[bn ? "এই বানানটা" : "This spelling", from, setFrom], [bn ? "এর সাথে মিলবে" : "Joins this one", to, setTo]] as const).map(([label, v, set]) => (
@@ -166,7 +200,7 @@ export default function AdminLeague() {
                       {label}
                       <select value={v} onChange={(e) => set(e.target.value)} className="h-12 w-full min-w-0 rounded-[14px] border border-border-strong bg-surface px-3 text-base font-normal">
                         <option value="">–</option>
-                        {d.schools.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
+                        {d.schools.map((s) => <option key={s.key} value={s.key}>{[s.name, s.district].filter(Boolean).join(", ")}</option>)}
                       </select>
                     </label>
                   ))}
@@ -178,7 +212,7 @@ export default function AdminLeague() {
                 <ul className="grid gap-1.5 sm:grid-cols-2">
                   {d.schools.map((s) => (
                     <li key={s.key} className="flex items-center justify-between gap-3 rounded-xl bg-surface/70 px-3 py-2 text-sm">
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{s.name}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{s.name}{s.district && <span className="block text-xs text-muted">{placeLine(s, bn)}</span>}</span>
                       <span className="tabular shrink-0 text-muted">{n(s.players)}</span>
                     </li>
                   ))}

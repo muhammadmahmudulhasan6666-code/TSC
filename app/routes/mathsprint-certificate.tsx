@@ -48,7 +48,7 @@ export default function Certificate() {
         <div className="relative grid h-full place-items-center text-center">
           <div className="grid justify-items-center gap-[2.2cqw] [container-type:inline-size]">
             <img src="/brand/tsc-logo-192.webp" alt="" className="h-[9cqw] w-[9cqw] rounded-[2cqw]" />
-            <p className="text-[2cqw] font-bold uppercase tracking-[0.3em] text-[#8a6d12]">TSC · MathSprint</p>
+            <p className="text-[2cqw] font-bold uppercase tracking-[0.3em] text-[#8a6d12]">TSC Sprint</p>
             <h1 className="font-serif text-[5cqw] leading-none">{top ? x.certAchievement : x.certTitle}</h1>
             <p className="text-[2cqw] text-black/60">This is to certify that</p>
             <p className="font-serif text-[6cqw] font-bold leading-tight">{c.name}</p>

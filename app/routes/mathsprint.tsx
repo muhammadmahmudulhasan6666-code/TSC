@@ -1,9 +1,12 @@
 import { Award, BookOpen, Calculator, CheckCircle2, Clock, CreditCard, Download, Loader2, Play, ShieldCheck, Trophy, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Route } from "./+types/mathsprint";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
+import { champText } from "~/content/champions";
+import { type SprintBoard, getSprintSchools } from "~/lib/league";
+import { MyTeam } from "~/components/league/teams";
 import { Seal } from "~/components/league/badges";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
@@ -76,8 +79,20 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   }, [me]);
 
   const editions = ov.editions;
-  const current: Edition | undefined = [...editions].sort((a, b) => Date.parse(b.exam_at) - Date.parse(a.exam_at))[0]; // the newest edition stands alone; older ones only under "past"
-  const past = editions.filter((e) => e.code !== current?.code);
+  const [params] = useSearchParams();
+  const sorted = [...editions].sort((a, b) => Date.parse(b.exam_at) - Date.parse(a.exam_at));
+  // The chosen Sprint, else the next one to come, else the newest. Before the clock starts (pre-rendered page): the newest.
+  const coming = now ? sorted.filter((e) => Date.parse(e.exam_at) + 36e5 > now).reverse() : sorted.slice(0, 1);
+  const current: Edition | undefined = sorted.find((e) => e.code === params.get("sprint")) ?? coming[0] ?? sorted[0];
+  const past = sorted.filter((e) => e.code !== current?.code && !coming.includes(e)), others = coming.filter((e) => e.code !== current?.code);
+  const ct = champText(locale), edition = current?.code;
+  const [board, setBoard] = useState<SprintBoard | null>(null);
+  useEffect(() => {
+    if (!edition) return;
+    let live = true;
+    getSprintSchools(edition).then((b) => live && setBoard(b)).catch(() => {});
+    return () => void (live = false);
+  }, [edition, me]);
   const mine = current && ov.me?.find((r) => r.edition === current.code);
   const regOpen = current && now >= Date.parse(current.reg_opens_at) && now <= Date.parse(current.reg_closes_at);
   const examStart = current ? Date.parse(current.exam_at) : 0;
@@ -162,7 +177,7 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
             </span>
           </Reveal>
           <Reveal from="up" delay={0.05}>
-            <h1 className="mt-5 text-4xl leading-tight sm:text-6xl">{x.title}</h1>
+            <h1 className="mt-5 text-4xl leading-tight sm:text-6xl">{current && current.subject !== "math" && current.subject ? current.label : x.title}</h1>
           </Reveal>
           <Reveal from="up" delay={0.1}>
             <p className="mt-5 max-w-xl text-lg text-muted">{x.subtitle}</p>
@@ -178,8 +193,13 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                   </Link>
                 </Button>
               )}
-              {mine?.status === "registered" && companionCta}
+              {mine?.status === "registered" && current?.subject !== "physics" && current?.subject !== "chemistry" && current?.subject !== "biology" && companionCta}
             </div>
+            {others.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-2">
+                {others.map((e) => <Link key={e.code} to={`?sprint=${e.code}`} className="rounded-full bg-surface/80 px-4 py-2 font-bold ring-1 ring-border">{e.label}</Link>)}
+              </div>
+            )}
           </Reveal>
         </div>
         {current && (
@@ -229,7 +249,7 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                   <h3 className="text-2xl">{current.tiers[tier]?.[locale]}</h3>
                   <p className="text-sm text-muted">{x.fee}</p>
                   <p className="text-4xl font-bold text-brand">{x.free}</p>
-                  {ov.prices[tier] != null && (
+                  {(current.subject ?? "math") === "math" && ov.prices[tier] != null && (
                     <p className="text-sm text-muted">
                       {x.companionTitle}: <b className="tabular text-text">{formatTaka(ov.prices[tier]!, locale)}</b>
                     </p>
@@ -256,6 +276,20 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
               </CardBody>
             </Card>
           </Reveal>
+        </section>
+      )}
+
+      {board && (
+        <section className="container-page grid gap-4">
+          <Reveal from="up">
+            <h2 className="text-3xl sm:text-4xl">{ct.title}</h2>
+            <p className="mt-2 max-w-3xl text-muted">{ct.lead} {ct.steps[2][1]}</p>
+          </Reveal>
+          <MyTeam board={board} code={current!.code} />
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="secondary"><Link to={href("/champions")}><Trophy aria-hidden />{ct.how}</Link></Button>
+            {board.school.length + board.college.length > 0 && <Button asChild variant="ghost"><Link to={href(`/mathsprint/leaderboard/${current!.code}?view=schools`)}><Users aria-hidden />{ct.all}</Link></Button>}
+          </div>
         </section>
       )}
 

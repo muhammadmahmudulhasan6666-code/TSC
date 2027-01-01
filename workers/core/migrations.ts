@@ -74,4 +74,16 @@ export const MIGRATIONS: string[][] = [
     // The price of a course is its teacher's; this row only names the service on receipts.
     "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('course', 'student', 'TSC Course', 'TSC Course', 0, NULL, 0, 61, '2027-01-01T00:00:00.000Z')",
   ],
+  [
+    // Schools as real places (schools.ts). NULL = not looked at yet, '' = the written name could be more than one school.
+    "ALTER TABLE school_names ADD COLUMN district TEXT",
+    "ALTER TABLE school_names ADD COLUMN thana TEXT",
+    "ALTER TABLE school_names ADD COLUMN kind TEXT",
+    "ALTER TABLE school_names ADD COLUMN by_user TEXT",
+    "ALTER TABLE student_profiles ADD COLUMN school_key TEXT",
+    "ALTER TABLE ms_registrations ADD COLUMN school_key TEXT",
+    "ALTER TABLE quiz_runs ADD COLUMN level TEXT",
+    // The Sprint family: MathSprint, PhysicsSprint, ChemSprint, BioSprint.
+    "ALTER TABLE ms_editions ADD COLUMN subject TEXT NOT NULL DEFAULT 'math'",
+  ],
 ];

@@ -16,6 +16,7 @@ export function SiteFooter() {
         ["/tuition-posts", t.nav.teacherNeeded],
         ["/smart-match", "Smart Match"],
         ["/mathsprint", "MathSprint"],
+        ["/champions", "Sprint Champions"],
         ["/league", "Quiz Vault"],
         ["/courses", "TSC Course"],
         ["/mcq", "TSC MCQ"],

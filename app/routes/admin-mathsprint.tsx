@@ -2,6 +2,7 @@ import { Flag, ImagePlus, Megaphone, RefreshCcw, Save, Trash2, Trophy, Upload } 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "~/i18n";
 import { formatDate } from "~/lib/format";
+import { sprintName } from "~/lib/league";
 import { TIERS, fmtMs, type Tier } from "~/lib/mathsprint";
 import { privateFileUrl, uploadFile } from "~/lib/upload";
 import { cn } from "~/lib/cn";
@@ -45,6 +46,22 @@ export default function AdminMathSprint() {
     rpc<string[] | null>("admin_ms_editions").then((d) => setCodes(d ?? []));
   }, []);
   const load = useCallback(() => rpc<D>("admin_ms_dashboard", { _edition: code }).then((r) => (setD(r), setE(r?.edition ?? {}))), [code]);
+  // A new Sprint starts hidden, with its own code ("physics-1.0"); nothing of the open edition changes.
+  const [fresh, setFresh] = useState(false);
+  function create(subject: string) {
+    const [pre, name] = ({ math: ["", "MathSprint"], physics: ["physics-", "PhysicsSprint"], chemistry: ["chem-", "ChemSprint"], biology: ["bio-", "BioSprint"] } as Record<string, [string, string]>)[subject];
+    const used = codes.filter((c) => (pre ? c.startsWith(pre) : /^\d/.test(c))).map((c) => parseFloat(c.slice(pre.length)) || 0), v = `${Math.floor(Math.max(0, ...used)) + 1}.0`;
+    setTab("setup");
+    setFresh(true);
+    setE({ code: pre + v, label: `${name} ${v}`, subject, late_start_minutes: 10, seconds_per_question: 60, questions_per_paper: 10, is_published: false, prizes: {}, companion_keys: {} });
+  }
+  async function saveNew() {
+    if (!e.reg_opens_at || !e.reg_closes_at || !e.exam_at) return void act(() => Promise.reject(new Error(bn ? "তিনটা তারিখই দিন" : "Set all three dates")), "");
+    if (!(await act(() => rpc("admin_ms_save_edition", { _p: e }), x.done))) return;
+    setCodes((c) => [...new Set([...c, e.code as string])]);
+    setFresh(false);
+    setCode(e.code);
+  }
   useEffect(() => {
     setD(null);
     load();
@@ -92,13 +109,19 @@ export default function AdminMathSprint() {
 
   return (
     <AdminPage
-      title={`${x.sections.mathsprint} ${code}`}
+      title={fresh ? e.label : sprintName(code)}
       actions={
-        <select className="h-11 rounded-full border border-border-strong bg-surface px-4 font-bold" value={code} onChange={(ev) => setCode(ev.target.value)}>
+        <>
+        <select className="h-11 rounded-full border border-border-strong bg-surface px-4 font-bold" value="" onChange={(ev) => ev.target.value && create(ev.target.value)} aria-label={bn ? "নতুন Sprint" : "New Sprint"}>
+          <option value="">{bn ? "+ নতুন Sprint" : "+ New Sprint"}</option>
+          {[["math", "MathSprint"], ["physics", "PhysicsSprint"], ["chemistry", "ChemSprint"], ["biology", "BioSprint"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+        <select className="h-11 rounded-full border border-border-strong bg-surface px-4 font-bold" value={code} onChange={(ev) => (setFresh(false), setCode(ev.target.value))}>
           {codes.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>{sprintName(c)}</option>
           ))}
         </select>
+        </>
       }
     >
       <Tabs
@@ -117,7 +140,7 @@ export default function AdminMathSprint() {
         <Card>
           <CardBody className="grid gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField label={bn ? "আসরের নম্বর" : "Code"} value={e.code ?? ""} onChange={(ev) => setE({ ...e, code: ev.target.value })} />
+              <TextField label={bn ? "আসরের নম্বর" : "Code"} value={e.code ?? ""} disabled onChange={(ev) => setE({ ...e, code: ev.target.value })} />
               <TextField label={bn ? "নাম" : "Label"} value={e.label ?? ""} onChange={(ev) => setE({ ...e, label: ev.target.value })} />
               <TextField label={bn ? "Registration শুরু (বাংলাদেশ সময়)" : "Registration opens (BD time)"} type="datetime-local" value={local(e.reg_opens_at)} onChange={(ev) => setE({ ...e, reg_opens_at: toIso(ev.target.value) })} />
               <TextField label={bn ? "Registration শেষ" : "Registration closes"} type="datetime-local" value={local(e.reg_closes_at)} onChange={(ev) => setE({ ...e, reg_closes_at: toIso(ev.target.value) })} />
@@ -130,7 +153,7 @@ export default function AdminMathSprint() {
               <input type="checkbox" checked={!!e.is_published} onChange={(ev) => setE({ ...e, is_published: ev.target.checked })} className="size-5 accent-[var(--primary)]" />
               {bn ? "সবাই দেখতে পাবে" : "Published"}
             </label>
-            <Button className="justify-self-start" onClick={() => saveEdition()}>
+            <Button className="justify-self-start" onClick={() => (fresh ? saveNew() : saveEdition())}>
               <Save aria-hidden />
               {x.saveRow}
             </Button>
