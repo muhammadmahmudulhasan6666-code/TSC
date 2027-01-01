@@ -7,8 +7,12 @@ _Last updated: 2027-01-01_
 - **Recorded courses**: teacher studio, admin review, player with moving TSC ID. Bought once, kept for life, no refund (Mahmud, 1 January 2027); the page says so before paying, and the teacher's 70% is added at once.
 - **Alap-Salap**: every text is read before it opens (`workers/core/talk.ts`). A clean comment opens in seconds; private details, or no answer from the model, wait for an admin in TSCI guard. Posts always wait for an admin, with what TSCI found beside them. Chat rooms were dropped (Mahmud, 1 January 2027).
 - **Home**: free exams banner, benefits by role. **TSCI logo**: `app/components/site/tsci-mark.tsx`, drawn, animated, follows the theme.
+- **Login and blur**: every free feature needs a login; visitors get a blurred stand-in and the server sends them no file address (`veil.tsx`).
+- **Question ocean**: 21,729 questions in all, 2,820 exams, in sections by source. Files stay outside git; loader `scripts/core/ocean.mjs`.
+- **Custom notes and the reader**: requests at `/knowledge`, reading only inside the site (`workers/core/reader.ts`).
+- **Tests**: `scripts/test/journeys*.mjs`, 201 checks each on phone and desktop, all pass; 174 unit tests.
 - Deploy order: backup of main, core, test site, checks, live; then rebuild `mcq-import.json` on the fresh backup and send with `ops add`.
-- Not built yet: TSC Pro ৳200, one-click send in Smart Match, live courses, books to questions (`docs/COWORK-BOOKS.md`).
+- Not built yet: live courses.
 
 ## Done
 **Phase 0 — data rescue**: full read-only dump of the old DB (97 tables, 9,674 rows, functions/policies/triggers), `auth.users` with all 330 bcrypt hashes, 367/367 storage files (361 MB) — all on Mahmud's PC, never committed.

@@ -26,30 +26,34 @@ article p:last-child{color:var(--soft)}
 a{color:var(--red)}:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 @media(max-width:700px){.two,.feat{grid-template-columns:minmax(0,1fr)}.road{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header><div class="in"><h1>TSC মাস্টার প্ল্যান</h1><p>১ জানুয়ারি ২০২৭, বিকেল। Site-এর server আজ বিশ্রামে, কাল সকাল ৬টার পর চালু হওয়ার কথা। ততক্ষণ সব কাজ GitHub-এর next branch-এ হচ্ছে, live site-এ হাত দেওয়া হচ্ছে না।</p>
+<header><div class="in"><h1>TSC মাস্টার প্ল্যান</h1><p>১ জানুয়ারি ২০২৭, রাত। বড় কাজগুলো GitHub-এর next branch-এ তৈরি, test-ও পাস। Site-এর server কাল সকাল ৬টার পর চালু হওয়ার কথা, তখন live হবে।</p>
 <nav class="road"><a href="#done"><b>শেষ</b><span>Site-এ আছে</span></a><a href="#now"><b>এখন</b><span>১–২ জানুয়ারি</span></a><a href="#next"><b>এরপর</b><span>MathSprint পর্যন্ত, ৬ ফেব্রুয়ারি</span></a><a href="#later"><b>ভবিষ্যৎ</b><span>আয় শুরু হলে</span></a></nav></div></header>
 
-<section id="now"><div class="in"><h2>এখন যা করছি</h2><div class="two">
-<div><h3>তৈরি, কাল test করে live হবে</h3><ul>
-<li><b>দুই ধাপের login</b>, শুধু admin-এর জন্য। Password-এর পর email-এ যাওয়া ৬ সংখ্যার code লাগবে।</li>
-<li><b>Device-এর তালিকা।</b> কোথায় কোথায় login আছে দেখা যাবে, সেখান থেকেই logout করা যাবে।</li>
-<li><b>নতুন device থেকে login হলে খবর</b> যাবে। Password বদলাতে এখন পুরনো password-ও লাগবে।</li>
-<li><b>Database-এর পাহারা।</b> বড় গোনাগুলো বারবার না পড়ে মনে রাখা হবে। দিনের সীমার ৭০% পার হলে পেছনের কাজ থামবে, তুমি খবর পাবে।</li></ul></div>
+<section id="now"><div class="in"><h2>এখন কোথায় আছি</h2><div class="two">
+<div><h3>তৈরি, শুধু live হওয়া বাকি</h3><ul>
+<li><b>প্রশ্নের সাগর:</b> আরও ১২,১৯১টা প্রশ্ন, মোট ২১,৭২৯। ১০ প্রশ্নের পরীক্ষা হবে ২,৮২০টা।</li>
+<li><b>আলাদা section:</b> MMH-এর প্রশ্ন, বিগত বছরের প্রশ্ন আর topic ধরে প্রশ্ন। Board, সাল আর বিষয় ধরে খোঁজা যায়।</li>
+<li><b>দিনে ৩টা free,</b> নিজে খুঁজে নেওয়া। ৪র্থটা Premium-এর পাতায় নিয়ে যায়।</li>
+<li><b>Login ছাড়া সব blur:</b> বন্ধ না, ঝাপসা দেখায়। আসল লেখা বা file visitor-এর কাছে যায়ই না।</li>
+<li><b>জ্ঞান পিপাসা:</b> নোটের অনুরোধ, দাম, টাকা, আর site-এর ভেতরেই পড়া।</li>
+<li><b>Premium পাহারা:</b> download নেই, পাতায় TSC ID-র ছাপ, একসাথে এক device।</li>
+<li><b>দুই ধাপের login,</b> device-এর তালিকা, আর দিনের database সীমার পাহারা।</li></ul></div>
 <div><h3>Test-এর ফল</h3><ul>
-<li>Visitor, student, teacher আর admin হয়ে ৬০৬টা button চেপেছি। Server-এর কোনো ত্রুটি পাইনি, ছোট ত্রুটিগুলো ঠিক করেছি।</li>
-<li>পরীক্ষা, দিনে ৩টার সীমা, quiz, আর Unlock থেকে নম্বর পাওয়া পর্যন্ত পুরো পথ phone আর computer দুই মাপেই পাস।</li>
-<li>বাকি পথ: account খোলা, নোট আর course কেনা, Trial, review, Smart Match, MathSprint।</li></ul>
+<li>আসল browser-এ পুরো পথ হেঁটে দেখা ২০১টা পরীক্ষা, phone আর computer দুই মাপেই সব পাস।</li>
+<li>এর মধ্যে আছে account খোলা, পরীক্ষা, Unlock, Trial, review, Smart Match, course, নোট, MathSprint, support, টাকা ফেরত আর log-out।</li>
+<li>Server-এর নিয়মের ১৭৪টা পরীক্ষাও পাস।</li>
+<li><b>যা site আটকাতে পারে না:</b> phone-এর screenshot বা অন্য camera-য় তোলা ছবি। TSC ID-র ছাপ থেকে বোঝা যাবে কার কাছ থেকে বেরিয়েছে।</li></ul>
 <h3 style="margin-top:18px">কাল সকাল ৬টার পর</h3><ul>
-<li>Server চালু কি না, আর সব user ও তথ্য ঠিক আছে কি না মেলানো।</li>
-<li>Backup নিয়ে নতুন কাজ live করা।</li>
+<li>সব user আর তথ্য ঠিক আছে কি না মেলানো, তারপর backup।</li>
+<li>নতুন কাজ live করা। প্রশ্নগুলো কয়েক দিনে ভাগ করে যাবে, কারণ free server-এ দিনে লেখার সীমা আছে।</li>
 <li>তোমার phone-এ notification পৌঁছায় কি না দেখা।</li></ul></div></div></div></section>
 
 <section id="features"><div class="in"><h2>কোন feature কোথায় দাঁড়িয়ে</h2><div class="feat" id="f"></div></div></section>
 
 <section id="next"><div class="in"><h2>এরপর যা করব, এই ক্রমে</h2><div class="two">
-<div><h3>১. ভরসা</h3><ul><li>সব role-এর পুরো পথ: account খোলা থেকে টাকা দেওয়া, পরীক্ষা, নোট, review</li><li>সব পাতার লেখা আবার পড়ে সহজ ও আন্তরিক করা</li><li>পুরো site-এর নিরাপত্তা আরেকবার খুঁটিয়ে দেখা</li></ul></div>
+<div><h3>১. Live করা</h3><ul><li>সকালে মেলানো, backup, তারপর live</li><li>Live site-এ আবার সব পাতা দেখা</li><li>প্রশ্নগুলো ভাগ করে তোলা</li></ul></div>
 <div><h3>২. TSCI-কে আরও নির্ভুল করা</h3><ul><li>জানা উত্তরের একটা প্রশ্নমালা দিয়ে TSCI-র নিয়মিত পরীক্ষা</li><li>হিসাবের প্রশ্ন দুইবার যাচাই: SymPy আর AI, দুটো মিললে তবেই live</li><li>না মিললে বা user ভুল জানালে প্রশ্ন আটকে থাকবে। AI কখনো শতভাগ নির্ভুল হয় না, তাই এই দ্বিতীয় যাচাই।</li></ul></div>
-<div><h3>৩. প্রশ্নের সাগর</h3><ul><li>প্রতিদিন নতুন যাচাই করা প্রশ্ন, সীমা বুঝে অল্প অল্প করে</li><li>তোমার নামানো মূল বই থেকে নতুন প্রশ্ন</li><li>বাকি university-র বিগত প্রশ্ন, শুধু খোলা উৎস থেকে, নিজেদের সমাধান আর MMH Trick সহ</li></ul></div>
+<div><h3>৩. প্রশ্নের সাগর</h3><ul><li>তোমার নামানো বাকি board paper আর university-র প্রশ্নপত্র থেকে বিগত প্রশ্ন</li><li>নিজের লেখা নতুন ধরনের প্রশ্ন। এখনকার অনেকগুলো একই ধরনের অঙ্ক, শুধু সংখ্যা আলাদা।</li><li>লক্ষ্য ৫০ হাজার, তারপর ১ লাখ। যাচাই ছাড়া একটাও না।</li></ul></div>
 <div><h3>৪. MathSprint 3.0</h3><ul><li>Registration ৮–৩০ জানুয়ারি, পরীক্ষা ৬ ফেব্রুয়ারি সকাল ১০টা</li><li>আগে নকল পরীক্ষার্থী দিয়ে পুরো মহড়া</li><li>School বনাম school-এর ফল আর share card মেলানো</li></ul></div></div></div></section>
 
 <section id="later"><div class="in"><h2>ভবিষ্যতে</h2><ul>
@@ -73,7 +77,7 @@ a{color:var(--red)}:focus-visible{outline:3px solid var(--green);outline-offset:
 <li><b>Live course-এর আগে:</b> আলেমের মত আর merchant account।</li></ul></div></section>
 <script>{
 const F=[
-['TSC MCQ','live','Live','১০ প্রশ্নের পরীক্ষা, দিনে ৩টা free, Premium মাসে ৳১০০। লক্ষ্য, বিষয়, university, unit আর session ধরে সাজানো।','বাকি: বিগত প্রশ্ন এখন মূলত জগন্নাথ আর কিছু কুমিল্লার। বাকি university যোগ হবে।'],
+['TSC MCQ','live','Live','১০ প্রশ্নের পরীক্ষা, দিনে ৩টা free, Premium মাসে ৳১০০। লক্ষ্য, বিষয়, university, unit আর session ধরে সাজানো।','Live-এর অপেক্ষায়: ২৮টা SSC ও HSC board paper থেকে ৬৯৮টা প্রশ্ন। বাকি: অন্য board, সাল আর university।'],
 ['Quiz Vault','live','Live','প্রতিদিনের free quiz। নম্বর জমা হয় নিজের school বা college-এর নামে, সাথে সাপ্তাহিক badge।','বাকি: কিছু বিষয়ে প্রশ্ন কম, বাড়াতে হবে।'],
 ['Sprint পরিবার','part','MathSprint তৈরি, বাকি তিনটার প্রশ্ন বাকি','তারিখ দিয়ে বড় প্রতিযোগিতা: MathSprint, PhysicsSprint, ChemSprint, BioSprint। পুরোটা free, নগদ পুরস্কার নেই।','বাকি: MathSprint-এর মহড়া, অন্য তিনটার প্রশ্নপত্র।'],
 ['Preparation Companion','live','Live','১০ প্রশ্নের free অংশ, ৫০ প্রশ্নের পুরো বই ৳১০০–১৫০। TSC logo আর watermark সহ।','বাকি: কেনার পর ফেরতের নিয়মটা Refund পাতায় আরও পরিষ্কার করে লেখা।'],

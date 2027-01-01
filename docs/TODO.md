@@ -18,13 +18,18 @@
 - [x] Admin-এর দুই ধাপের login, device-এর তালিকা, নতুন device-এর খবর, password বদলাতে পুরনো password (`workers/core/access.ts`)
 - [x] দিনের database সীমার পাহারা, বড় গোনা মনে রাখা (`Db.keep`, `scripts/test/reads.mjs`)
 - [x] চার role-এর local test: `scripts/test/walk.mjs`
+- [x] Free feature-এ login, login ছাড়া blur (`app/components/site/veil.tsx`)
+- [x] প্রশ্নের আলাদা section: MMH, বিগত বছর, topic; board paper loader (`scripts/core/ocean.mjs`)
+- [x] জ্ঞান পিপাসা আর ভেতরে পড়ার reader (`workers/core/reader.ts`)
+- [x] পুরো পথের test: `scripts/test/journeys*.mjs` (phone আর computer)
 
 পুরো পরিকল্পনা: `docs/plan/master-plan.html`
 
 ## বাকি
-- [ ] প্রতিটা role থেকে সব button ধরে পুরো পথের পরীক্ষা
+- [ ] Live: backup, core, build, push; প্রশ্ন ভাগ করে তোলা (`ocean.mjs main <from> <count>`, পরে ops `exams`)
+- [ ] বাকি board paper ও university-র বিগত প্রশ্ন
 - [ ] সব পাতার লেখা আবার পড়ে সহজ ও আন্তরিক করা
 - [ ] Live course. চালুর আগে: আলেমের মত (টাকা ধরে রাখা, ৩০% ফি, সংখ্যা না হলে বাতিল) আর merchant account
-- [ ] PhysicsSprint, ChemSprint, BioSprint: তারিখ ও প্রশ্ন
+- [ ] PhysicsSprint, ChemSprint, BioSprint: প্রশ্নপত্র (তারিখ ঠিক আছে)
 - [ ] বই থেকে নতুন প্রশ্ন, আগে যাচাই
 - [ ] MCQ bank-এর যে প্রশ্নের হিসাব ব্যাখ্যায় লেখা নেই, সেগুলোর যাচাই
