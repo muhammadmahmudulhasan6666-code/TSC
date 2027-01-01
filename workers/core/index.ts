@@ -4,7 +4,9 @@
 import { DurableObject } from "cloudflare:workers";
 import { JOBS, blocked, call, mail, openSession, resetUser, sessionUser, setPassword, signUp, startReset, strike, throttle, userByMail, whoAmI, EMAIL_OK } from "./app.ts";
 import { Db, type Row } from "./db.ts";
-import { sendNews, sendPush, sendReset } from "./deliver.ts";
+import { type Round, checkDone, checkPrompt, checkRead, checkSettle, checkState, checkTake } from "./check.ts";
+import { sendLetter, sendNews, sendPush, sendReset } from "./deliver.ts";
+import { doneLetter, takeLetter } from "./support.ts";
 import { flag, guardPrompt, guardRead, guardTake } from "./guard.ts";
 import { talkDone, talkPrompt, talkRead, talkTake } from "./talk.ts";
 import { doneMail, logMail, mailDue, takeMail } from "./outbox.ts";
@@ -29,7 +31,7 @@ const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 /** Kept out of dumps and backups. */
 const SECRET = new Set(["sessions", "password_resets", "login_failures"]);
 /** Tables made by migrations.ts, on top of the generated schema. */
-const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "companion_buys"];
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts"];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -264,15 +266,16 @@ export class Core extends DurableObject<Env> {
         try { this.tx(null, job); } catch (e) { console.error("job", name, e); }
       await this.talk(40e3);
       try { await this.watch(); } catch (e) { console.error("guard", e); }
+      try { for (let i = 0; i < 3 && (await this.solve()); i++); } catch (e) { console.error("quiz check", e); }
       try { await this.backup(); } catch (e) { console.error("backup", e); }
     }
     try { await this.sendMail(); } catch (e) { console.error("mail", e); }
     await this.wakeForMail();
   }
-  private async ask(messages: { role: string; content: string }[], ms: number): Promise<string> {
+  private async ask(messages: { role: string; content: string }[], ms: number, think = false): Promise<string> {
     if (!this.env.AI) throw new Error("no model");
     const out = await Promise.race([
-      this.env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages, max_tokens: 700, temperature: 0, chat_template_kwargs: { enable_thinking: false } }),
+      this.env.AI.run("@cf/google/gemma-4-26b-a4b-it", { messages, max_tokens: think ? 6000 : 700, temperature: 0, chat_template_kwargs: { enable_thinking: think } }),
       new Promise<never>((_, no) => setTimeout(() => no(new Error("too slow")), ms)),
     ]);
     return String(out?.choices?.[0]?.message?.content ?? out?.response ?? "");
@@ -293,6 +296,21 @@ export class Core extends DurableObject<Env> {
     const found = guardRead(await this.ask(guardPrompt(list), 40e3), list);
     if (found.length) this.tx(null, (c) => found.forEach(({ user, text, ...f }) => flag(c, f, user, text)));
   }
+  /** One round of the checking engine; false when nothing is left. */
+  private async solve(): Promise<boolean> {
+    const r: Round | null = this.tx(null, checkTake);
+    if (!r || !this.env.AI) return false;
+    const picks = checkRead(await this.ask(checkPrompt(r.list), r.hard ? 100e3 : 50e3, r.hard), r.list);
+    if (picks) this.tx(null, (c) => checkDone(c, r, picks));
+    return true;
+  }
+  /** From the owner's PC: settles held questions, runs rounds, and tells where it stands. */
+  async quiz(p: { ok?: string[]; no?: string[]; rounds?: number }) {
+    if (p.ok?.length || p.no?.length) this.tx(null, (c) => checkSettle(c, p.ok ?? [], p.no ?? []));
+    let error: string | null = null;
+    try { for (let i = 0; i < Math.min(p.rounds ?? 0, 4); i++) if (!(await this.solve())) break; } catch (e) { error = String(e); }
+    return { ...this.tx(null, checkState), error };
+  }
   private async wakeForMail() {
     const due = this.tx(null, mailDue);
     if (due === null) return;
@@ -305,6 +323,14 @@ export class Core extends DurableObject<Env> {
     this.mailing = true;
     try {
       const live = this.live(), origin = live ? "https://tscmmh.bd" : "https://test.tscmmh.pages.dev";
+      for (let i = 0; i < 12; i++) {
+        const l = this.tx(null, (c) => takeLetter(c, live ? null : "@resend.dev"));
+        if (!l) break;
+        const contact = this.db.get("platform_settings", { key: "contact" })?.value ?? {};
+        const error = await sendLetter(this.env.RESEND_API_KEY, l, origin, String(contact.whatsapp ?? "8801861977995").replace(/\D/g, ""), contact.email ?? null).then(() => null, (e) => String(e).slice(0, 300));
+        this.tx(null, (c) => doneLetter(c, l, error));
+        await new Promise((r) => setTimeout(r, 600));
+      }
       for (let i = 0; i < 12; i++) {
         const m = this.tx(null, (c) => takeMail(c, live ? null : "@resend.dev"));
         if (!m) return;
@@ -382,13 +408,14 @@ const same = async (a: string, b: string) => {
 };
 export default {
   async fetch(req: Request, env: Env) {
-    const url = new URL(req.url), op = url.pathname.match(/^\/ops\/(load|add|dump|stats|live)$/)?.[1];
+    const url = new URL(req.url), op = url.pathname.match(/^\/ops\/(load|add|dump|stats|live|quiz)$/)?.[1];
     const name = url.searchParams.get("name") ?? "";
     if (!op || req.method !== "POST" || !env.OPS_KEY || !["main", "test"].includes(name) || !(await same(req.headers.get("x-ops-key") ?? "", env.OPS_KEY))) return new Response(null, { status: 404 });
     const core = env.CORE.get(env.CORE.idFromName(name), { locationHint: "apac" });
     try {
       if (op === "stats") return Response.json(await core.stats());
       if (op === "dump") return Response.json(await core.dump());
+      if (op === "quiz") return Response.json(await core.quiz(await req.json()));
       if (op === "live") return Response.json({ live: await core.goLive() });
       return Response.json(await core.load(await req.json(), op === "add" ? "add" : "fresh"));
     } catch (e) {

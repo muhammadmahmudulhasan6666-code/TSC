@@ -14,6 +14,7 @@ const ALERTS: Record<string, [title: string, link: string, mail?: true]> = {
   request_match_replacement: ["Smart Match: teacher বদলানোর অনুরোধ", "/admin/matches", true],
   request_payout: ["MyNotes: টাকা তোলার অনুরোধ", "/admin/mynotes", true],
   submit_note: ["নতুন নোট যাচাই করুন", "/admin/mynotes"],
+  note_reply: ["MyNotes: লেখক উত্তর দিয়েছেন", "/admin/mynotes"],
   submit_free_material: ["নতুন Free Material যাচাই করুন", "/admin/content"],
   submit_success_story: ["নতুন সাফল্যের গল্প", "/admin/content"],
   submit_review: ["নতুন review", "/admin/quality"],

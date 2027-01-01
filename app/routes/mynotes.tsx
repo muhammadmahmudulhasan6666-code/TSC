@@ -12,6 +12,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { NoteCard } from "~/components/notes/note-card";
+import { ShareLinks } from "~/components/site/share-links";
 
 export type { NoteCard } from "~/lib/notes";
 
@@ -198,6 +199,14 @@ export default function MyNotes({ loaderData }: Route.ComponentProps) {
           )
         )}
       </section>
+
+      <Card>
+        <CardBody className="grid gap-3">
+          <h2 className="text-2xl">{locale === "bn" ? "পুরো নোটের তাকটা share করুন" : "Share the whole shelf"}</h2>
+          <p className="text-muted">{locale === "bn" ? "পরীক্ষা সামনে এমন বন্ধুর হয়তো এখান থেকেই একটা দরকার।" : "A friend with an exam coming up may need one of these."}</p>
+          <ShareLinks url={`https://tscmmh.bd${href("/mynotes")}`} text={locale === "bn" ? "TSC MyNotes: SSC, HSC আর Admission-এর বাছাই করা নোট" : "TSC MyNotes: picked notes for SSC, HSC and admission"} />
+        </CardBody>
+      </Card>
 
       {/* Writers: the 70% offer, stated plainly. */}
       <Reveal>

@@ -8,7 +8,7 @@ import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatTaka } from "~/lib/format";
 import { adminAssignMatch, adminListMatches, adminMatchSuggestions, adminUnfulfillMatch, type AdminMatch, type MatchPick } from "~/lib/match";
 import { cn } from "~/lib/cn";
-import { AdminPage } from "~/components/admin/kit";
+import { AdminPage, useTab } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
@@ -152,11 +152,11 @@ function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
 }
 
 export default function AdminMatches() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const x = t.match;
   const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
-  const [tab, setTab] = useState<"open" | "all">("open");
+  const [tab, setTab] = useTab(["open", "done", "all"] as const, "open");
   const [rows, setRows] = useState<AdminMatch[] | null>(null);
 
   const load = useCallback(() => {
@@ -172,7 +172,7 @@ export default function AdminMatches() {
   return (
     <AdminPage title={x.adminTitle}>
       <div className="flex gap-2" role="tablist">
-        {(["open", "all"] as const).map((k) => (
+        {(["open", "done", "all"] as const).map((k) => (
           <button
             key={k}
             role="tab"
@@ -180,7 +180,7 @@ export default function AdminMatches() {
             onClick={() => setTab(k)}
             className={cn("h-10 rounded-full px-4 text-sm font-bold", tab === k ? "bg-[image:var(--grad-primary)] text-white shadow-[var(--glow-primary)]" : "glass text-muted hover:text-text")}
           >
-            {k === "open" ? x.filterOpen : x.filterAll}
+            {k === "open" ? x.filterOpen : k === "done" ? (locale === "bn" ? "Teacher দেওয়া হয়েছে" : "Matched") : x.filterAll}
           </button>
         ))}
       </div>

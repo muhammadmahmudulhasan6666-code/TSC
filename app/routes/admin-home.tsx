@@ -1,13 +1,13 @@
-import { ArrowRight, BadgeCheck, Bell, BookOpen, Calculator, CreditCard, FileSearch, GraduationCap, Headphones, History, Image, LayoutDashboard, Megaphone, MessageCircle, Pencil, Plus, Search, Settings, ShieldCheck, Star, UserCog, UserPlus, Users, Wallet, Zap } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, BookOpen, GraduationCap, Megaphone, Pencil, Plus, Search, Settings, ShieldCheck, UserPlus, Users, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLocale } from "~/i18n";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { Card, CardBody } from "~/components/ui/card";
 import { CountUp } from "~/components/fx/count-up";
-import { Stagger } from "~/components/fx/reveal";
 import { AppSetup } from "~/components/site/app-setup";
 import { ActivityList, type Ev } from "~/components/admin/activity";
+import { Board, useBoard, useWaiting } from "~/components/admin/board";
 import { AdminPage, act, rpc } from "~/components/admin/kit";
 import { useAuth } from "~/lib/auth";
 import { onLive } from "~/lib/backend";
@@ -90,39 +90,7 @@ export default function AdminHome() {
     [x.kpi.revenueMonth, k?.revenue_month, Wallet, "/admin/payments", true],
     [x.kpi.revenueTotal, k?.revenue_total, Wallet, "/admin/payments", true],
   ];
-  const queues: [string, number | undefined, string, typeof Bell][] = [
-    [x.queues.payments, k?.payments_to_review, "/admin/payments", CreditCard],
-    [x.queues.refunds, k?.refunds_due, "/admin/payments", CreditCard],
-    [x.queues.verification, k?.docs_pending, "/admin/verification?tab=docs", ShieldCheck],
-    [x.queues.changes, k?.changes_pending, "/admin/verification?tab=changes", UserCog],
-    [x.queues.media, k?.media_pending, "/admin/verification?tab=media", Image],
-    [x.queues.reviews, k?.reviews_pending, "/admin/quality", Star],
-    [x.queues.posts, k?.posts_review, "/admin/posts", Megaphone],
-    [x.queues.matches, k?.matches_open, "/admin/matches", Zap],
-    [x.queues.trials, k?.trials_disputed, "/admin/quality", Star],
-    [x.queues.support, k?.support_open, "/admin/support", Headphones],
-    [x.queues.messages, k?.messages_unread, "/admin/messages", MessageCircle],
-    [bn ? "MyNotes-এ নতুন নোট যাচাই" : "New notes to review", k?.notes_pending, "/admin/mynotes", BookOpen],
-    [bn ? "লেখকদের টাকা পাঠানো বাকি" : "Writer payouts to send", k?.payouts_pending, "/admin/mynotes", CreditCard],
-  ];
-  const open = queues.filter(([, n]) => n);
-  const sections: [string, string, typeof Bell][] = [
-    [x.sections.users, "/admin/users", Users],
-    [x.sections.verification, "/admin/verification", BadgeCheck],
-    [x.sections.moderation, "/admin/moderation", FileSearch],
-    [x.sections.payments, "/admin/payments", CreditCard],
-    [x.sections.matches, "/admin/matches", Zap],
-    [x.sections.posts, "/admin/posts", Megaphone],
-    [x.sections.quality, "/admin/quality", Star],
-    [x.sections.messages, "/admin/messages", MessageCircle],
-    [x.sections.support, "/admin/support", Headphones],
-    [x.sections.broadcast, "/admin/broadcast", Bell],
-    [x.sections.mathsprint, "/admin/mathsprint", Calculator],
-    [x.sections.mynotes, "/admin/mynotes", BookOpen],
-    [x.sections.content, "/admin/content", LayoutDashboard],
-    [x.sections.settings, "/admin/settings", Settings],
-    [x.sections.audit, "/admin/audit", History],
-  ];
+  const board = useBoard(), open = useWaiting(board);
   const [feed, setFeed] = useState<Ev[] | null>(null);
   useEffect(() => {
     const load = () => rpc<Ev[]>("admin_activity", { _limit: 6 }).then((r) => setFeed((r ?? []).slice(0, 6)));
@@ -133,29 +101,29 @@ export default function AdminHome() {
 
   return (
     <AdminPage title={x.title} hideTitle>
-      <Hero todo={k ? open.reduce((a, [, n]) => a + n!, 0) : null} first={open[0] && { label: open[0][0], to: open[0][2] }} signups={k?.signups_7d ?? null} />
-      <Card tint={open.length ? "rose" : "mint"}>
-        <CardBody>
-          <h2 className="text-xl">{x.needsAttention}</h2>
-          {!k ? (
-            <div className="mt-4 h-12 animate-pulse rounded-2xl bg-text/6" />
-          ) : open.length === 0 ? (
-            <p className="mt-3 font-bold">{x.nothing}</p>
-          ) : (
-            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-              {open.map(([label, n, to, Icon]) => (
-                <li key={label}>
-                  <Link to={href(to)} className="flex items-center gap-3 rounded-2xl bg-surface/70 px-4 py-3 hover:bg-surface">
-                    <Icon className="size-5 shrink-0 text-primary" aria-hidden />
-                    <span className="min-w-0 flex-1 font-bold">{label}</span>
-                    <span className="tabular rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold text-on-primary">{formatNumber(n!, locale)}</span>
+      <Hero todo={open && open.reduce((a, q) => a + q.n, 0)} first={open?.[0] && { label: open[0].label, to: open[0].to }} signups={k?.signups_7d ?? null} />
+      {open && open.length > 0 && (
+        <Card tint="rose">
+          <CardBody>
+            <h2 className="text-xl">{x.needsAttention}</h2>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {open.map((q) => (
+                <li key={q.key}>
+                  <Link to={href(q.to)} className="flex items-center gap-3 rounded-2xl bg-surface/70 px-4 py-3 hover:bg-surface">
+                    <q.icon className="size-5 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0 flex-1"><b className="block">{q.label}</b><span className="text-sm text-muted">{q.state}</span></span>
+                    <span className="tabular rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold text-on-primary">{formatNumber(q.n, locale)}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          )}
-        </CardBody>
-      </Card>
+          </CardBody>
+        </Card>
+      )}
+      <section className="grid gap-3">
+        <div><h2 className="text-2xl">{bn ? "সব feature এক নজরে" : "Every feature at a glance"}</h2><p className="text-muted">{bn ? "যে সংখ্যায় চাপ দেবেন, ঠিক সেই তালিকাটা খুলবে।" : "Press a number to open exactly that list."}</p></div>
+        <Board data={board} />
+      </section>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, n, Icon, to, money]) => (
@@ -193,20 +161,6 @@ export default function AdminHome() {
         </div>
         {feed ? <ActivityList rows={feed} /> : <div className="h-40 animate-pulse rounded-[22px] bg-text/6" />}
       </section>
-
-      <Stagger step={0.03} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:hidden">
-        {sections.map(([label, to, Icon]) => (
-          <Card key={to}>
-            <Link to={href(to)} className="group flex items-center gap-3 p-4">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1 font-bold">{label}</span>
-              <ArrowRight className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-1" aria-hidden />
-            </Link>
-          </Card>
-        ))}
-      </Stagger>
     </AdminPage>
   );
 }

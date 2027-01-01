@@ -55,7 +55,7 @@ export function queueMail(c: Ctx, n: Row) {
 
 export interface Mail { id: string; to: string; token: string; name: string | null; items: { title: string; body: string; link: string }[]; ids: string[] }
 export const dailyLimit = (c: Ctx) => Math.min(Number(c.db.get("platform_settings", { key: "notifications" })?.value?.daily_limit) || 80, 95);
-export const sentToday = (c: Ctx) => c.db.val<number>("SELECT count(DISTINCT mail_id) FROM email_outbox WHERE sent_at > ?", plus(c, -DAY))!;
+export const sentToday = (c: Ctx) => c.db.val<number>("SELECT count(DISTINCT mail_id) FROM email_outbox WHERE sent_at > ?", plus(c, -DAY))! + c.db.count("support_mails", ["sent_at > ?", plus(c, -DAY)]);
 
 /** Takes the next mail that is due: everything waiting for one person goes in a single mail. `only` limits the receivers (test copy). */
 export function takeMail(c: Ctx, only: string | null): Mail | null {
@@ -80,7 +80,7 @@ export function doneMail(c: Ctx, m: Mail, error: string | null) {
 }
 /** When the queue next needs a look, in ms from now; null when it is empty. */
 export function mailDue(c: Ctx): number | null {
-  const at = c.db.val<string>("SELECT min(send_after) FROM email_outbox WHERE status = 'queued'");
+  const at = c.db.val<string>("SELECT min(at) FROM (SELECT min(send_after) AS at FROM email_outbox WHERE status = 'queued' UNION ALL SELECT min(coalesce(tried_at, created_at)) FROM support_mails WHERE status = 'queued')");
   return at === null ? null : Math.max(0, Date.parse(at) - Date.parse(c.db.now));
 }
 /** Password mails are sent at once, outside the queue; this keeps them in the log. The link is never stored. */

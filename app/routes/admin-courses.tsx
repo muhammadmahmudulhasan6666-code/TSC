@@ -5,7 +5,7 @@ import { teachText } from "~/content/courses";
 import { useLocale } from "~/i18n";
 import { type TeachCourse, type TeachLesson, chapters, lessonUrl } from "~/lib/courses";
 import { formatNumber, formatTaka } from "~/lib/format";
-import { AdminPage, Spinner, Stats, Tabs, act, rpc } from "~/components/admin/kit";
+import { AdminPage, Spinner, Stats, Tabs, act, rpc, useTab } from "~/components/admin/kit";
 import { useSubject } from "~/components/courses/card";
 import { CoursePlayer, YouTube } from "~/components/courses/player";
 import { Button } from "~/components/ui/button";
@@ -20,7 +20,7 @@ const work = (c: TeachCourse) => c.status === "pending" || !!c.changes || (["liv
 
 /** Every lesson can be watched here before anyone else sees it. */
 export default function AdminCourses() {
-  const { locale, href } = useLocale(), x = teachText(locale), subject = useSubject(), n = (v: number) => formatNumber(v, locale), [d, setD] = useState<Data | null>(null), [tab, setTab] = useState<"queue" | "all">("queue"), [see, setSee] = useState<string | null>(null);
+  const { locale, href } = useLocale(), x = teachText(locale), subject = useSubject(), n = (v: number) => formatNumber(v, locale), [d, setD] = useState<Data | null>(null), [tab, setTab] = useTab(["queue", "live", "all"] as const, "queue"), [see, setSee] = useState<string | null>(null);
   const load = useCallback(() => rpc<Data>("admin_courses").then(setD), []);
   useEffect(() => {
     load();
@@ -32,11 +32,11 @@ export default function AdminCourses() {
   };
   const Pair = ({ fn, id }: { fn: string; id: string }) => <span className="flex gap-2"><Button size="sm" onClick={() => run(fn, id, true)}><Check aria-hidden />{x.yes}</Button><Button size="sm" variant="secondary" onClick={() => run(fn, id, false)}><X aria-hidden />{x.no}</Button></span>;
   const label: Record<string, string> = { title: x.name, about: x.about, goals_text: x.goals, subject: x.subject, level: x.level, price_bdt: x.price };
-  const rows = d.courses.filter((c) => tab === "all" || work(c));
+  const rows = d.courses.filter((c) => tab === "all" || (tab === "live" ? c.status === "live" : work(c)));
   return (
     <AdminPage title={x.admin}>
       <Stats items={[[x.sold, formatTaka(d.sold_bdt, locale)], [x.tsc, formatTaka(d.tsc_bdt, locale)], [x.used, `${n(Math.round((d.used_bytes / 2 ** 30) * 10) / 10)} / ${n(d.room_bytes / 2 ** 30)} GB`, d.used_bytes > d.room_bytes * 0.8]]} />
-      <Tabs value={tab} onChange={setTab} items={[["queue", x.queue, d.courses.filter(work).length], ["all", x.all]]} />
+      <Tabs value={tab} onChange={setTab} items={[["queue", x.queue, d.courses.filter(work).length], ["live", "Live", d.courses.filter((c) => c.status === "live").length], ["all", x.all, d.courses.length]]} />
       {!rows.length && <Card><CardBody className="py-10 text-center text-muted">{x.empty}</CardBody></Card>}
       {rows.map((c) => (
         <Card key={c.id}><CardBody className="grid gap-4">

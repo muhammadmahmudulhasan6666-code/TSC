@@ -1,6 +1,7 @@
 // Every function the site can call, who may call it, sign-in, and the timed jobs.
 import type { Row } from "./db.ts";
 import { account, newUserRows, qualifyReferrals } from "./account.ts";
+import { board } from "./board.ts";
 import { admin, autoUnsuspend } from "./admin.ts";
 import { alertAdmins, control, SETTING_DEFAULTS, settingOr, tellAdmins } from "./control.ts";
 import { companions } from "./companions.ts";
@@ -13,8 +14,10 @@ import { sprint } from "./sprint.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
 import { mcq } from "./mcq.ts";
+import { notes } from "./notes.ts";
 import { pro, proTick } from "./pro.ts";
 import { review } from "./review.ts";
+import { support } from "./support.ts";
 import { suggest } from "./suggest.ts";
 import { teachers } from "./teachers.ts";
 import { expirePosts, trialTick, tuition } from "./tuition.ts";
@@ -46,7 +49,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, companions, content, control, courses, guard, league, mathsprint, mcq, money, pro, review, schools, sprint, suggest, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, board, companions, content, control, courses, guard, league, mathsprint, mcq, money, notes, pro, review, schools, sprint, suggest, support, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(

@@ -5,16 +5,16 @@ import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import { TextField } from "~/components/auth/parts";
-import { AdminPage, Spinner, Stats, Tabs, act, rpc } from "~/components/admin/kit";
+import { AdminPage, Spinner, Stats, Tabs, act, rpc, useTab } from "~/components/admin/kit";
 import { type School, placeLine } from "~/components/site/school-picker";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
 export const meta = () => [{ title: "Quiz Vault: TSC Admin" }, { name: "robots", content: "noindex" }];
 
-interface Q { id?: string; subject: string; topic: string | null; q: string; options: string[]; answer: number; explain: string | null; is_active: number | boolean; reports?: number }
+interface Q { id?: string; subject: string; topic: string | null; q: string; options: string[]; answer: number; explain: string | null; check_pick?: number | null; is_active: number | boolean; reports?: number }
 interface Data {
-  counts: { subject: string; active: number; total: number; reported: number; pending: number }[];
+  counts: { subject: string; active: number; total: number; reported: number; pending: number; checking: number }[];
   pending: Q[];
   week: { runs: number; players: number; schools: { name: string; score: number; players: number }[] };
   questions: Q[];
@@ -59,7 +59,7 @@ export default function AdminLeague() {
   const { locale } = useLocale();
   const bn = locale === "bn", x = leagueText(locale), n = (v: number) => formatNumber(v ?? 0, locale), ok = bn ? "হয়ে গেছে" : "Done";
   const [d, setD] = useState<Data | null>(null);
-  const [tab, setTab] = useState<"review" | "questions" | "schools">("review");
+  const [tab, setTab] = useTab(["review", "questions", "schools"] as const, "review");
   const [subject, setSubject] = useState("math");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Q | null>(null);
@@ -102,13 +102,18 @@ export default function AdminLeague() {
               [bn ? "ভুল বলে জানানো প্রশ্ন" : "Reported questions", n(d.counts.reduce((a, c) => a + c.reported, 0)), d.counts.some((c) => c.reported > 0)],
             ]}
           />
-          <Tabs value={tab} onChange={setTab} items={[["review", bn ? "আপনার হ্যাঁ / না" : "Your yes / no", d.counts.reduce((a, c) => a + (c.pending ?? 0), 0)], ["questions", bn ? "প্রশ্নভান্ডার" : "Questions"], ["schools", bn ? "প্রতিষ্ঠানের নাম" : "School names", d.schools.length]]} />
+          <Tabs value={tab} onChange={setTab} items={[["review", bn ? "যাচাই engine" : "Checking engine", d.counts.reduce((a, c) => a + (c.pending ?? 0), 0)], ["questions", bn ? "প্রশ্নভান্ডার" : "Questions"], ["schools", bn ? "প্রতিষ্ঠানের নাম" : "School names", d.schools.length]]} />
           {tab === "review" ? (
             <Card>
               <CardBody className="grid gap-4">
-                <Tabs value={subject} onChange={setSubject} items={CODES.map((s) => [s, x.subjects[s][1], count(s)?.pending] as [string, string, number])} />
+                <div className="rounded-2xl bg-brand-soft p-4 text-brand">
+                  <b className="block text-lg">{bn ? "প্রশ্ন যাচাই engine নিজেই করে" : "The engine checks every question itself"}</b>
+                  {bn ? "আমাদের উত্তর না দেখে engine প্রশ্নটা নিজে সমাধান করে। মিললে সাথে সাথে live, না মিললে আবার দেখে। তবুও না মিললে তবেই এখানে আসে।" : "It solves each question without seeing our answer. A match goes live, a mismatch gets a second look, and only what still differs comes here."}
+                  {d.counts.some((c) => c.checking > 0) && <b className="block">{bn ? `এখন দেখছে ${n(d.counts.reduce((a, c) => a + c.checking, 0))}টা` : `Checking ${d.counts.reduce((a, c) => a + c.checking, 0)} now`}</b>}
+                </div>
+                {d.counts.some((c) => c.pending > 0) && <Tabs value={subject} onChange={setSubject} items={CODES.map((s) => [s, x.subjects[s][1], count(s)?.pending] as [string, string, number])} />}
                 {d.pending.length === 0 ? (
-                  <p className="py-8 text-center text-muted">{bn ? "এই বিষয়ে যাচাই বাকি নেই। অন্য বিষয় দেখুন।" : "Nothing to check in this subject."}</p>
+                  <p className="py-8 text-center text-muted">{bn ? "আপনার জন্য কিছু বাকি নেই।" : "Nothing is left for you."}</p>
                 ) : (
                   <div className="grid gap-4">
                     <p className="text-sm text-muted">{bn ? `বাকি ${n(d.pending.length)}টা। হ্যাঁ দিলেই প্রশ্নটা Quiz Vault-এ চলে যাবে।` : `${n(d.pending.length)} left. Yes puts the question in the Quiz Vault.`}</p>
@@ -118,6 +123,7 @@ export default function AdminLeague() {
                       <ul className="grid gap-2 sm:grid-cols-2">
                         {d.pending[0].options.map((o, i) => <li key={i} className={cn("rounded-2xl px-4 py-2.5", i === d.pending[0].answer ? "bg-brand-soft font-bold text-brand ring-1 ring-brand/40" : "bg-text/5")}>{"ABCDE"[i]}. {o}</li>)}
                       </ul>
+                      {typeof d.pending[0].check_pick === "number" && <p className="font-bold text-gold">{bn ? "Engine বলছে: " : "The engine says: "}{d.pending[0].check_pick < 0 ? (bn ? "কোনোটাই ঠিক না" : "none is right") : "ABCDE"[d.pending[0].check_pick]}</p>}
                       {d.pending[0].explain && <p className="text-muted">{d.pending[0].explain}</p>}
                     </div>
                     <div className="flex flex-wrap gap-3">

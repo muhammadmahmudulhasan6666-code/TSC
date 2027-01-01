@@ -6,7 +6,7 @@ import { isAdminRole, useRequireAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { adminListPayments, adminMarkRefunded, adminPaymentCounts, adminResolveUnlockReport, adminReviewPayment, adminUnlockReports, type AdminPayment, type PersonCard, type UnlockReport } from "~/lib/money";
 import { cn } from "~/lib/cn";
-import { AdminPage, CsvButton, rpc } from "~/components/admin/kit";
+import { AdminPage, CsvButton, rpc, useTab } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
@@ -20,7 +20,7 @@ export default function AdminPayments() {
   const x = t.adminPay;
   const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useTab(TABS, "pending");
   const [rows, setRows] = useState<AdminPayment[] | null>(null);
   const [counts, setCounts] = useState<{ pending_with_proof: number; pending_no_proof: number; refund_due: number; reported: number } | null>(null);
   const [reports, setReports] = useState<UnlockReport[]>([]);

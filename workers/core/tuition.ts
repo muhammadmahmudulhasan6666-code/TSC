@@ -98,7 +98,7 @@ export const tuition: Record<string, (c: Ctx, a: any) => any> = {
     if (!isAdmin(c)) return null;
     return c.db.all(
       `SELECT p.id, p.code, p.status, p.curriculum, p.level, p.subjects, p.mode, p.district, p.thana, p.budget_min, p.budget_max, p.note, p.moderation_reason, p.hand_raise_count, p.created_at, p.expires_at, au.email, p.author_id
-       FROM tuition_posts p JOIN auth_users au ON au.id = p.author_id WHERE ?1 = 'all' OR p.status = ?1 ORDER BY p.created_at DESC LIMIT ?2`, a._status ?? "pending_review", Math.min(a._limit ?? 50, 200),
+       FROM tuition_posts p JOIN auth_users au ON au.id = p.author_id WHERE ?1 = 'all' OR p.status = ?1 OR (?1 = 'expired' AND p.status IN ('closed', 'filled')) OR (?1 = 'rejected' AND p.status = 'removed') ORDER BY p.created_at DESC LIMIT ?2`, a._status ?? "pending_review", Math.min(a._limit ?? 50, 200),
     ).map(({ author_id, ...p }) => ({ ...p, author: card(c, author_id) }));
   },
   admin_set_post_note(c, a) {
@@ -154,7 +154,7 @@ export const tuition: Record<string, (c: Ctx, a: any) => any> = {
     if (!isAdmin(c)) return null;
     return c.db.all(
       `SELECT m.*, m.mode AS mode_text, au.email FROM smart_match_requests m JOIN auth_users au ON au.id = m.requester_id
-       WHERE (?1 = 'open' AND m.status IN ('searching', 'replacement_requested', 'payment_review')) OR ?1 = 'all' OR m.status = ?1 ORDER BY m.created_at`, a._status ?? "open",
+       WHERE (?1 = 'open' AND m.status IN ('searching', 'replacement_requested', 'payment_review')) OR ?1 = 'all' OR (?1 = 'done' AND m.teacher_1 IS NOT NULL) OR m.status = ?1 ORDER BY m.created_at`, a._status ?? "open",
     ).map((m) => ({ ...m, requester: card(c, m.requester_id), t1: m.teacher_1 && card(c, m.teacher_1), t2: m.teacher_2 && card(c, m.teacher_2) }));
   },
   admin_assign_match(c, a) {

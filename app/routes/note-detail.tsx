@@ -13,6 +13,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
 import { StarInput } from "./review-new";
 import { NoteCover } from "~/components/notes/note-card";
+import { ShareLinks } from "~/components/site/share-links";
 
 export const meta = () => [{ title: "MyNotes | TSC" }];
 
@@ -28,6 +29,7 @@ export default function NoteDetail() {
   const [d, setD] = useState<{ note: N; reviews: N[] } | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState<string | null>(null);
   const load = () =>
     Promise.resolve(me ? rpc("get_note", { _code: code }).then((r) => r.data) : publicRpc<N>("get_note", { _code: code }))
       .then((r: any) => setD(r?.note ? r : null))
@@ -40,7 +42,13 @@ export default function NoteDetail() {
   if (d === undefined) return <div className="grid min-h-[60svh] place-items-center text-primary"><Loader2 className="size-8 animate-spin" aria-hidden /></div>;
   if (d === null) return <p className="container-page py-24 text-center text-muted">404</p>;
   const n = d.note;
-  const owned = n.my_purchase === "paid" || n.is_mine;
+  const owned = n.my_purchase === "paid" || n.is_mine, free = n.price_bdt === 0, bn = locale === "bn", stars = rating || n.my_rating?.rating || 0;
+  const link = `https://tscmmh.bd${href(`/mynotes/${n.code}`)}`;
+  const rate = () => rpc("review_note", { _code: n.code, _rating: stars, _comment: (comment ?? n.my_rating?.comment ?? "").trim() || null }).then(({ error }) => {
+    if (error) return void toast.error(t.auth.genericError);
+    toast.success(bn ? "আপনার rating যোগ হয়েছে" : "Your rating is in");
+    load();
+  });
 
   async function buy() {
     if (!me) return navigate(`${href("/login")}?next=${encodeURIComponent(href(`/mynotes/${code}`))}`);
@@ -91,15 +99,15 @@ export default function NoteDetail() {
                 {n.class_level && <span>{n.class_level}</span>}
                 {n.pages && <span>{formatNumber(n.pages, locale)} {x.pages}</span>}
                 <span className="inline-flex items-center gap-1"><ShoppingBag className="size-4" aria-hidden />{formatNumber(n.sales_count, locale)} {x.sold}</span>
-                <button type="button" className="inline-flex items-center gap-1" onClick={() => me && rpc("toggle_love", { _type: "note", _id: n.id }).then(load)}>
-                  <Heart className="size-4" aria-hidden />
+                <button type="button" className="inline-flex items-center gap-1" aria-pressed={!!n.loved} aria-label={bn ? "পছন্দ" : "Love"} onClick={() => (me ? rpc("toggle_love", { _type: "note", _id: n.id }).then(load) : navigate(`${href("/login")}?next=${encodeURIComponent(href(`/mynotes/${n.code}`))}`))}>
+                  <Heart className={n.loved ? "size-4 fill-primary text-primary" : "size-4"} aria-hidden />
                   {formatNumber(n.love_count, locale)}
                 </button>
-                {n.rating_avg && <span className="inline-flex items-center gap-1"><Star className="size-4 fill-gold text-gold" aria-hidden />{formatNumber(Number(n.rating_avg), locale)}</span>}
+                {Number(n.rating_avg) > 0 && <span className="inline-flex items-center gap-1"><Star className="size-4 fill-gold text-gold" aria-hidden />{formatNumber(Number(n.rating_avg), locale)}</span>}
               </div>
             </div>
             <div className="grid gap-2 sm:min-w-56">
-              {!owned && <p className="tabular text-4xl font-bold text-primary">{formatTaka(n.price_bdt, locale)}</p>}
+              {!owned && <p className="tabular text-4xl font-bold text-primary">{free ? "Free" : formatTaka(n.price_bdt, locale)}</p>}
               {owned ? (
                 <Button size="lg" onClick={read} disabled={busy}>
                   {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
@@ -109,8 +117,8 @@ export default function NoteDetail() {
                 <span className="rounded-2xl bg-gold-soft p-3 text-center font-bold text-gold">{t.ms.paymentReview}</span>
               ) : (
                 <Button size="lg" onClick={buy} disabled={busy}>
-                  {busy ? <Loader2 className="animate-spin" aria-hidden /> : <ShoppingBag aria-hidden />}
-                  {x.buy}
+                  {busy ? <Loader2 className="animate-spin" aria-hidden /> : free ? <BookOpen aria-hidden /> : <ShoppingBag aria-hidden />}
+                  {free ? (bn ? "Free-তে পড়ুন" : "Read for free") : x.buy}
                 </Button>
               )}
               {n.preview_url && (
@@ -125,7 +133,15 @@ export default function NoteDetail() {
           </CardBody>
         </Card>
       </Reveal>
-      <Card tint="mint">
+      {n.status === "live" && (
+        <Card>
+          <CardBody className="grid gap-3">
+            <h2 className="text-xl">{free ? (bn ? "বন্ধুদেরও পড়তে দিন" : "Let your friends read it too") : bn ? "যার কাজে লাগবে তাকে জানান" : "Tell someone who needs it"}</h2>
+            <ShareLinks url={link} text={free ? (bn ? `${n.title}: TSC-তে পুরো নোটটা free` : `${n.title}: the whole note is free on TSC`) : n.title} />
+          </CardBody>
+        </Card>
+      )}
+      {!free && <Card tint="mint">
         <CardBody className="grid gap-3">
           <h2 className="flex items-center gap-2 text-xl"><ShieldCheck className="size-5 text-brand" aria-hidden />{x.whatYouGet}</h2>
           <ul className="grid gap-2 sm:grid-cols-2">
@@ -139,7 +155,7 @@ export default function NoteDetail() {
             <Link to={href("/refund-policy")} className="font-bold text-primary hover:underline">Refund Policy</Link>
           </p>
         </CardBody>
-      </Card>
+      </Card>}
       {n.description && (
         <Card>
           <CardBody>
@@ -157,13 +173,15 @@ export default function NoteDetail() {
         <CardBody className="grid gap-4">
           <h2 className="text-xl">{t.review.sectionTitle}</h2>
           {n.my_purchase === "paid" && (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface/70 p-3">
-              <span className="font-bold">{x.rate}</span>
-              <StarInput value={rating} size={26} label={x.rate} onChange={(r) => { setRating(r); rpc("review_note", { _code: n.code, _rating: r }).then(() => { toast.success(t.account.saved); load(); }); }} />
+            <div className="grid gap-3 rounded-2xl bg-surface/70 p-4">
+              <b>{n.my_rating ? (bn ? "আপনার rating, চাইলে বদলাতে পারেন" : "Your rating; change it any time") : bn ? "নোটটা কেমন লাগল?" : "How was this note?"}</b>
+              <StarInput value={stars} size={30} label={x.rate} onChange={setRating} />
+              <textarea rows={2} maxLength={500} value={comment ?? n.my_rating?.comment ?? ""} onChange={(e) => setComment(e.target.value)} placeholder={bn ? "কী ভালো লাগল, কী থাকলে আরও ভালো হতো" : "What helped, and what would make it better"} aria-label={bn ? "মন্তব্য" : "Comment"} className="w-full rounded-[14px] border border-border-strong bg-surface p-3 focus:border-primary focus:outline-none" />
+              <Button size="sm" className="justify-self-start" disabled={!stars} onClick={rate}>{x.rate}</Button>
             </div>
           )}
           {d.reviews.length === 0 ? (
-            <p className="text-muted">—</p>
+            <p className="text-muted">{bn ? "এখনো কেউ rating দেয়নি। পড়ে প্রথম rating-টা আপনিই দিন।" : "No ratings yet. Read it and leave the first one."}</p>
           ) : (
             <ul className="grid gap-3">
               {d.reviews.map((r, i) => (
@@ -187,10 +205,10 @@ export default function NoteDetail() {
       {!owned && n.my_purchase !== "payment_review" && (
         <div className="sticky-buy fixed inset-x-0 bottom-[calc(var(--tabbar-h,0px)+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface/95 px-4 py-3 sm:hidden">
           <div className="mx-auto flex max-w-4xl items-center justify-between gap-3">
-            <span className="tabular text-2xl font-bold text-primary">{formatTaka(n.price_bdt, locale)}</span>
+            <span className="tabular text-2xl font-bold text-primary">{free ? "Free" : formatTaka(n.price_bdt, locale)}</span>
             <Button onClick={buy} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" aria-hidden /> : <ShoppingBag aria-hidden />}
-              {x.buy}
+              {busy ? <Loader2 className="animate-spin" aria-hidden /> : free ? <BookOpen aria-hidden /> : <ShoppingBag aria-hidden />}
+              {free ? (bn ? "Free-তে পড়ুন" : "Read for free") : x.buy}
             </Button>
           </div>
         </div>

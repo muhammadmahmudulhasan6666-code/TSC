@@ -110,6 +110,29 @@ ${items}</td></tr>
 }
 export const sendNews = (key: string, m: Mail, origin: string, whatsapp: string) => send(key, { to: [m.to], ...newsMail(m, origin, whatsapp) }, m.id);
 
+/** An answer a person wrote, to anyone who asked Support. Only our own addresses become links. */
+export function letterMail(l: { subject: string; body: string }, origin: string, whatsapp: string) {
+  const font = "font-family:Kalpurush,'Noto Serif Bengali','Noto Sans Bengali','Times New Roman',Times,serif";
+  const body = esc(l.body).replace(/https:\/\/tscmmh\.bd[\w\-/.?=]*[\w/]/g, (u) => `<a href="${u}" style="color:#c90f3b;font-weight:700">${u.replace("https://", "")}</a>`);
+  const html = `<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(l.subject)}</title></head>
+<body style="margin:0;padding:0;background:#1a0b10;${font};color:#1b1214">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1a0b10" style="background-color:#1a0b10;background-image:linear-gradient(155deg,#0f0a0b 0%,#7a0c28 48%,#0a4a37 100%)"><tr><td align="center" style="padding:36px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:22px;overflow:hidden;border:1px solid #f3d9b0">
+<tr><td align="center" bgcolor="#120c0d" style="background:#120c0d;padding:22px 24px 18px">
+<a href="${origin}"><img src="${LOGO}" width="68" height="68" alt="TSC" style="display:block;border:0;border-radius:17px"></a>
+<p style="margin:12px 0 0;font-size:12px;letter-spacing:3px;color:#f3c9c4;font-weight:700">TRUST &middot; SUCCESS &middot; CARE</p></td></tr>
+<tr><td height="4" bgcolor="#d9103f" style="background:linear-gradient(90deg,#d9103f,#ff8a5c,#17b884);font-size:0;line-height:4px">&nbsp;</td></tr>
+<tr><td style="padding:28px 28px 20px"><p style="margin:0;font-size:17px;line-height:1.75;white-space:pre-line">${body}</p></td></tr>
+<tr><td align="center" style="padding:4px 28px 26px"><a href="https://wa.me/${whatsapp}" style="font-size:16px;font-weight:700;color:#0b7a43;text-decoration:none">WhatsApp-এ কথা বলুন &rarr;</a></td></tr>
+</table>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.8;color:#f3d9d2">TSC Support &middot; <a href="${origin}" style="color:#ffffff">tscmmh.bd</a><br>আপনি TSC-র Support-এ লিখেছিলেন, তাই এই email।</p>
+</td></tr></table></body></html>`;
+  return { subject: l.subject, html, text: `${l.body}\n\nWhatsApp: https://wa.me/${whatsapp}` };
+}
+export const sendLetter = (key: string, l: { id: string; to: string; subject: string; body: string }, origin: string, whatsapp: string, reply: string | null) =>
+  send(key, { to: [l.to], ...(reply ? { reply_to: reply } : {}), ...letterMail(l, origin, whatsapp) }, l.id);
+
 /**
  * Wakes the given browsers. The push itself carries no content: the service worker then asks our own API for the latest
  * notification, so nothing personal passes through the push services. Returns the addresses that no longer exist.

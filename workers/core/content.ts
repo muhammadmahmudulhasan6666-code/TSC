@@ -11,10 +11,6 @@ const SELLER = `coalesce(n.byline, t.full_name, s.full_name) AS seller_name, CAS
   FROM notes n LEFT JOIN teacher_profiles t ON t.user_id = n.seller_id LEFT JOIN student_profiles s ON s.user_id = n.seller_id`;
 const noteBy = (c: Ctx, code: any) => c.db.get("notes", ["upper(code) = upper(?)", str(code)]);
 const balance = (c: Ctx, user: string | null) => c.db.val<number>("SELECT coalesce(sum(amount_bdt), 0) FROM note_ledger WHERE seller_id = ?", user)!;
-const price10 = (v: any) => {
-  const n = num(v);
-  return n === null ? fail("price required", "TS422") : Math.round(n / 10) * 10;
-};
 
 export const content: Record<string, (c: Ctx, a: any) => any> = {
   // ── Store ──
@@ -41,12 +37,14 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
   },
   get_note(c, a) {
     const n = c.db.one(
-      `SELECT n.id, n.code, n.title, n.description, n.item_type, n.subject, n.class_level, n.language, n.pages, n.price_bdt, n.preview_url, n.cover_url, n.sales_count, n.love_count, n.rating_avg, n.status, n.created_at, n.seller_id, ${SELLER}
+      `SELECT n.id, n.code, n.title, n.description, n.item_type, n.subject, n.class_level, n.language, n.pages, n.price_bdt, n.preview_url, n.cover_url, n.sales_count, n.view_count, n.love_count, n.rating_avg, n.status, n.created_at, n.seller_id, ${SELLER}
        WHERE upper(n.code) = upper(?)`, str(a._code));
     if (!n || (n.status !== "live" && n.seller_id !== c.uid && !isAdmin(c))) return null;
-    const { seller_id, ...note } = n, p = c.uid ? c.db.get("note_purchases", { note_id: n.id, buyer_id: c.uid }) : null;
+    const mine = c.uid ? c.db.get("note_reviews", { note_id: n.id, buyer_id: c.uid }) : null;
+    if (n.status === "live" && n.seller_id !== c.uid && !isAdmin(c)) c.db.update("notes", { view_count: n.view_count + 1 }, { id: n.id });
+    const { seller_id, view_count, ...note } = n, p = c.uid ? c.db.get("note_purchases", { note_id: n.id, buyer_id: c.uid }) : null;
     return {
-      note: { ...note, my_purchase: p?.status ?? null, my_payment_request: p?.payment_request_id ?? null, is_mine: c.uid ? seller_id === c.uid : null },
+      note: { ...note, my_purchase: p?.status ?? null, my_payment_request: p?.payment_request_id ?? null, is_mine: c.uid ? seller_id === c.uid : null, loved: !!c.uid && c.db.has("content_loves", { content_type: "note", content_id: n.id, user_id: c.uid }), my_rating: mine && { rating: mine.rating, comment: mine.comment } },
       reviews: c.db.all("SELECT r.rating, r.comment, r.created_at, s.full_name FROM note_reviews r LEFT JOIN student_profiles s ON s.user_id = r.buyer_id WHERE r.note_id = ? AND r.status = 'approved' ORDER BY r.created_at DESC", n.id)
         .map(({ full_name, ...r }) => ({ ...r, name: (full_name ?? "TSC").split(" ")[0] })),
     };
@@ -66,6 +64,12 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     if (n.seller_id === me) fail("you own this note", "TS409");
     let p = D.get("note_purchases", { note_id: n.id, buyer_id: me });
     if (p && ["paid", "payment_review"].includes(p.status)) return { purchase_id: p.id, status: p.status };
+    if (n.price_bdt === 0) { // a free note opens at once, without a payment
+      const row = { amount_bdt: 0, share_pct: sharePct(c), seller_share_bdt: 0, platform_share_bdt: 0, status: "paid", paid_at: D.now };
+      p = p ? D.update("note_purchases", row, { id: p.id })[0] : D.insert("note_purchases", { note_id: n.id, buyer_id: me, ...row })!;
+      D.update("notes", { sales_count: n.sales_count + 1 }, { id: n.id });
+      return { purchase_id: p.id, status: "paid" };
+    }
     if (p?.payment_request_id && D.has("payment_requests", { id: p.payment_request_id, status: "pending" })) return { purchase_id: p.id, payment_request_id: p.payment_request_id };
     if (!p) {
       const pct = sharePct(c), share = round((n.price_bdt * pct) / 100);
@@ -76,19 +80,6 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     const pay = newPayment(c, { service_code: "note_purchase", ref_table: "note_purchases", ref_id: p.id, list_price_bdt: n.price_bdt, discount_bdt: off, amount_bdt: n.price_bdt - off, voucher_id: off > 0 ? v!.id : null });
     D.update("note_purchases", { payment_request_id: pay.id, status: pay.amount_bdt === 0 ? "payment_review" : "awaiting_payment" }, { id: p.id });
     return { purchase_id: p.id, payment_request_id: pay.id, amount_bdt: pay.amount_bdt };
-  },
-  submit_note(c, a) {
-    const me = mustLogin(c), p = a._p ?? {};
-    if (ne(p.full_key)) ownFile(c, p.full_key, "note");
-    noContact(words(p.title, p.description));
-    const row: Row = { title: str(p.title)?.trim(), description: nt(p.description), subject: str(p.subject), class_level: str(p.class_level), pages: int(p.pages), price_bdt: price10(p.price_bdt) };
-    let n: Row | undefined;
-    if (!ne(p.id)) n = c.db.insert("notes", { ...row, seller_id: me, item_type: p.item_type ?? "note", language: p.language ?? "bn", full_key: ne(p.full_key), status: "pending_review" })!;
-    else {
-      const old = c.db.get("notes", { id: p.id, seller_id: me }) ?? fail("not yours", "TS403");
-      n = c.db.update("notes", { ...row, item_type: p.item_type ?? old.item_type, language: p.language ?? old.language, full_key: ne(p.full_key) ?? old.full_key, status: old.status === "live" ? "live" : "pending_review" }, { id: old.id })[0];
-    }
-    return { id: n!.id, code: n!.code, status: n!.status };
   },
   review_note(c, a) {
     const D = c.db, n = noteBy(c, a._code);
@@ -110,7 +101,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     if (n.seller_id !== me && !isAdmin(c) && p?.status !== "paid") return null;
     if (p) D.update("note_purchases", { download_count: p.download_count + 1 }, { id: p.id });
     const name = (t: string) => D.val(`SELECT full_name FROM ${t} WHERE user_id = ?`, me);
-    return { key: n.full_key, title: n.title, code: n.code, email: D.val("SELECT email FROM auth_users WHERE id = ?", me), tsc_id: tscIdOf(c, me), name: name("student_profiles") ?? name("teacher_profiles") };
+    return { key: n.full_key, title: n.title, code: n.code, free: n.price_bdt === 0, email: D.val("SELECT email FROM auth_users WHERE id = ?", me), tsc_id: tscIdOf(c, me), name: name("student_profiles") ?? name("teacher_profiles") };
   },
   seller_dashboard(c) {
     const D = c.db, me = c.uid, sum = (q: string) => D.val(`SELECT coalesce(sum(amount_bdt), 0) FROM ${q}`, me);
@@ -210,33 +201,16 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     const m = c.db.update("community_comments", { status: "hidden" }, { id: a._id })[0];
     if (m) recount(c, m.post_id);
   },
-  admin_content_queue(c) {
+  /** `_status`: pending (default), approved, rejected or all. */
+  admin_content_queue(c, a) {
     if (!isAdmin(c)) return null;
+    const st = String(a._status ?? "pending"), is = (col = "status") => `(?1 = 'all' OR ${col} = ?1)`;
     const who = (k: string, to: string) => ({ [k]: u, ...r }: Row) => ({ ...r, [to]: card(c, u) });
     return {
-      materials: c.db.all("SELECT id, title, subject, file_url, status, created_at, uploader_id FROM free_materials WHERE status = 'pending' ORDER BY created_at DESC").map(who("uploader_id", "uploader")),
-      posts: c.db.all("SELECT id, category, body, image_url, pinned, status, created_at, user_id FROM community_posts WHERE status = 'pending' OR pinned ORDER BY created_at DESC").map(who("user_id", "author")).map((p: Row) => ({ ...p, found: c.db.val("SELECT why FROM guard_flags WHERE source = 'community_posts' AND ref = ?", p.id), reading: c.db.has("talk_queue", { ref: p.id }) })),
-      stories: c.db.all("SELECT id, student_name, achievement, institution, story, teacher_id FROM success_stories WHERE status = 'pending' ORDER BY created_at DESC").map(who("teacher_id", "teacher")),
+      materials: c.db.all(`SELECT id, title, subject, file_url, status, download_count, created_at, uploader_id FROM free_materials WHERE ${is()} ORDER BY created_at DESC LIMIT 200`, st).map(who("uploader_id", "uploader")),
+      posts: c.db.all(`SELECT id, category, body, image_url, pinned, status, created_at, user_id FROM community_posts WHERE ${is()} ORDER BY created_at DESC LIMIT 200`, st).map(who("user_id", "author")).map((p: Row) => ({ ...p, found: c.db.val("SELECT why FROM guard_flags WHERE source = 'community_posts' AND ref = ?", p.id), reading: c.db.has("talk_queue", { ref: p.id }) })),
+      stories: c.db.all(`SELECT id, student_name, achievement, institution, story, status, created_at, teacher_id FROM success_stories WHERE ${is()} ORDER BY created_at DESC LIMIT 200`, st).map(who("teacher_id", "teacher")),
     };
-  },
-  admin_notes_overview(c) {
-    if (!isAdmin(c)) return null;
-    const D = c.db;
-    return {
-      notes: D.all("SELECT id, code, title, status, price_bdt, sales_count, full_key, preview_url, featured, byline, subject, created_at, seller_id FROM notes ORDER BY created_at DESC").map(({ seller_id, ...n }) => ({ ...n, seller: card(c, seller_id) })),
-      payouts: D.all("SELECT id, amount_bdt, method, recipient_number, status, created_at, seller_id FROM note_payouts ORDER BY created_at DESC").map(({ seller_id, ...p }) => ({ ...p, seller: card(c, seller_id), balance: balance(c, seller_id) })),
-      sales_total: D.val("SELECT coalesce(sum(amount_bdt), 0) FROM note_purchases WHERE status = 'paid'"), platform_total: D.val("SELECT coalesce(sum(platform_share_bdt), 0) FROM note_purchases WHERE status = 'paid'"),
-    };
-  },
-  admin_review_note(c, a) {
-    mustAdmin(c);
-    const st = str(a._status), why = str(a._reason), old = c.db.get("notes", { id: a._id }) ?? fail("note not found");
-    c.db.update("notes", {
-      status: st ?? undefined, rejection_reason: st === "rejected" ? why : undefined, price_bdt: a._price ?? undefined, preview_url: ne(a._preview_url) ?? undefined, featured: a._featured ?? undefined,
-      byline: a._byline == null ? undefined : ne(a._byline), approved_at: st === "live" && old.approved_at === null ? c.db.now : undefined,
-    }, { id: old.id });
-    if (st) notify(c, old.seller_id, "mynotes", st === "live" ? "আপনার নোট এখন MyNotes-এ live" : st === "rejected" ? "নোট প্রকাশ করা যায়নি" : "নোটের status বদলেছে", why ?? old.title, { note: old.code });
-    audit(c, "note_reviewed", "notes", old.id, { status: st, price: a._price ?? null, reason: why });
   },
   admin_review_material(c, a) {
     mustAdmin(c);

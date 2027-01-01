@@ -1,6 +1,7 @@
-import { FileUp, Loader2, Pencil, Plus, Send, Wallet, X } from "lucide-react";
+import { Check, FileUp, Loader2, MessageSquare, Pencil, Plus, Send, Trash2, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { fairPrice } from "../../workers/core/labels";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { SUBJECTS } from "~/data/education";
@@ -16,12 +17,77 @@ import { Chips } from "~/components/ui/chips";
 import { FormError, TextField } from "~/components/auth/parts";
 import { Field, useOptions } from "~/components/posts/requirement-steps";
 import { Reveal } from "~/components/fx/reveal";
+import { NoteThread } from "~/components/notes/thread";
 
 export const meta = () => [{ title: "Sell notes | TSC" }, { name: "robots", content: "noindex" }];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;
-const blank = { id: "", title: "", description: "", item_type: "note", subject: "", class_level: "", pages: "", price_bdt: "100", full_key: "" };
+const blank = { id: "", title: "", description: "", item_type: "note", subject: "", class_level: "", pages: "", price_bdt: "100", full_key: "", message: "" };
+
+/** What a writer says yes to, every time a note is sent or a price agreed. */
+function Agree({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const { t, href, locale } = useLocale();
+  return (
+    <label className="flex items-start gap-3 text-sm font-medium">
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" checked={on} onChange={(e) => set(e.target.checked)} />
+      <span>{t.mod.ownWork} <Link to={href("/terms")} target="_blank" className="font-bold text-primary underline">{locale === "bn" ? "লেখকের চুক্তি (নিয়মাবলির ৭ নম্বর)" : "The writer agreement (Terms, section 7)"}</Link> {locale === "bn" ? "পড়েছি, রাজি আছি।" : "is read and accepted."}</span>
+    </label>
+  );
+}
+
+/** One note of the writer: where it stands, TSC's offer, and the whole conversation. */
+function MyNote({ n, share, open, edit, reload }: { n: R; share: number; open: boolean; edit: () => void; reload: () => void }) {
+  const { t, href, locale } = useLocale();
+  const x = t.mod, bn = locale === "bn";
+  const [agree, setAgree] = useState(false);
+  const [price, setPrice] = useState(String(n.offer_bdt ?? n.price_bdt));
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const say = async (_do: string, extra: R = {}) => {
+    if (findContact(text)) return void toast.error(t.account.errContact);
+    setBusy(true);
+    const { error } = await rpc("note_reply", { _note: n.id, _do, _text: text.trim() || null, ...extra });
+    setBusy(false);
+    if (error) return void toast.error(t.auth.genericError);
+    toast.success(bn ? "TSC জেনে গেছে" : "TSC has it");
+    setText("");
+    reload();
+  };
+  const [label, tone] = n.stage === "offer" ? [bn ? "TSC দাম প্রস্তাব করেছে" : "TSC made an offer", "bg-gold-soft text-gold"] : n.stage === "changes" ? [bn ? "একটু ঠিক করতে হবে" : "Needs a fix", "bg-gold-soft text-gold"] : n.stage === "counter" ? [bn ? "আপনার দাম TSC দেখছে" : "TSC is looking at your price", "bg-text/6 text-muted"] : n.next ? [bn ? "Live, নতুন version যাচাই হচ্ছে" : "Live, new version in review", "bg-brand-soft text-brand"] : n.stage === "withdrawn" ? [bn ? "আপনি তুলে নিয়েছেন" : "Withdrawn by you", "bg-text/6 text-muted"]
+    : [x.noteStatus[n.status as keyof typeof x.noteStatus], n.status === "live" ? "bg-brand-soft text-brand" : n.status === "rejected" || n.status === "takedown" ? "bg-danger/10 text-danger" : "bg-gold-soft text-gold"];
+  const get = (v: number) => formatTaka(Math.round((v * share) / 100), locale);
+  return (
+    <Card className={cn(open && "ring-2 ring-primary/40")}>
+      <CardBody className="grid gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          {n.status === "live" ? <Link to={href(`/mynotes/${n.code}`)} className="min-w-0 text-lg font-bold hover:underline">{n.title}</Link> : <b className="min-w-0 text-lg [overflow-wrap:anywhere]">{n.title}</b>}
+          <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", tone)}>{label}</span>
+        </div>
+        <p className="text-sm text-muted">{n.code} · {n.price_bdt ? formatTaka(n.price_bdt, locale) : "Free"} · {formatNumber(n.sales_count, locale)} {x.sold} · {formatNumber(n.view_count ?? 0, locale)} {bn ? "বার দেখা হয়েছে" : "views"}</p>
+        {n.rejection_reason && ["rejected", "takedown"].includes(n.status) && <p className="text-danger">{n.rejection_reason}</p>}
+        {n.stage === "offer" && (
+          <div className="grid gap-3 rounded-2xl bg-gold-soft p-4">
+            <p className="text-lg"><b>{bn ? `TSC-র প্রস্তাব ${formatTaka(n.offer_bdt, locale)}` : `TSC offers ${formatTaka(n.offer_bdt, locale)}`}</b><span className="block text-base">{bn ? `প্রতি বিক্রিতে আপনি পাবেন ${get(n.offer_bdt)}। রাজি হলে নোট সাথে সাথে live হবে।` : `You get ${get(n.offer_bdt)} per sale. Say yes and the note goes live at once.`}</span></p>
+            <Agree on={agree} set={setAgree} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button disabled={busy || !agree} onClick={() => say("accept", { _terms: true })}><Check aria-hidden />{bn ? "রাজি, live করুন" : "Yes, publish"}</Button>
+              <input type="number" min={0} max={5000} step={10} value={price} onChange={(e) => setPrice(e.target.value)} aria-label={bn ? "আপনার দাম" : "Your price"} className="tabular h-11 w-28 rounded-[14px] border border-border-strong bg-surface px-3 font-bold" />
+              <Button variant="secondary" disabled={busy || !agree || Number(price) === n.offer_bdt || price === ""} onClick={() => say("counter", { _price: Number(price), _terms: true })}>{bn ? "এই দাম চাই" : "I want this price"}</Button>
+            </div>
+          </div>
+        )}
+        <NoteThread steps={n.thread} />
+        <div className="flex flex-wrap gap-2">
+          <input value={text} maxLength={1500} onChange={(e) => setText(e.target.value)} placeholder={bn ? "TSC-কে কিছু লিখুন" : "Write to TSC"} aria-label={bn ? "TSC-কে কিছু লিখুন" : "Write to TSC"} className="h-11 min-w-0 flex-1 basis-52 rounded-[14px] border border-border-strong bg-surface/80 px-3 focus:border-primary focus:outline-none" />
+          <Button size="sm" variant="secondary" disabled={busy || !text.trim()} onClick={() => say("message")}><MessageSquare aria-hidden />{bn ? "পাঠান" : "Send"}</Button>
+          <Button size="sm" variant={n.stage === "changes" ? "primary" : "ghost"} onClick={edit}><Pencil aria-hidden />{n.stage === "changes" ? (bn ? "ঠিক করে আবার পাঠান" : "Fix and send again") : bn ? "বদলান" : "Edit"}</Button>
+          {n.status !== "takedown" && <Button size="sm" variant="ghost" disabled={busy} onClick={() => window.confirm(bn ? "নোটটা MyNotes থেকে তুলে নেবেন? যাঁরা কিনেছেন তাঁদের library-তে থাকবে।" : "Withdraw this note? Buyers keep it in their library.") && say("withdraw")}><Trash2 aria-hidden />{bn ? "তুলে নিন" : "Withdraw"}</Button>}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
 
 export default function MySelling() {
   const { t, href, locale } = useLocale();
@@ -29,6 +95,9 @@ export default function MySelling() {
   const L = useOptions();
   const { me } = useRequireAuth();
   const [d, setD] = useState<R | null>(null);
+  const [mine, setMine] = useState<R[]>([]);
+  const [sp] = useSearchParams();
+  const bn = locale === "bn", want = sp.get("note");
   const [f, setF] = useState<R | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +105,7 @@ export default function MySelling() {
   const [number, setNumber] = useState("");
   const [own, setOwn] = useState(false);
   const pdfRef = useRef<HTMLInputElement>(null);
-  const load = useCallback(() => rpc("seller_dashboard").then(({ data }) => setD(data as R)), []);
+  const load = useCallback(() => Promise.all([rpc("seller_dashboard"), rpc("my_notes")]).then(([a, b]) => { setMine((b.data as R[]) ?? []); setD(a.data as R); }), []);
   useEffect(() => {
     if (me) load();
   }, [me, load]);
@@ -54,11 +123,11 @@ export default function MySelling() {
   }
   async function submit() {
     if (!f?.title.trim() || !(Number(f.price_bdt) >= 0)) return setError(x.noteTitle);
-    if (!f.id && !f.full_key) return setError(x.pdf);
+    if (!f.full_key && !f.has_file) return setError(x.pdf);
     if (findContact(`${f.title} ${f.description}`)) return setError(t.account.errContact);
     setBusy(true);
     setError(null);
-    const { error: e } = await rpc("submit_note", { _p: f });
+    const { error: e } = await rpc("submit_note", { _p: { ...f, terms: own } });
     setBusy(false);
     if (e) return setError(e.code === "TS422" ? t.account.errContact : t.auth.genericError);
     toast.success(x.storySent);
@@ -116,12 +185,12 @@ export default function MySelling() {
                 <FileUp aria-hidden />
                 {x.uploadPdf}
               </Button>
+              {!f.full_key && f.has_file && <span className="text-sm text-muted">{bn ? "আগের PDF-টাই থাকবে, বদলাতে চাইলে নতুন দিন" : "The earlier PDF stays unless you add a new one"}</span>}
               {f.full_key && <span className="text-sm font-bold text-brand">{x.pdfReady}</span>}
             </div>
-            <label className="flex items-start gap-3 text-sm font-medium">
-              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-primary)]" checked={own} onChange={(e) => setOwn(e.target.checked)} />
-              {x.ownWork}
-            </label>
+            {Number(f.pages) > 0 && <p className="rounded-2xl bg-brand-soft p-3 text-brand">{bn ? `${formatNumber(Number(f.pages), locale)} পাতার নোট সাধারণত ${formatTaka(fairPrice(Number(f.pages))[0], locale)} থেকে ${formatTaka(fairPrice(Number(f.pages))[1], locale)}-তে ভালো চলে। ` : `Notes of ${f.pages} pages usually do well at ${formatTaka(fairPrice(Number(f.pages))[0], locale)} to ${formatTaka(fairPrice(Number(f.pages))[1], locale)}. `}{Number(f.price_bdt) > 0 ? (bn ? `এই দামে প্রতি বিক্রিতে আপনি পাবেন ${formatTaka(Math.round((Number(f.price_bdt) * d.share_pct) / 100), locale)}।` : `At this price you get ${formatTaka(Math.round((Number(f.price_bdt) * d.share_pct) / 100), locale)} per sale.`) : bn ? "দাম ৳০ রাখলে সবাই free পড়বে।" : "At ৳0 everyone reads it for free."}</p>}
+            {f.id && <TextField label={bn ? "কী কী বদলেছেন (ঐচ্ছিক)" : "What did you change? (optional)"} value={f.message} maxLength={500} onChange={(e) => setF({ ...f, message: e.target.value })} />}
+            <Agree on={own} set={setOwn} />
             <FormError>{error}</FormError>
             <div className="flex gap-2">
               <Button variant="ghost" aria-label={locale === "bn" ? "বন্ধ করুন" : "Close"} onClick={() => setF(null)}><X aria-hidden /></Button>
@@ -139,26 +208,8 @@ export default function MySelling() {
         </Button>
       )}
 
-      {d.notes.map((n: R) => (
-        <Card key={n.id}>
-          <CardBody className="grid gap-2">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <Link to={href(`/mynotes/${n.code}`)} className="min-w-0 font-bold hover:underline">
-                {n.code} · {n.title}
-              </Link>
-              <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", n.status === "live" ? "bg-brand-soft text-brand" : n.status === "rejected" ? "bg-danger/10 text-danger" : "bg-gold-soft text-gold")}>
-                {x.noteStatus[n.status as keyof typeof x.noteStatus]}
-              </span>
-            </div>
-            <p className="text-sm text-muted">
-              {formatTaka(n.price_bdt, locale)} · {formatNumber(n.sales_count, locale)} {x.sold}
-            </p>
-            {n.rejection_reason && <p className="text-sm text-danger">{n.rejection_reason}</p>}
-            <Button size="sm" variant="ghost" className="justify-self-start" aria-label={locale === "bn" ? "বদলান" : "Edit"} onClick={() => setF({ ...blank, ...n, pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" })}>
-              <Pencil aria-hidden />
-            </Button>
-          </CardBody>
-        </Card>
+      {[...mine].sort((a, b) => Number(b.code === want) - Number(a.code === want) || Number(["offer", "changes"].includes(b.stage)) - Number(["offer", "changes"].includes(a.stage))).map((n) => (
+        <MyNote key={`${n.id}-${n.thread.length}`} n={n} share={d.share_pct} open={n.code === want} reload={load} edit={() => { setF({ ...blank, ...n, description: n.description ?? "", subject: n.subject ?? "", class_level: n.class_level ?? "", pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" }); setOwn(false); scrollTo({ top: 0, behavior: "smooth" }); }} />
       ))}
 
       <Card tint="mint">

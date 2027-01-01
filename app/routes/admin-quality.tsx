@@ -17,7 +17,7 @@ import {
   type AdminTrial,
 } from "~/lib/trials";
 import { cn } from "~/lib/cn";
-import { AdminPage, CsvButton, Tabs } from "~/components/admin/kit";
+import { AdminPage, CsvButton, Tabs, useTab } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
@@ -31,18 +31,19 @@ export default function AdminQuality() {
   const x = t.quality;
   const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
-  const [tab, setTab] = useState<Tab>("reviews");
+  const [tab, setTab] = useTab(["reviews", "trials", "outcomes"] as const, "reviews");
   const [reviews, setReviews] = useState<AdminReview[] | null>(null);
   const [trials, setTrials] = useState<AdminTrial[] | null>(null);
   const [outcomes, setOutcomes] = useState<AdminOutcome[] | null>(null);
-  const [trialTab, setTrialTab] = useState("disputed");
+  const [trialTab, setTrialTab] = useTab(["disputed", "requested", "accepted", "awaiting_confirmation", "completed", "cancelled", "all"] as const, "disputed", "f");
+  const [reviewTab, setReviewTab] = useTab(["pending", "approved", "rejected"] as const, "pending", "f");
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    if (tab === "reviews") adminListReviews("pending").then((r) => setReviews(r ?? [])).catch(() => setReviews([]));
+    if (tab === "reviews") adminListReviews(reviewTab).then((r) => setReviews(r ?? [])).catch(() => setReviews([]));
     if (tab === "trials") adminListTrials(trialTab).then((r) => setTrials(r ?? [])).catch(() => setTrials([]));
     if (tab === "outcomes") adminListOutcomes("disputed").then((r) => setOutcomes(r ?? [])).catch(() => setOutcomes([]));
-  }, [tab, trialTab]);
+  }, [tab, trialTab, reviewTab]);
   useEffect(() => {
     if (isAdmin) load();
   }, [isAdmin, load]);
@@ -83,13 +84,14 @@ export default function AdminQuality() {
         </div>
       </div>
 
+      {tab === "reviews" && <Tabs value={reviewTab} onChange={(k) => (setReviews(null), setReviewTab(k))} items={[["pending", locale === "bn" ? "যাচাই বাকি" : "To review"], ["approved", "Approved"], ["rejected", locale === "bn" ? "বাতিল" : "Rejected"]]} />}
       {tab === "trials" && (
         <Tabs
           value={trialTab}
           onChange={(k) => (setTrials(null), setTrialTab(k))}
           items={(locale === "bn"
             ? [["disputed", "সমস্যা"], ["requested", "উত্তর বাকি"], ["accepted", "সামনে আছে"], ["awaiting_confirmation", "নিশ্চিত করা বাকি"], ["completed", "শেষ"], ["cancelled", "বন্ধ"], ["all", "সব"]]
-            : [["disputed", "Problems"], ["requested", "Awaiting answer"], ["accepted", "Upcoming"], ["awaiting_confirmation", "To confirm"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["all", "All"]]) as [string, string][]}
+            : [["disputed", "Problems"], ["requested", "Awaiting answer"], ["accepted", "Upcoming"], ["awaiting_confirmation", "To confirm"], ["completed", "Completed"], ["cancelled", "Cancelled"], ["all", "All"]]) as [typeof trialTab, string][]}
         />
       )}
 
@@ -120,11 +122,11 @@ export default function AdminQuality() {
                   {r.comment && <p className="rounded-2xl bg-surface/70 p-3 [overflow-wrap:anywhere]">“{r.comment}”</p>}
                   <p className="text-xs text-muted">{formatDate(r.created_at, locale, { dateStyle: "medium", timeStyle: "short" })}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <Button disabled={busy === r.id} onClick={() => act(r.id, () => adminReviewReview(r.id, true))}>
+                    <Button disabled={busy === r.id || reviewTab === "approved"} onClick={() => act(r.id, () => adminReviewReview(r.id, true))}>
                       <Check aria-hidden />
                       {x.approve}
                     </Button>
-                    <Button variant="secondary" disabled={busy === r.id} onClick={() => act(r.id, () => adminReviewReview(r.id, false, reason()))}>
+                    <Button variant="secondary" disabled={busy === r.id || reviewTab === "rejected"} onClick={() => act(r.id, () => adminReviewReview(r.id, false, reason()))}>
                       <X aria-hidden />
                       {x.reject}
                     </Button>

@@ -1,5 +1,5 @@
 import { Download, Loader2, ShieldAlert } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { isAdminRole, useRequireAuth } from "~/lib/auth";
@@ -74,6 +74,18 @@ export function Tabs<K extends string>({ value, onChange, items }: { value: K; o
   );
 }
 
+/** The open tab lives in the address, so the board and alerts can link to one exact list. */
+export function useTab<K extends string>(keys: readonly K[], first: K, name = "tab"): [K, (k: K) => void] {
+  const [sp, setSp] = useSearchParams();
+  const now = sp.get(name) as K;
+  return [keys.includes(now) ? now : first, (k) => setSp((p) => {
+    const n = new URLSearchParams(p);
+    n.set(name, k);
+    if (name === "tab") n.delete("f");
+    return n;
+  }, { replace: true, preventScrollReset: true })];
+}
+
 export function Spinner() {
   return (
     <div className="grid place-items-center py-16 text-primary">
@@ -92,7 +104,7 @@ export function Person({ p, phone }: { p?: Who | null; phone?: string | null }) 
       <Link to={href(`/admin/users?q=${encodeURIComponent(p.tsc_id)}`)} className="font-bold hover:text-primary hover:underline">
         {p.full_name?.trim() || p.tsc_id}
       </Link>{" "}
-      <span className="tabular text-xs text-muted">{p.tsc_id}</span>
+      {p.full_name?.trim() && <span className="tabular text-xs text-muted">{p.tsc_id}</span>}
       {phone && (
         <a href={`tel:${phone}`} className="tabular block text-sm font-bold text-primary">
           {phone}

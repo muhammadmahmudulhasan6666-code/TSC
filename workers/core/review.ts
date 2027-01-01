@@ -73,10 +73,11 @@ export const review: Record<string, (c: Ctx, a: any) => any> = {
   admin_documents(c) {
     if (!isAdmin(c)) return null;
     return c.db.all(
-      `SELECT d.id, d.doc_type, d.file_key, d.status, d.rejection_reason, d.created_at, t.full_name, t.tsc_id, t.university_name, t.department, t.verification_status, up.phone_number FROM verification_documents d
-       JOIN teacher_profiles t ON t.user_id = d.user_id JOIN user_profiles up ON up.user_id = d.user_id ORDER BY d.created_at`,
-    ).map(({ full_name, tsc_id, university_name, department, verification_status, phone_number, ...d }) => ({
-      ...d, teacher: { full_name, tsc_id, university: [nt(university_name), nt(department)].filter(Boolean).join(", "), status: verification_status, phone: phone_number },
+      `SELECT d.id, d.doc_type, d.file_key, d.status, d.rejection_reason, d.created_at, coalesce(t.full_name, s.full_name) AS full_name, coalesce(t.tsc_id, s.tsc_id) AS tsc_id, coalesce(t.university_name, s.institution_name) AS university_name, t.department, t.verification_status,
+         up.phone_number, up.user_status, t.user_id IS NULL AS not_teacher FROM verification_documents d
+       LEFT JOIN teacher_profiles t ON t.user_id = d.user_id LEFT JOIN student_profiles s ON s.user_id = d.user_id LEFT JOIN user_profiles up ON up.user_id = d.user_id ORDER BY d.created_at`,
+    ).map(({ full_name, tsc_id, university_name, department, verification_status, phone_number, user_status, not_teacher, ...d }) => ({
+      ...d, teacher: { full_name, tsc_id, university: [nt(university_name), nt(department)].filter(Boolean).join(", "), status: verification_status, phone: phone_number, user_status, not_teacher: !!not_teacher },
     }));
   },
   admin_list_change_requests(c, a) {

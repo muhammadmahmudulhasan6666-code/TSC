@@ -19,6 +19,7 @@ const KINDS: Record<string, Kind> = {
   document: { private: true, max: 10 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "documents" },
   payment: { private: true, max: 6 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "payments" },
   note: { private: true, max: 40 << 20, types: /^application\/pdf$/, folder: "notes" },
+  preview: { private: false, max: 30 << 20, types: /^application\/pdf$/, folder: "note-previews" },
   question: { private: true, max: 6 << 20, types: /^(image\/(jpeg|png|webp)|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/, folder: "mathsprint" },
 };
 const EXT: Record<string, string> = {
@@ -94,13 +95,13 @@ async function note(req: Request, env: Env, url: URL) {
   const me = await session(req);
   if (!code || !me) return json({ error: "login required" }, 401);
   const info = await core(env, req).rpc(me, "note_download_info", { _code: code });
-  const d = info.data as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null } | null;
+  const d = info.data as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null; free?: boolean } | null;
   if (!d?.key) return json({ error: "forbidden" }, 403);
   return stamped(env, d.key, d, "MyNotes");
 }
 
 /** Puts the reader's TSC ID and e-mail on every page of a private PDF. */
-async function stamped(env: Env, key: string, d: { title?: string; code?: string; email?: string; tsc_id?: string | null }, from: string) {
+async function stamped(env: Env, key: string, d: { title?: string; code?: string; email?: string; tsc_id?: string | null; free?: boolean }, from: string) {
   const obj = await env.PRIVATE_BUCKET.get(key);
   if (!obj) return json({ error: "not found" }, 404);
   const { PDFDocument, StandardFonts, rgb, degrees } = await import("pdf-lib");
@@ -109,16 +110,17 @@ async function stamped(env: Env, key: string, d: { title?: string; code?: string
   // Standard PDF fonts are Latin-only: stamp ASCII identity (TSC ID + email), never a Bangla name.
   const ascii = (s?: string | null) => (s ?? "").replace(/[^\x20-\x7E]/g, "").trim();
   const who = [ascii(d.tsc_id), ascii(d.email)].filter(Boolean).join(" · ");
-  const stamp = `${who} · ${new Date().toISOString().slice(0, 10)} · TSC ${from} ${ascii(d.code)}`;
+  // A free note is there to be passed on: it carries TSC's address, not the reader's.
+  const stamp = d.free ? `TSC ${from} ${ascii(d.code)} · tscmmh.bd` : `${who} · ${new Date().toISOString().slice(0, 10)} · TSC ${from} ${ascii(d.code)}`;
   for (const page of pdf.getPages()) {
     const { width, height } = page.getSize();
     const size = Math.max(10, Math.min(width, height) / 32);
     page.drawText(stamp, { x: width * 0.12, y: height * 0.3, size, font, color: rgb(0.8, 0.1, 0.2), opacity: 0.12, rotate: degrees(35) });
-    page.drawText(`Licensed to ${who} — sharing is not allowed`, { x: 24, y: 14, size: 7, font, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
+    page.drawText(d.free ? `Free on tscmmh.bd/mynotes/${ascii(d.code)}` : `Licensed to ${who} — sharing is not allowed`, { x: 24, y: 14, size: 7, font, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
   }
   pdf.setTitle(d.title ? ascii(d.title) || `TSC ${from}` : `TSC ${from}`);
   pdf.setAuthor("TSC — tscmmh.bd");
-  pdf.setSubject(`Licensed to ${who}`);
+  pdf.setSubject(d.free ? "Free note" : `Licensed to ${who}`);
   const bytes = await pdf.save();
   return new Response(bytes, {
     headers: {

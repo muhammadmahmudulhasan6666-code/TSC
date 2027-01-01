@@ -73,7 +73,7 @@ export function useAdminNav() {
       { to: "/admin/league", label: "Quiz Vault", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
       { to: "/admin/courses", label: bn ? "Course" : "Courses", icon: GraduationCap, count: (k) => k.courses_pending ?? 0 },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },
-      { to: "/admin/content", label: x.content, icon: LayoutDashboard },
+      { to: "/admin/content", label: bn ? "Community ও Material" : "Community & materials", icon: Megaphone, count: (k) => k.content_pending ?? 0 },
       { to: "/admin/tutorials", label: bn ? "Video Tutorial" : "Video tutorials", icon: PlayCircle },
     ] },
     { group: bn ? "সিস্টেম" : "System", items: [
@@ -224,7 +224,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [palette, setPalette] = useState(false);
   const k = useKpis();
-  const pending = k ? ["payments_to_review", "refunds_due", "under_review", "changes_pending", "media_pending", "reviews_pending", "posts_review", "matches_open", "trials_disputed", "support_open", "messages_unread", "notes_pending", "payouts_pending"].reduce((a, key) => a + (k[key] ?? 0), 0) : 0;
+  const pending = k ? ["payments_to_review", "refunds_due", "docs_pending", "changes_pending", "media_pending", "reviews_pending", "posts_review", "matches_open", "trials_disputed", "support_open", "messages_unread", "notes_pending", "payouts_pending", "courses_pending", "guard_open", "quiz_pending"].reduce((a, key) => a + (k[key] ?? 0), 0) : 0;
   const onKey = useCallback((e: KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v); }
   }, []);

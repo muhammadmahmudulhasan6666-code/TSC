@@ -10,13 +10,13 @@ import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatTaka } from "~/lib/format";
 import { adminListPosts, adminModeratePost, adminRemovePost, adminSetPostNote, type AdminPost } from "~/lib/posts";
 import { cn } from "~/lib/cn";
-import { AdminPage, CsvButton } from "~/components/admin/kit";
+import { AdminPage, CsvButton, useTab } from "~/components/admin/kit";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
 export const meta = () => [{ title: "Tuition posts: TSC Admin" }, { name: "robots", content: "noindex" }];
 
-const TABS = ["pending_review", "open", "rejected", "all"] as const;
+const TABS = ["pending_review", "open", "expired", "rejected", "all"] as const;
 
 function PostRow({ p, reload }: { p: AdminPost; reload: () => void }) {
   const { t, locale } = useLocale();
@@ -127,7 +127,7 @@ export default function AdminPosts() {
   const x = t.posts.admin;
   const { me } = useRequireAuth();
   const isAdmin = isAdminRole(me);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("pending_review");
+  const [tab, setTab] = useTab(TABS, "pending_review");
   const [rows, setRows] = useState<AdminPost[] | null>(null);
 
   const load = useCallback(() => {
@@ -165,7 +165,7 @@ export default function AdminPosts() {
               onClick={() => setTab(k)}
               className={cn("h-10 rounded-full px-4 text-sm font-bold", tab === k ? "bg-[image:var(--grad-primary)] text-white shadow-[var(--glow-primary)]" : "glass text-muted hover:text-text")}
             >
-              {x.tabs[k]}
+              {k === "expired" ? (locale === "bn" ? "শেষ" : "Ended") : x.tabs[k]}
             </button>
           ))}
         </div>

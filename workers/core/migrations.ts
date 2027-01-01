@@ -109,4 +109,28 @@ export const MIGRATIONS: string[][] = [
     // The Companions of the three science Sprints.
     "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('companion_physics_ssc', 'student', 'Physics SSC Preparation Companion', 'Physics SSC Preparation Companion', 120, NULL, 1, 80, '2027-01-01T06:00:00.000Z'), ('companion_physics_hsc', 'student', 'Physics HSC Preparation Companion', 'Physics HSC Preparation Companion', 150, NULL, 1, 81, '2027-01-01T06:00:00.000Z'), ('companion_chem_ssc', 'student', 'Chemistry SSC Preparation Companion', 'Chemistry SSC Preparation Companion', 120, NULL, 1, 82, '2027-01-01T06:00:00.000Z'), ('companion_chem_hsc', 'student', 'Chemistry HSC Preparation Companion', 'Chemistry HSC Preparation Companion', 150, NULL, 1, 83, '2027-01-01T06:00:00.000Z'), ('companion_bio_ssc', 'student', 'Biology SSC Preparation Companion', 'Biology SSC Preparation Companion', 120, NULL, 1, 84, '2027-01-01T06:00:00.000Z'), ('companion_bio_hsc', 'student', 'Biology HSC Preparation Companion', 'Biology HSC Preparation Companion', 150, NULL, 1, 85, '2027-01-01T06:00:00.000Z')",
   ],
+  [
+    // Quiz Vault: what the checking engine said (check.ts). ok · again (second look) · differs (held back).
+    "ALTER TABLE quiz_questions ADD COLUMN checked TEXT",
+    "ALTER TABLE quiz_questions ADD COLUMN check_pick INTEGER",
+    // MyNotes: whose turn it is, TSC's or the writer's price, an edited version in waiting, marks, and the writer's yes to the agreement (notes.ts).
+    "ALTER TABLE notes ADD COLUMN stage TEXT",
+    "ALTER TABLE notes ADD COLUMN offer_bdt INTEGER",
+    "ALTER TABLE notes ADD COLUMN next TEXT",
+    "ALTER TABLE notes ADD COLUMN quality TEXT",
+    "ALTER TABLE notes ADD COLUMN terms_at TEXT",
+    "CREATE TABLE note_thread (id TEXT PRIMARY KEY, note_id TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE, user_id TEXT REFERENCES auth_users (id) ON DELETE SET NULL, from_admin INTEGER NOT NULL, kind TEXT NOT NULL, body TEXT, price_bdt INTEGER, created_at TEXT NOT NULL)",
+    "CREATE INDEX note_thread_note ON note_thread (note_id, created_at)",
+    "CREATE TABLE note_advice (note_id TEXT PRIMARY KEY REFERENCES notes (id) ON DELETE CASCADE, step TEXT NOT NULL, price_bdt INTEGER, body TEXT, quality TEXT, why TEXT)",
+    "CREATE TABLE support_mails (id TEXT PRIMARY KEY, requests TEXT NOT NULL, admin_id TEXT REFERENCES auth_users (id) ON DELETE SET NULL, to_addr TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL, error TEXT, created_at TEXT NOT NULL, tried_at TEXT, sent_at TEXT)",
+    "CREATE TABLE support_drafts (support_id TEXT PRIMARY KEY REFERENCES support_requests (id) ON DELETE CASCADE, to_addr TEXT, subject TEXT NOT NULL, body TEXT NOT NULL, hint TEXT)",
+    // The files of the notes that came over from the old site without one.
+    "UPDATE notes SET full_key = 'mynotes-full/full/7fc52933-681b-4167-bb78-6ff60aec73e5.pdf' WHERE id = '7fc52933-681b-4167-bb78-6ff60aec73e5' AND full_key IS NULL",
+    "UPDATE notes SET full_key = 'mynotes-full/full/a11b9b39-0d9c-4d80-b3d6-3a91868c4325.pdf' WHERE id = 'a11b9b39-0d9c-4d80-b3d6-3a91868c4325' AND full_key IS NULL",
+    "UPDATE notes SET full_key = 'mynotes-full/full/91f4d9c2-74f8-4ffd-885f-70d1e86d7ad2.pdf' WHERE id = '91f4d9c2-74f8-4ffd-885f-70d1e86d7ad2' AND full_key IS NULL",
+    "UPDATE notes SET full_key = 'mynotes-full/full/a1790ad0-912b-4b0a-9227-e4997aceb29a.pdf' WHERE id = 'a1790ad0-912b-4b0a-9227-e4997aceb29a' AND full_key IS NULL",
+    "UPDATE notes SET full_key = 'mynotes-full/full/227c308a-28c6-411e-bc95-b1591b2fd003.pdf' WHERE id = '227c308a-28c6-411e-bc95-b1591b2fd003' AND full_key IS NULL",
+    "UPDATE notes SET full_key = 'mynotes-full/full/7d8f3cb6-a841-4d29-87a2-cb45d054d5e1.pdf' WHERE id = '7d8f3cb6-a841-4d29-87a2-cb45d054d5e1' AND full_key IS NULL",
+    "UPDATE notes SET full_key = 'mynotes-full/full/3fb87bbf-aa74-4b3b-8b3e-97d39d4be8c3.pdf' WHERE id = '3fb87bbf-aa74-4b3b-8b3e-97d39d4be8c3' AND full_key IS NULL",
+  ],
 ];

@@ -54,7 +54,7 @@ export function NoteCard({ note: n }: { note: N }) {
                 {formatNumber(n.sales_count, locale)}
               </span>
             </div>
-            {!n.owned && <span className="tabular shrink-0 text-xl font-bold text-primary">{formatTaka(n.price_bdt, locale)}</span>}
+            {!n.owned && <span className="tabular shrink-0 text-xl font-bold text-primary">{n.price_bdt ? formatTaka(n.price_bdt, locale) : "Free"}</span>}
           </div>
         </div>
       </Link>

@@ -272,8 +272,8 @@ describe("MyNotes", () => {
   it("pays the seller 70% and only up to the balance", () => {
     const key = `notes/${teacher}/a.pdf`;
     rpc(teacher, "register_upload", { _key: key, _kind: "note", _mime: "application/pdf", _size: 10, _private: true });
-    const note = rpc(teacher, "submit_note", { _p: { title: "Vector", subject: "Physics", class_level: "hsc", pages: 10, price_bdt: 200, full_key: key } });
-    rpc(admin, "admin_review_note", { _id: note.id, _status: "live" });
+    const note = rpc(teacher, "submit_note", { _p: { terms: true, title: "Vector", subject: "Physics", class_level: "hsc", pages: 10, price_bdt: 200, full_key: key } });
+    rpc(admin, "admin_note_step", { _id: note.id, _do: "live" });
     const b = rpc(student, "buy_note", { _note: note.id });
     expect(rpc(student, "note_download_info", { _code: note.code })).toBeNull();
     pay(student, b.payment_request_id);

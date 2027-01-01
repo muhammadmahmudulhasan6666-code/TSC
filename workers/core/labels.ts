@@ -16,3 +16,9 @@ export const FIELD_LABEL: Record<string, L> = {
 export const DOC_LABEL: Record<string, L> = {
   nid: { bn: "NID", en: "NID" }, university_id: { bn: "University ID", en: "University ID" }, birth_certificate: { bn: "জন্ম সনদ", en: "Birth certificate" }, institutional_id: { bn: "প্রতিষ্ঠানের ID", en: "Institution ID" },
 };
+
+/** A guide for the price of a note, from its pages. Nobody is held to it. */
+export function fairPrice(pages: number): [low: number, high: number] {
+  const at = (x: number, min: number, max: number) => Math.min(Math.max(Math.round((pages * x) / 10) * 10, min), max);
+  return [at(1.5, 20, 200), at(3, 30, 300)];
+}

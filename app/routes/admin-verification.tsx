@@ -7,9 +7,9 @@ import { formatDate, formatNumber } from "~/lib/format";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
-import { AdminPage, CsvButton, Spinner, Tabs, act, rpc } from "~/components/admin/kit";
+import { AdminPage, CsvButton, Spinner, Tabs, act, rpc, useTab } from "~/components/admin/kit";
 import { ChangeReview, Checklist, DocImage, DocViewer, type Row, docState, useDocReview } from "~/components/admin/review";
-import { DOC_LABEL } from "../../workers/core/labels";
+import { DOC_LABEL, FIELD_LABEL } from "../../workers/core/labels";
 
 export const meta = () => [{ title: "Teacher ও যাচাই: TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -28,13 +28,17 @@ export default function AdminVerification() {
   const tab: Tab = TABS.includes(sp.get("tab") as Tab) ? (sp.get("tab") as Tab) : "teachers";
   const [board, setBoard] = useState<Row[] | null>(null);
   const [docs, setDocs] = useState<Row[] | null>(null);
-  const [changes, setChanges] = useState<Row[] | null>(null);
-  const [media, setMedia] = useState<Row[] | null>(null);
+  const [allChanges, setChanges] = useState<Row[] | null>(null);
+  const [allMedia, setMedia] = useState<Row[] | null>(null);
+  const [f, setF] = useTab(["pending", "approved", "rejected"] as const, "pending", "f");
+  const is = (r: Row, k = f as string) => (k === "approved" ? ["approved", "partially_approved"].includes(r.status) : r.status === k);
+  const changes = allChanges && allChanges.filter((r) => is(r)), media = allMedia && allMedia.filter((r) => is(r));
+  const States = ({ rows }: { rows: Row[] | null }) => <Tabs value={f} onChange={setF} items={[["pending", bn ? "যাচাই বাকি" : "To review", rows?.filter((r) => is(r, "pending")).length], ["approved", "Approved", rows?.filter((r) => is(r, "approved")).length], ["rejected", bn ? "বাতিল" : "Rejected", rows?.filter((r) => is(r, "rejected")).length]]} />;
   const load = useCallback(() => {
     rpc<Row[]>("admin_teacher_board").then((r) => setBoard(r ?? []), () => setBoard([]));
     rpc<Row[]>("admin_documents").then((r) => setDocs(r ?? []), () => setDocs([]));
-    rpc<Row[]>("admin_list_change_requests").then((r) => setChanges(r ?? []), () => setChanges([]));
-    rpc<Row[]>("admin_list_media").then((r) => setMedia(r ?? []), () => setMedia([]));
+    rpc<Row[]>("admin_list_change_requests", { _status: "all" }).then((r) => setChanges(r ?? []), () => setChanges([]));
+    rpc<Row[]>("admin_list_media", { _status: "all" }).then((r) => setMedia(r ?? []), () => setMedia([]));
   }, []);
   useEffect(load, [load]);
   const n = (v?: number) => (v ? ` (${formatNumber(v, locale)})` : "");
@@ -45,16 +49,20 @@ export default function AdminVerification() {
         onChange={(v) => setSp(v === "teachers" ? {} : { tab: v }, { replace: true })}
         items={[
           ["teachers", (bn ? "সব teacher" : "All teachers") + n(board?.length)], ["docs", "NID / University ID" + n(docs?.filter((d) => d.status === "pending").length)],
-          ["changes", (bn ? "নতুন তথ্য" : "New details") + n(changes?.length)], ["media", (bn ? "ছবি ও video" : "Photos & video") + n(media?.length)],
+          ["changes", (bn ? "নতুন তথ্য" : "New details") + n(allChanges?.filter((r) => is(r, "pending")).length)], ["media", (bn ? "ছবি ও video" : "Photos & video") + n(allMedia?.filter((r) => is(r, "pending")).length)],
         ]}
       />
+      {tab === "changes" && <States rows={allChanges} />}
+      {tab === "media" && <States rows={allMedia} />}
       {tab === "teachers" ? <Board rows={board} reload={load} /> : tab === "docs" ? <Docs rows={docs} reload={load} /> : tab === "changes" ? (
         !changes ? <Spinner /> : !changes.length ? <Nothing /> : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 [&>*]:min-w-0">
             {changes.map((c) => (
               <Card key={c.id}><CardBody className="grid gap-3">
                 <Link to={href(`/admin/teachers/${c.person?.tsc_id}`)} className="text-lg font-bold hover:text-primary hover:underline">{c.person?.full_name} <span className="tabular text-sm text-muted">{c.person?.tsc_id}</span></Link>
-                <ChangeReview change={c} onDone={load} />
+                {c.status === "pending" ? <ChangeReview change={c} onDone={load} /> : (
+                  <dl className="grid gap-1.5">{Object.entries(c.changes as Row).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{FIELD_LABEL[k]?.[locale] ?? k}</dt><dd className="[overflow-wrap:anywhere]">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd></div>)}{c.admin_note && <p className="text-sm text-danger">{c.admin_note}</p>}</dl>
+                )}
               </CardBody></Card>
             ))}
           </div>
@@ -72,7 +80,8 @@ function Nothing() {
 function Board({ rows, reload }: { rows: Row[] | null; reload: () => void }) {
   const { t, locale, href } = useLocale();
   const bn = locale === "bn";
-  const [f, setF] = useState<(typeof FILTERS)[number] | null>(null);
+  const [sp] = useSearchParams(), from = sp.get("f") as (typeof FILTERS)[number];
+  const [f, setF] = useState<(typeof FILTERS)[number] | null>(FILTERS.includes(from) ? from : null);
   const [q, setQ] = useState("");
   const [show, setShow] = useState(40);
   const [on, setOn] = useState<string[]>([]);
@@ -152,13 +161,12 @@ function Board({ rows, reload }: { rows: Row[] | null; reload: () => void }) {
 function Docs({ rows, reload }: { rows: Row[] | null; reload: () => void }) {
   const { t, locale, href } = useLocale();
   const bn = locale === "bn";
-  const [f, setF] = useState<"pending" | "verified" | "rejected" | null>(null);
+  const [now, setF] = useTab(["pending", "verified", "rejected"] as const, "pending", "f");
   const [open, setOpen] = useState<string | null>(null);
   const [on, setOn] = useState<string[]>([]);
   const [verify, setVerify] = useState(true);
   const done = useCallback(() => (setOn([]), reload()), [reload]);
   const review = useDocReview(done);
-  const now = f ?? (rows?.some((d) => d.status === "pending") ? "pending" : "verified");
   const list = useMemo(() => (rows ?? []).filter((d) => d.status === now), [rows, now]);
   if (!rows) return <Spinner />;
   return (
@@ -170,6 +178,7 @@ function Docs({ rows, reload }: { rows: Row[] | null; reload: () => void }) {
           </button>
         ))}
       </div>
+      {now === "pending" && <p className="rounded-2xl bg-text/5 p-4">{bn ? "এখানে শুধু সেই document, যেগুলোতে আপনার সিদ্ধান্ত বাকি। ছবিতে চাপ দিয়ে খুলুন, পাশের নাম আর প্রতিষ্ঠানের সাথে মেলান। মিললে Approve, না মিললে কারণ লিখে ফেরত।" : "Only the documents that wait for you. Open one, compare it with the name and institution beside it, then approve it or return it with a reason."}</p>}
       {!list.length ? <Nothing /> : <>
         <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm font-bold">
           <input type="checkbox" checked={on.length === list.length} onChange={() => setOn(on.length === list.length ? [] : list.map((d) => d.id))} className="size-5 accent-[var(--primary)]" />
@@ -185,8 +194,9 @@ function Docs({ rows, reload }: { rows: Row[] | null; reload: () => void }) {
                     <input type="checkbox" checked={on.includes(d.id)} onChange={() => setOn((o) => (o.includes(d.id) ? o.filter((x) => x !== d.id) : [...o, d.id]))} className="size-5 accent-[var(--primary)]" />
                     {DOC_LABEL[d.doc_type]?.[locale] ?? d.doc_type}
                   </label>
-                  <Link to={href(`/admin/teachers/${d.teacher.tsc_id}`)} className="truncate text-sm font-bold hover:text-primary hover:underline">{d.teacher.full_name}</Link>
+                  <Link to={href(d.teacher.not_teacher ? `/admin/users?q=${d.teacher.tsc_id}` : `/admin/teachers/${d.teacher.tsc_id}`)} className="truncate text-sm font-bold hover:text-primary hover:underline">{d.teacher.full_name}</Link>
                   <span className="truncate text-xs text-muted">{d.teacher.tsc_id} · {formatDate(d.created_at, locale, { dateStyle: "medium" })}</span>
+                  {d.teacher.user_status === "deleted" ? <b className="text-xs text-danger">{bn ? "এই account মুছে ফেলা হয়েছে" : "This account was deleted"}</b> : d.teacher.not_teacher && <b className="text-xs text-gold">{bn ? "Student account, teacher নয়" : "A student account, not a teacher"}</b>}
                   {d.rejection_reason && <span className="text-xs text-danger">{d.rejection_reason}</span>}
                 </CardBody>
               </Card>

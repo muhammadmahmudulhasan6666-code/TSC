@@ -4,7 +4,7 @@ import { useLocale } from "~/i18n";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
-import { AdminPage, CsvButton, Person, Spinner, Stats, Tabs, act, rpc, type Who } from "~/components/admin/kit";
+import { AdminPage, CsvButton, Person, Spinner, Stats, Tabs, act, rpc, type Who, useTab } from "~/components/admin/kit";
 
 export const meta = () => [{ title: "Contact unlocks: TSC Admin" }, { name: "robots", content: "noindex" }];
 
@@ -18,7 +18,7 @@ const LABEL: Record<string, [string, string]> = {
 export default function AdminUnlocks() {
   const { locale, t } = useLocale();
   const bn = locale === "bn";
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useTab(["all", ...Object.keys(LABEL)], "all");
   const [d, setD] = useState<D | null>(null);
   const load = useCallback(() => rpc<D>("admin_list_unlocks", { _status: tab === "all" ? null : tab }).then(setD), [tab]);
   useEffect(() => { load(); }, [load]);
@@ -36,7 +36,7 @@ export default function AdminUnlocks() {
             [bn ? "উত্তরের অপেক্ষায়" : "Awaiting answer", formatNumber(n("pending_teacher"), locale)],
             [bn ? "রাজি হওয়ার হার" : "Accept rate", answered ? `${formatNumber(Math.round((n("accepted") / answered) * 100), locale)}%` : "—"],
           ]} />
-          <Tabs value={tab} onChange={setTab} items={[["all", t.admin.all], ...Object.keys(LABEL).map((k) => [k, label(k), n(k)] as [string, string, number])]} />
+          <Tabs value={tab} onChange={setTab} items={[["all", t.admin.all, Object.values(d.counts).reduce((a, c) => a + c, 0)], ...Object.keys(LABEL).map((k) => [k, label(k), n(k)] as [string, string, number])]} />
           {d.rows.length === 0 && <Card><CardBody className="py-12 text-center text-muted">{bn ? "এখানে কিছু নেই" : "Nothing here"}</CardBody></Card>}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {d.rows.map((u) => (

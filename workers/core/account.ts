@@ -196,7 +196,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
   register_upload(c, a) {
     const me = mustLogin(c), k = a._kind;
     if (String(a._key).split("/")[1] !== me) fail("bad key", "TS403");
-    if (k === "question") isAdmin(c) || fail("admin only", "TS403");
+    if (k === "question" || k === "preview") isAdmin(c) || fail("admin only", "TS403");
     if (["material", "video", "teaching", "brand", "course"].includes(k) && !hasRole(c, me, "teacher") && !isAdmin(c)) fail("teachers only", "TS403");
     if (c.db.count("media_files", ["owner_id = ? AND created_at > ?", me, ago(c, H)]) >= 60) fail("too many uploads", "TS429");
     c.db.insert("media_files", { key: a._key, owner_id: me, kind: k, mime: a._mime, size_bytes: a._size, is_private: !!a._private });
@@ -251,15 +251,6 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     })!.id;
     for (const r of D.find("user_roles", { role: "super_admin" })) notify(c, r.user_id, "support", "নতুন support request", left(p.subject?.trim(), 80) ?? a._kind, { support_id: id });
     return id;
-  },
-  admin_list_support(c, a) {
-    if (!isAdmin(c)) return null;
-    return c.db.find("support_requests", ["((?1 = 'open' AND status IN ('new', 'in_progress')) OR ?1 = 'all' OR status = ?1) AND (?2 IS NULL OR kind = ?2)", a._status ?? "open", str(a._kind)], "ORDER BY created_at DESC LIMIT 300");
-  },
-  admin_update_support(c, a) {
-    mustAdmin(c);
-    c.db.update("support_requests", { status: a._status, admin_note: str(a._note) ?? undefined, updated_at: c.db.now }, { id: a._id });
-    audit(c, "support_updated", "support_requests", a._id, { status: a._status });
   },
 
   // ── Referrals and ambassadors ──
