@@ -14,6 +14,13 @@
 - [x] Smart Match: admin এক চাপে teacher পাঠান
 - [x] Access test: admin-এর কোনো কাজ অন্য role চালাতে পারে না (`workers/core/test/rights.test.ts`)
 
+## next branch-এ তৈরি, live হয়নি (server ২ জানুয়ারি সকাল ৬টার পর)
+- [x] Admin-এর দুই ধাপের login, device-এর তালিকা, নতুন device-এর খবর, password বদলাতে পুরনো password (`workers/core/access.ts`)
+- [x] দিনের database সীমার পাহারা, বড় গোনা মনে রাখা (`Db.keep`, `scripts/test/reads.mjs`)
+- [x] চার role-এর local test: `scripts/test/walk.mjs`
+
+পুরো পরিকল্পনা: `docs/plan/master-plan.html`
+
 ## বাকি
 - [ ] প্রতিটা role থেকে সব button ধরে পুরো পথের পরীক্ষা
 - [ ] সব পাতার লেখা আবার পড়ে সহজ ও আন্তরিক করা

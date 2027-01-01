@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<title>TSC মাস্টার প্ল্যান</title>
+<meta name="claude:search" content="TSC-র মাস্টার প্ল্যান ও to-do list: কী শেষ, এখন কী চলছে, এরপর কী, আর মালিকের কী করতে হবে। প্রতিটা feature-এর অবস্থা আর ১০০-তে ১০০ মাপার নিয়ম আছে। লাল, কালো ও সবুজ রঙের roadmap বা project status page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Bangla&family=Noto+Serif+Bengali:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8f5,#120b0d);--ink:light-dark(#1d1114,#f6ebe8);--soft:light-dark(#6a565a,#c4b0af);--card:light-dark(#fff,#1e1316);--line:light-dark(#ecd6d1,#3b272b);--red:light-dark(#b80d36,#ff7d95);--green:light-dark(#0b5a43,#67d3ac);--gold:light-dark(#8a5a00,#f0c069)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Serif Bengali","Times New Roman",serif;overflow-x:clip}
+h1,h2,h3{font-family:"Tiro Bangla","Times New Roman",serif;font-weight:400;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(27px,4vw,36px)}h3{font-size:22px}
+p{margin:0;max-width:68ch}ul{margin:0;padding-left:22px}li{margin:5px 0}.in{max-width:1120px;margin:auto;padding:0 18px}
+header{background:linear-gradient(130deg,#120a0c,#6d0a24 55%,#0b4a38);color:#fff;padding:48px 0 40px}header p{margin-top:14px;color:#f4dedb}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
+.road a{color:#fff;text-decoration:none;border-top:5px solid #ffffff55;padding:12px 4px 0}.road a:nth-child(1){border-color:#67d3ac}.road a:nth-child(2){border-color:#ff7d95}.road a:nth-child(3){border-color:#f0c069}
+.road b{display:block;font:400 24px/1.3 "Tiro Bangla",serif}.road span{font-size:15px;color:#f4dedb}
+section{padding:42px 0}section+section{border-top:1px solid var(--line)}section>.in{display:grid;gap:20px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:grid;gap:8px;align-content:start}
+.tag{font-size:15px;font-weight:700}.live{color:var(--green)}.part{color:var(--gold)}.todo{color:var(--red)}
+article p:last-child{color:var(--soft)}
+#mine{background:#6d0a24;color:#fff}#mine li{margin:10px 0}
+a{color:var(--red)}:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+@media(max-width:700px){.two,.feat{grid-template-columns:minmax(0,1fr)}.road{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body>
+<header><div class="in"><h1>TSC মাস্টার প্ল্যান</h1><p>১ জানুয়ারি ২০২৭, বিকেল। Site-এর server আজ বিশ্রামে, কাল সকাল ৬টার পর চালু হওয়ার কথা। ততক্ষণ সব কাজ GitHub-এর next branch-এ হচ্ছে, live site-এ হাত দেওয়া হচ্ছে না।</p>
+<nav class="road"><a href="#done"><b>শেষ</b><span>Site-এ আছে</span></a><a href="#now"><b>এখন</b><span>১–২ জানুয়ারি</span></a><a href="#next"><b>এরপর</b><span>MathSprint পর্যন্ত, ৬ ফেব্রুয়ারি</span></a><a href="#later"><b>ভবিষ্যৎ</b><span>আয় শুরু হলে</span></a></nav></div></header>
+
+<section id="now"><div class="in"><h2>এখন যা করছি</h2><div class="two">
+<div><h3>তৈরি, কাল test করে live হবে</h3><ul>
+<li><b>দুই ধাপের login</b>, শুধু admin-এর জন্য। Password-এর পর email-এ যাওয়া ৬ সংখ্যার code লাগবে।</li>
+<li><b>Device-এর তালিকা।</b> কোথায় কোথায় login আছে দেখা যাবে, সেখান থেকেই logout করা যাবে।</li>
+<li><b>নতুন device থেকে login হলে খবর</b> যাবে। Password বদলাতে এখন পুরনো password-ও লাগবে।</li>
+<li><b>Database-এর পাহারা।</b> বড় গোনাগুলো বারবার না পড়ে মনে রাখা হবে। দিনের সীমার ৭০% পার হলে পেছনের কাজ থামবে, তুমি খবর পাবে।</li></ul></div>
+<div><h3>চলছে</h3><ul>
+<li>Visitor, student, teacher আর admin হয়ে প্রতিটা পাতার প্রতিটা button চাপা। সব আমার computer-এর copy-তে, আসল কারও কাছে কিছু যাচ্ছে না।</li>
+<li>যা ভাঙা পাব, ঠিক করে আবার test।</li></ul>
+<h3 style="margin-top:18px">কাল সকাল ৬টার পর</h3><ul>
+<li>Server চালু কি না, আর সব user ও তথ্য ঠিক আছে কি না মেলানো।</li>
+<li>Backup নিয়ে নতুন কাজ live করা।</li>
+<li>তোমার phone-এ notification পৌঁছায় কি না দেখা।</li></ul></div></div></div></section>
+
+<section id="features"><div class="in"><h2>কোন feature কোথায় দাঁড়িয়ে</h2><div class="feat" id="f"></div></div></section>
+
+<section id="next"><div class="in"><h2>এরপর যা করব, এই ক্রমে</h2><div class="two">
+<div><h3>১. ভরসা</h3><ul><li>সব role-এর পুরো পথ: account খোলা থেকে টাকা দেওয়া, পরীক্ষা, নোট, review</li><li>সব পাতার লেখা আবার পড়ে সহজ ও আন্তরিক করা</li><li>পুরো site-এর নিরাপত্তা আরেকবার খুঁটিয়ে দেখা</li></ul></div>
+<div><h3>২. TSCI-কে আরও নির্ভুল করা</h3><ul><li>জানা উত্তরের একটা প্রশ্নমালা দিয়ে TSCI-র নিয়মিত পরীক্ষা</li><li>হিসাবের প্রশ্ন দুইবার যাচাই: SymPy আর AI, দুটো মিললে তবেই live</li><li>না মিললে বা user ভুল জানালে প্রশ্ন আটকে থাকবে। AI কখনো শতভাগ নির্ভুল হয় না, তাই এই দ্বিতীয় যাচাই।</li></ul></div>
+<div><h3>৩. প্রশ্নের সাগর</h3><ul><li>প্রতিদিন নতুন যাচাই করা প্রশ্ন, সীমা বুঝে অল্প অল্প করে</li><li>তোমার নামানো মূল বই থেকে নতুন প্রশ্ন</li><li>বাকি university-র বিগত প্রশ্ন, শুধু খোলা উৎস থেকে, নিজেদের সমাধান আর MMH Trick সহ</li></ul></div>
+<div><h3>৪. MathSprint 3.0</h3><ul><li>Registration ৮–৩০ জানুয়ারি, পরীক্ষা ৬ ফেব্রুয়ারি সকাল ১০টা</li><li>আগে নকল পরীক্ষার্থী দিয়ে পুরো মহড়া</li><li>School বনাম school-এর ফল আর share card মেলানো</li></ul></div></div></div></section>
+
+<section id="later"><div class="in"><h2>ভবিষ্যতে</h2><ul>
+<li><b>PhysicsSprint, ChemSprint, BioSprint:</b> ২৪ জুলাই, ১৪ আগস্ট, ৪ সেপ্টেম্বর। প্রশ্নপত্র আগে তৈরি করে যাচাই করব।</li>
+<li><b>Live course:</b> আলেমের মত আর merchant account হাতে এলে।</li>
+<li><b>Play Store app:</b> ৫০০ install হলে।</li>
+<li><b>Paid server:</b> TSC-র আয় শুরু হলে তবেই।</li></ul></div></section>
+
+<section id="done"><div class="in"><h2>যা শেষ</h2><div class="two"><ul>
+<li>সব user আর তথ্য Cloudflare-এ, পুরনো Supabase অক্ষত</li><li>tscmmh.bd-তে নতুন site, বাংলা ও English</li><li>Teacher খোঁজা, তুলনা, Trust Score, Trial, Review</li><li>নম্বর Unlock, Smart Match, Tuition Post</li><li>TSC MCQ, ভুলের খাতা, diary, result card</li></ul><ul>
+<li>Quiz Vault, MathSprint, Preparation Companion</li><li>MyNotes: দাম, যাচাই, ফেরত, share</li><li>Recorded course, TSC Pro, Portfolio, Boost</li><li>আলাপ-সালাপ: admin approve করলে তবেই post live</li><li>Email, in-app আর push notification, phone-এ install</li></ul></div></div></section>
+
+<section id="check"><div class="in"><h2>১০০-তে ১০০ কখন বলব</h2><p>মুখের কথায় না। প্রতিটা feature নিচের সবগুলো পাস করলে তবেই “শেষ”।</p><div class="two"><ul>
+<li>চার ধরনের user হয়ে প্রতিটা button কাজ করে</li><li>Phone আর computer দুটোতেই পর্দা ঠিক থাকে</li><li>একজনের তথ্য আরেকজন দেখতে পায় না</li></ul><ul><li>লেখা পড়েই বোঝা যায়, কাউকে জিজ্ঞেস করতে হয় না</li><li>দাম আর নিয়ম খোলাখুলি লেখা, কোনো ধোঁয়াশা নেই</li><li>Live হওয়ার আগে backup, পরে তথ্য মেলানো</li></ul></div></div></section>
+
+<section id="mine"><div class="in"><h2>তোমার কাজ</h2><p>এগুলো শুধু তুমিই পারবে। কোনোটাই আজ জরুরি না, কাল server চালু হলে করা যাবে।</p><ul>
+<li><b>২০টা support email</b> লেখা আছে। পড়ে “পাঠাও” বললে তবেই যাবে।</li>
+<li><b>একটা document:</b> মুছে ফেলা একটা student account-এর জন্মসনদ। রাখবে না বাদ দেবে, তোমার সিদ্ধান্ত।</li>
+<li><b>নোট N5 (সরলরেখা):</b> আমার পরামর্শ ৳১২০। একবার চোখ বুলিয়ে ঠিক করো।</li>
+<li><b>দুই ধাপের login</b> live হলে নিজের profile থেকে চালু করো।</li>
+<li><b>Live course-এর আগে:</b> আলেমের মত আর merchant account।</li></ul></div></section>
+<script>{
+const F=[
+['TSC MCQ','live','Live','১০ প্রশ্নের পরীক্ষা, দিনে ৩টা free, Premium মাসে ৳১০০। লক্ষ্য, বিষয়, university, unit আর session ধরে সাজানো।','বাকি: বিগত প্রশ্ন এখন মূলত জগন্নাথ আর কিছু কুমিল্লার। বাকি university যোগ হবে।'],
+['Quiz Vault','live','Live','প্রতিদিনের free quiz। নম্বর জমা হয় নিজের school বা college-এর নামে, সাথে সাপ্তাহিক badge।','বাকি: কিছু বিষয়ে প্রশ্ন কম, বাড়াতে হবে।'],
+['Sprint পরিবার','part','MathSprint তৈরি, বাকি তিনটার প্রশ্ন বাকি','তারিখ দিয়ে বড় প্রতিযোগিতা: MathSprint, PhysicsSprint, ChemSprint, BioSprint। পুরোটা free, নগদ পুরস্কার নেই।','বাকি: MathSprint-এর মহড়া, অন্য তিনটার প্রশ্নপত্র।'],
+['Preparation Companion','live','Live','১০ প্রশ্নের free অংশ, ৫০ প্রশ্নের পুরো বই ৳১০০–১৫০। TSC logo আর watermark সহ।','বাকি: কেনার পর ফেরতের নিয়মটা Refund পাতায় আরও পরিষ্কার করে লেখা।'],
+['MyNotes','live','Live','Writer দাম চান, TSC প্রস্তাব দেয়, দুজন রাজি হলে live। ৭০% writer-এর, ৩০% TSC-র।','বাকি: নোট এখনো কম, কয়েকজন writer-কে বদল করতে বলতে হবে।'],
+['Course','part','Recorded চলে, live পরে','Teacher course বানান, admin দেখে live করেন। একবার কিনলে সারাজীবন, তাই ফেরত নেই, কেনার আগেই লেখা থাকে।','বাকি: প্রথম আসল course, তারপর live course।'],
+['Teacher খোঁজা ও Smart Match','live','Live','Search আর তুলনা free। Unlock ৳১০০, Smart Match ৳৩০০। Teacher রাজি না হলে পুরো টাকা ফেরত।','বাকি: teacher আর Tuition Post বাড়ানো।'],
+['TSCI','part','Live, আরও শেখানো দরকার','TSC নিয়ে প্রশ্নের উত্তর দেয়, লেখা পাহারা দেয়, প্রশ্নের উত্তর মেলায়। কারও account নিজে বন্ধ করে না।','বাকি: জানা উত্তর দিয়ে নিয়মিত পরীক্ষা।'],
+['আলাপ-সালাপ','live','Live','Post live হয় তুমি approve করলে। পরিষ্কার মন্তব্য TSCI দেখে খুলে দেয়, সন্দেহ হলে তোমার কাছে আনে।','বাকি: আসল ব্যবহার দেখে পাহারার নিয়ম ঠিক করা।'],
+['Admin panel','live','নতুন করে সাজানো, live','আজকের কাজ এক জায়গায়। প্রতিটা feature-এ কয়টা অপেক্ষায়, কয়টা approve, কয়টা বাদ, তা দেখা যায়।','এরপর: এক সাথে অনেক কাজ সারা, সাপ্তাহিক হিসাবের report, ভুল হলে ফিরিয়ে আনার button।']];
+f.innerHTML=F.map(([a,c,s,w,l])=>`<article><h3>${a}</h3><span class="tag ${c}">${s}</span><p>${w}</p><p>${l}</p></article>`).join('');
+}</script></body></html>
