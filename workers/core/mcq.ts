@@ -40,7 +40,8 @@ const premium = (c: Ctx) => isAdmin(c) || premiumUntil(c) !== null;
 const modelUntil = (c: Ctx): string | null => c.db.val("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ?1 AND status = 'active' AND model = 1 AND ends_at > ?2 AND EXISTS (SELECT 1 FROM mcq_plans WHERE user_id = ?1 AND status = 'active' AND model = 1 AND starts_at <= ?2 AND ends_at > ?2)", c.uid, c.db.now);
 const canModel = (c: Ctx) => isAdmin(c) || modelUntil(c) !== null;
 const usedToday = (c: Ctx) => c.db.count("mcq_sets", ["user_id = ? AND day = ? AND test_id IS NOT NULL", c.uid, examDay(c.db.now)]);
-const mySets = (c: Ctx): Row[] => c.db.all("SELECT * FROM mcq_sets WHERE user_id = ? AND status = 'done' ORDER BY started_at DESC LIMIT 400", c.uid).map((r) => ({ ...r, paper: ids(r.paper), marks: JSON.parse(r.marks) }));
+/** What I have finished. A class exam that others are still sitting stays out, or its answers would show in the mistake book. */
+const mySets = (c: Ctx): Row[] => c.db.all("SELECT * FROM mcq_sets WHERE user_id = ?1 AND status = 'done' AND (class_id IS NULL OR NOT EXISTS (SELECT 1 FROM class_exams x WHERE x.id = class_id AND x.closes_at > ?2)) ORDER BY started_at DESC LIMIT 400", c.uid, c.db.now).map((r) => ({ ...r, paper: ids(r.paper), marks: JSON.parse(r.marks) }));
 const ids = (v: any): string[] => (Array.isArray(v) ? v : JSON.parse(v));
 /** Questions whose latest answer was wrong. */
 function wrongIds(done: Row[]): string[] {
@@ -86,11 +87,24 @@ const fullOf = (r: Row) => (r.shape ? marksOf(r).reduce((a, b) => a + b, 0) : id
 const deadline = (r: Row) => new Date(Date.parse(r.started_at) + r.minutes * 60e3).toISOString();
 /** While it is open no answer leaves the server. */
 function show(c: Ctx, r: Row): Row {
+  if (r.class_id) return showClass(c, r);
   const t = r.test_id ? tests(c).by.get(r.test_id) : null, qs = questions(c, ids(r.paper)), done = r.status === "done", picked = done ? JSON.parse(r.picked) : [];
   return {
     id: r.id, test: r.test_id, subject: r.subject, kind: r.shape ? "model" : t?.kind ?? (r.subject === "mixed" ? "wrong" : "build"), topic: t?.topic ?? null, no: t?.no ?? null, status: r.status, started_at: r.started_at, server_now: c.db.now, deadline: deadline(r), mark: r.mark, neg: r.neg, full: fullOf(r), shape: shapeOf(r),
     ...(done ? { sheet: r.shape ? sheet(r) : null, score: r.score, correct: r.correct, wrong: r.wrong, ms: r.ms, finished_at: r.finished_at, late: !!r.first && !r.ranked, first: !!r.first, ...place(c, r), board: r.test_id ? board(c, r.test_id) : [], votes: r.test_id ? votes(c, r.test_id) : null } : {}),
     questions: qs.map((q, i) => ({ id: q.id, subject: q.subject, q: q.q, options: JSON.parse(q.options), topic: q.topic, year: q.year, ...(done ? { answer: q.answer, explain: q.explain, picked: picked[i] ?? null } : {}) })),
+  };
+}
+/** A class exam ends with its window. Until then a finished paper shows marks only. */
+function showClass(c: Ctx, r: Row): Row {
+  const x = c.db.get("class_exams", { id: r.class_id }), base = show(c, { ...r, class_id: null }), shut = !!x && x.closes_at > c.db.now, done = r.status === "done", end = deadline(r);
+  const cls = { title: x?.title ?? "", brand: x?.brand ?? "", logo: x?.logo_key ?? null, closes_at: x?.closes_at ?? null, hidden: done && shut };
+  const all = done && !shut ? c.db.all("SELECT s.user_id, s.score, s.ms, p.full_name, coalesce(h.hidden, 0) AS hidden FROM mcq_sets s LEFT JOIN student_profiles p ON p.user_id = s.user_id LEFT JOIN student_privacy h ON h.user_id = s.user_id WHERE s.class_id = ? AND s.ranked = 1 ORDER BY s.score DESC, s.ms, s.finished_at", r.class_id) : [];
+  return {
+    ...base, kind: "class", cls, late: done && !r.ranked, deadline: x && x.closes_at < end ? x.closes_at : end, n: ids(r.paper).length,
+    rank: r.ranked && all.length ? all.findIndex((v) => v.user_id === r.user_id) + 1 : null, players: all.length,
+    board: all.slice(0, 10).map((v, i) => ({ rank: i + 1, name: v.hidden ? null : shortName(v.full_name), school: null, score: v.score, ms: v.ms, me: v.user_id === c.uid })),
+    questions: cls.hidden ? [] : base.questions,
   };
 }
 const mine = (c: Ctx, id: unknown): Row => c.db.get("mcq_sets", { id: str(id), user_id: mustLogin(c) }) ?? fail("not yours", "TS404");
@@ -197,7 +211,6 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
       },
     };
   },
-  /** My diary: every exam I took, newest first, and how many on each of the last 35 days. */
   /** The record a student sends home (`_days`: 7, 30, or 0 for since Premium began). Results only: nothing that tells who or where the student is. */
   mcq_guardian(c, a) {
     mustLogin(c);
@@ -220,6 +233,7 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
       models: now.filter((s) => s.shape).slice(0, 5).map((s) => ({ pattern: shapeOf(s)!.pattern, day: s.day, score: s.score, full: fullOf(s) })),
     };
   },
+  /** My diary: every exam I took, newest first, and how many on each of the last 35 days. */
   mcq_history(c, a) {
     mustLogin(c);
     const D = c.db, exams = mySets(c).filter((s) => s.test_id), from = Math.max(0, int(a._from) ?? 0), per = new Map<string, number>();
@@ -293,7 +307,7 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
     if (id === "wrong" || id === "build") {
       if (!premium(c)) fail("premium needed", "TS402");
       const v = a._value, wrong = id === "wrong", n = SIZE;
-      const have = D.one("SELECT * FROM mcq_sets WHERE user_id = ? AND test_id IS NULL AND shape IS NULL AND status = 'open' AND (subject = 'mixed') = ? ORDER BY started_at DESC", me, wrong ? 1 : 0);
+      const have = D.one("SELECT * FROM mcq_sets WHERE user_id = ? AND test_id IS NULL AND shape IS NULL AND class_id IS NULL AND status = 'open' AND (subject = 'mixed') = ? ORDER BY started_at DESC", me, wrong ? 1 : 0);
       if (have && (wrong || !v) && deadline(have) > D.now) return show(c, have);
       const subject = MCQ_SUBJECTS.includes(v?.subject) ? (v.subject as string) : null, level = ["E", "M", "H"].includes(v?.level) ? (v.level as string) : null;
       const paper = wrong ? wrongIds(mySets(c)).slice(0, SIZE)
@@ -323,9 +337,9 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
     // 1 right, 0 wrong, null left out.
     const marks = paper.map((id, i) => (picked[i] === null ? null : picked[i] === qs.get(id)!.answer ? 1 : 0));
     const worth = marksOf(r), score = marks.reduce<number>((n, m, i) => n + (m === null ? 0 : m ? 1 : -r.neg) * (worth[i] ?? r.mark), 0);
-    const correct = marks.filter((m) => m === 1).length, wrong = marks.filter((m) => m === 0).length, took = Date.parse(D.now) - Date.parse(r.started_at), limit = r.minutes * 60e3;
+    const correct = marks.filter((m) => m === 1).length, wrong = marks.filter((m) => m === 0).length, took = Date.parse(D.now) - Date.parse(r.started_at), ends = r.class_id ? D.val<string>("SELECT closes_at FROM class_exams WHERE id = ?", r.class_id) : null, limit = Math.min(r.minutes * 60e3, ends ? Date.parse(ends) - Date.parse(r.started_at) : Infinity);
     // Ranked: a student's first attempt, handed in on time, and not faster than anyone can read.
-    const ranked = r.first && took <= limit + GRACE && took >= correct * 1800 && D.has("student_profiles", { user_id: r.user_id }) ? 1 : 0;
+    const ranked = (r.class_id ? took <= limit + GRACE : r.first && took <= limit + GRACE && took >= correct * 1800 && D.has("student_profiles", { user_id: r.user_id })) ? 1 : 0;
     return show(c, D.update("mcq_sets", { status: "done", picked: JSON.stringify(picked), marks: JSON.stringify(marks), correct, wrong, score: Math.round(score * 100) / 100, ms: Math.min(took, limit), ranked, finished_at: D.now }, { id: r.id })[0]);
   },
   mcq_report(c, a) {

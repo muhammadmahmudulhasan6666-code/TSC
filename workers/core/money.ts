@@ -1,6 +1,7 @@
 // Payments, contact unlocks, boosts. Prices and every state change live here, never in the browser.
 import type { Row } from "./db.ts";
 import { companionPaid } from "./companions.ts";
+import { examPaid } from "./exams.ts";
 import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
 import { proPaid } from "./pro.ts";
@@ -29,10 +30,10 @@ export function createPayment(c: Ctx, service: string, refTable: string, refId: 
   });
 }
 /** The plans of one service that are on sale: shortest first. */
-export const plansOf = (c: Ctx, like: "mcq" | "mcq_full" | "pro") =>
+export const plansOf = (c: Ctx, like: "mcq" | "mcq_full" | "pro" | "exam") =>
   c.db.all(`SELECT code, price_bdt AS price, duration_days AS days FROM service_prices WHERE code IN ('${like}_month', '${like}_3m', '${like}_6m', '${like}_12m') AND is_active ORDER BY duration_days`) as { code: string; price: number; days: number }[];
 /** Buying one of them. An unpaid request for the same plan is opened again; one for another plan makes way, unless its proof is already in. */
-export function buyPlan(c: Ctx, like: "mcq" | "mcq_full" | "pro", want: unknown, table: "mcq_plans" | "teacher_pro", old: Row | null | undefined, fresh: () => Row, voucher: unknown) {
+export function buyPlan(c: Ctx, like: "mcq" | "mcq_full" | "pro" | "exam", want: unknown, table: "mcq_plans" | "teacher_pro" | "exam_plans", old: Row | null | undefined, fresh: () => Row, voucher: unknown) {
   const code = plansOf(c, like).find((p) => p.code === (want ?? `${like}_month`))?.code ?? fail("no such plan", "TS404");
   const open = old?.payment_request_id ? c.db.get("payment_requests", { id: old.payment_request_id, status: "pending" }) : null;
   if (open && (open.trx_id !== null || open.service_code === code)) return { payment_request_id: open.id as string };
@@ -109,6 +110,10 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
   }
   if (svc.startsWith("mcq_") && reviewed) {
     mcqPaid(c, now, ok);
+    if (no) sorry(now.user_id, {});
+  }
+  if (svc.startsWith("exam_") && reviewed) {
+    examPaid(c, now, ok);
     if (no) sorry(now.user_id, {});
   }
   if (svc.startsWith("pro_") && reviewed) {

@@ -9,7 +9,7 @@ const DAY_MAX = 600;
 const SCHOOL = new Set(["math", "physics", "chemistry", "biology"]);
 /** Topic → the ids of its proper questions and of its easy ones: ours and those of real papers. The practice sets that came with TSC MCQ stay in their own exams. */
 type Pool = Record<string, [string[], string[]]>;
-const pool = (c: Ctx, subject: string) =>
+export const poolOf = (c: Ctx, subject: string) =>
   c.db.keep<Pool>(`mcq_pool_${subject}`, "quiz_questions", "", () => {
     const by: Pool = {};
     for (const q of c.db.all("SELECT id, topic, level FROM quiz_questions WHERE subject = ? AND review = 'ok' AND (is_active OR year IS NOT NULL) AND q NOT LIKE 'According to the passage%'", subject)) (by[q.topic ?? ""] ??= [[], []])[q.level === "E" && SCHOOL.has(subject) ? 1 : 0].push(q.id);
@@ -17,7 +17,7 @@ const pool = (c: Ctx, subject: string) =>
   });
 
 /** How many questions each subject can give: a paper is offered where three different ones could be made. */
-export const stock = (c: Ctx, subjects: string[]): Parts => Object.fromEntries(subjects.map((s) => [s, Object.values(pool(c, s)).reduce((n, [a, b]) => n + a.length + b.length, 0)]));
+export const stock = (c: Ctx, subjects: string[]): Parts => Object.fromEntries(subjects.map((s) => [s, Object.values(poolOf(c, s)).reduce((n, [a, b]) => n + a.length + b.length, 0)]));
 export const ROOM = 3;
 
 /** n questions of a subject: those not met before first, and as many topics as there are. */
@@ -42,7 +42,7 @@ export function modelPaper(c: Ctx, v: any, seen: Set<string>): { paper: string[]
   const p = PATTERNS.find((x) => x.code === ask.pattern), have = stock(c, Object.keys(ask.parts));
   if (Object.entries(ask.parts).some(([s, n]) => have[s] < n * ROOM)) fail("not enough questions yet", "TS404");
   const order = Object.entries(ask.parts);
-  return { paper: order.flatMap(([s, n]) => deal(pool(c, s), n, seen)), shape: { pattern: ask.pattern, parts: order.map(([s, n]) => [s, n, p?.mark?.[s] ?? 1]) }, minutes: ask.minutes, neg: p?.neg ?? 0.25 };
+  return { paper: order.flatMap(([s, n]) => deal(poolOf(c, s), n, seen)), shape: { pattern: ask.pattern, parts: order.map(([s, n]) => [s, n, p?.mark?.[s] ?? 1]) }, minutes: ask.minutes, neg: p?.neg ?? 0.25 };
 }
 /** Marks of every question of such a paper, in order. */
 export const marksOf = (r: Row): number[] => { const s = shapeOf(r); return s ? s.parts.flatMap(([, n, m]) => Array<number>(n).fill(m)) : []; };

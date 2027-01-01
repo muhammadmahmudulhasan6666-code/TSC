@@ -170,4 +170,16 @@ export const MIGRATIONS: string[][] = [
     // Not on sale until Mahmud has said yes to these prices: is_active is 0.
     "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_full_month', 'student', 'TSC MCQ Premium + Model Test (১ মাস)', 'TSC MCQ Premium + Model Test (1 month)', 130, 30, 0, 64, '2027-01-02T00:00:00.000Z'), ('mcq_full_3m', 'student', 'TSC MCQ Premium + Model Test (৩ মাস)', 'TSC MCQ Premium + Model Test (3 months)', 350, 90, 0, 65, '2027-01-02T00:00:00.000Z'), ('mcq_full_6m', 'student', 'TSC MCQ Premium + Model Test (৬ মাস)', 'TSC MCQ Premium + Model Test (6 months)', 640, 180, 0, 66, '2027-01-02T00:00:00.000Z'), ('mcq_full_12m', 'student', 'TSC MCQ Premium + Model Test (১২ মাস)', 'TSC MCQ Premium + Model Test (12 months)', 1150, 365, 0, 67, '2027-01-02T00:00:00.000Z')",
   ],
+  [
+    // Exams under a teacher's own name: the plan, the exams, and who sits with which teacher.
+    "CREATE TABLE exam_plans (id TEXT PRIMARY KEY, teacher_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, payment_request_id TEXT, status TEXT NOT NULL, starts_at TEXT, ends_at TEXT, created_at TEXT NOT NULL)",
+    "CREATE INDEX exam_plans_teacher_idx ON exam_plans (teacher_id, status)",
+    "CREATE TABLE class_exams (id TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, teacher_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, title TEXT NOT NULL, brand TEXT NOT NULL, logo_key TEXT, parts TEXT NOT NULL, level TEXT NOT NULL, paper TEXT NOT NULL, minutes INTEGER NOT NULL, neg REAL NOT NULL, opens_at TEXT NOT NULL, closes_at TEXT NOT NULL, swaps INTEGER NOT NULL DEFAULT 0, shut INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+    "CREATE INDEX class_exams_teacher_idx ON class_exams (teacher_id, created_at)",
+    "CREATE TABLE class_members (teacher_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, joined_at TEXT NOT NULL, PRIMARY KEY (teacher_id, user_id))",
+    "CREATE INDEX class_members_user_idx ON class_members (user_id)",
+    "ALTER TABLE mcq_sets ADD COLUMN class_id TEXT",
+    "CREATE UNIQUE INDEX mcq_sets_class_idx ON mcq_sets (class_id, user_id) WHERE class_id IS NOT NULL",
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('exam_month', 'teacher', 'নিজের নামে পরীক্ষা (১ মাস)', 'Exams under your own name (1 month)', 240, 30, 1, 68, '2027-01-02T00:00:00.000Z')",
+  ],
 ];

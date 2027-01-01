@@ -2,6 +2,7 @@ import { leagueText } from "~/content/league";
 import { BadgeRow } from "~/components/league/badges";
 import type { Badge as LBadge, Honours } from "~/lib/league";
 import { getMcq, type McqHome } from "~/lib/mcq";
+import { classText } from "~/content/class-exam";
 import { courseText, teachText } from "~/content/courses";
 import { McqNumbers } from "~/components/mcq/numbers";
 import { lightPhoto } from "~/lib/hue";
@@ -206,6 +207,7 @@ export default function Dashboard() {
     isTeacher && { to: "/dashboard/pro", icon: Sparkles, label: locale === "bn" ? "TSC Pro: প্রথম মাস free" : "TSC Pro: first month free", tint: "violet" as const },
     isTeacher && { to: "/dashboard/teaching", icon: GraduationCap, label: teachText(locale).title, tint: "gold" as const },
     { to: "/mcq", icon: BookOpenCheck, label: "TSC MCQ", tint: "violet" as const },
+    isTeacher ? { to: "/dashboard/exams", icon: FileCheck2, label: classText(locale).title, tint: "rose" as const } : { to: "/dashboard/class", icon: FileCheck2, label: classText(locale).desk, tint: "rose" as const },
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
     { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
     { to: "/dashboard/library", icon: Heart, label: t.mod.library, tint: "violet" as const },

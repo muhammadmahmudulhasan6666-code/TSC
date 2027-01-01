@@ -49,6 +49,7 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
         [bn ? "Signup, verification, profile, hand raise" : "Sign-up, verification, profile, hand-raises", free],
         [bn ? "টিউশনির বেতনে commission" : "Commission on tuition fees", "০%"],
         [bn ? "TSC Pro, প্রথম ৩০ দিন free" : "TSC Pro, first 30 days free", plans("pro"), bn ? "১ / ৬ / ১২ মাস। নিজে থেকে টাকা কাটে না" : "1 / 6 / 12 months. Nothing renews by itself"],
+        [bn ? "নিজের নাম আর logo দিয়ে পরীক্ষা (১ মাস)" : "Exams under your own name and logo (1 month)", price("exam_month"), bn ? "প্রশ্ন TSC-র, ছাত্রদের জন্য free। নিজে থেকে টাকা কাটে না" : "Questions by TSC, free for students. Nothing renews by itself"],
         [bn ? "Profile Boost: ৭ দিন" : "Profile Boost: 7 days", price("boost_7d")],
         [bn ? "Profile Boost: ৩০ দিন" : "Profile Boost: 30 days", price("boost_30d")],
         [bn ? "Premium Portfolio (Founders, ১ বছর)" : "Premium Portfolio (founders, 1 year)", price("portfolio_founders")],
