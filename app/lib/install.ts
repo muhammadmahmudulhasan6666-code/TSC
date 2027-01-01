@@ -30,7 +30,7 @@ export function useInstall() {
   async function install() {
     const offer = window.tscInstall;
     if (!offer) return false;
-    await offer.prompt();
+    try { await offer.prompt(); } catch { return false; } // the browser refused: the steps for doing it by hand stay on the page
     const { outcome } = await offer.userChoice;
     window.tscInstall = null; // Chrome allows each offer only once
     setState(read());

@@ -99,7 +99,7 @@ export default function NoteDetail() {
                 {n.class_level && <span>{n.class_level}</span>}
                 {n.pages && <span>{formatNumber(n.pages, locale)} {x.pages}</span>}
                 <span className="inline-flex items-center gap-1"><ShoppingBag className="size-4" aria-hidden />{formatNumber(n.sales_count, locale)} {x.sold}</span>
-                <button type="button" className="inline-flex items-center gap-1" aria-pressed={!!n.loved} aria-label={bn ? "পছন্দ" : "Love"} onClick={() => (me ? rpc("toggle_love", { _type: "note", _id: n.id }).then(load) : navigate(`${href("/login")}?next=${encodeURIComponent(href(`/mynotes/${n.code}`))}`))}>
+                <button type="button" className="-my-2 inline-flex min-h-10 items-center gap-1 px-1" aria-pressed={!!n.loved} aria-label={bn ? "পছন্দ" : "Love"} onClick={() => (me ? rpc("toggle_love", { _type: "note", _id: n.id }).then(load) : navigate(`${href("/login")}?next=${encodeURIComponent(href(`/mynotes/${n.code}`))}`))}>
                   <Heart className={n.loved ? "size-4 fill-primary text-primary" : "size-4"} aria-hidden />
                   {formatNumber(n.love_count, locale)}
                 </button>

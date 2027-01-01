@@ -330,7 +330,7 @@ export default function AdminUsers() {
       ) : (
         <>
           <p className="text-sm text-muted">
-            <button type="button" className="mr-3 font-bold text-primary" onClick={() => setPicked(picked.length ? [] : data.items.map((u) => u.id))}>{picked.length ? (bn ? "বাছাই বাতিল" : "Clear") : bn ? "সবাইকে বাছুন" : "Select all shown"}</button>
+            <button type="button" className="mr-3 min-h-10 font-bold text-primary" onClick={() => setPicked(picked.length ? [] : data.items.map((u) => u.id))}>{picked.length ? (bn ? "বাছাই বাতিল" : "Clear") : bn ? "সবাইকে বাছুন" : "Select all shown"}</button>
             {data.total} {busy && <Loader2 className="inline size-4 animate-spin" aria-hidden />}
           </p>
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">

@@ -1,5 +1,5 @@
 import { BookOpenCheck, CheckCircle2, Headphones, Loader2, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Route } from "./+types/support";
 import { useLocale } from "~/i18n";
@@ -23,7 +23,7 @@ export const meta: Route.MetaFunction = ({ location }) =>
 export const submitSupport = (kind: "callback" | "contact" | "knowledge", p: Record<string, unknown>) => call<string>("submit_support_request", { _kind: kind, _p: p });
 
 export default function Support() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const x = t.mod;
   const L = useOptions();
   const { me } = useAuth();
@@ -34,8 +34,11 @@ export default function Support() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
+  // The account is known a moment after the page opens.
+  useEffect(() => { if (me) setP((v) => ({ ...v, name: v.name || (me.fullName ?? ""), email: v.email || me.email })); }, [me]);
+
   async function send() {
-    if (!p.phone.trim() && !p.email.trim()) return toast.error(x.phone);
+    if (!p.phone.trim() && !p.email.trim()) return toast.error(locale === "bn" ? "Mobile নম্বর বা email, যেকোনো একটা দিন, নইলে উত্তর পাঠাতে পারব না।" : "Please give a mobile number or an e-mail so that we can reply.");
     setBusy(true);
     try {
       await submitSupport(kind, { ...p, role: who, details: { needs } });

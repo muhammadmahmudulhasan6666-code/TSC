@@ -28,7 +28,8 @@ export function downloadCsv(name: string, rows: Record<string, unknown>[]) {
   if (!rows.length) return;
   const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const cell = (v: unknown) => {
-    const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+    let s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d.]+$/.test(s)) s = `'${s}`; // a name such as "=HYPERLINK(...)" must stay text in Excel
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const csv = "﻿" + [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n");
@@ -40,9 +41,9 @@ export function downloadCsv(name: string, rows: Record<string, unknown>[]) {
 }
 
 export function CsvButton({ name, rows }: { name: string; rows: Record<string, unknown>[] | null }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
-    <Button size="sm" variant="secondary" disabled={!rows?.length} onClick={() => rows && downloadCsv(name, rows)}>
+    <Button size="sm" variant="secondary" disabled={!rows?.length} onClick={() => { if (!rows) return; downloadCsv(name, rows); toast.success(locale === "bn" ? "CSV file নামানো হয়েছে" : "CSV file downloaded"); }}>
       <Download aria-hidden />
       {t.admin.exportCsv}
     </Button>

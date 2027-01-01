@@ -116,7 +116,7 @@ export default function Login() {
           {a.oldMemberTitle}
         </p>
         <p className="mt-1.5 leading-relaxed text-text/80">{a.oldMemberBody}</p>
-        <Link to={href("/forgot-password") + (cleanEmail ? `?email=${encodeURIComponent(cleanEmail)}` : "")} className="mt-2 inline-flex items-center gap-1.5 font-bold text-primary hover:underline">
+        <Link to={href("/forgot-password") + (cleanEmail ? `?email=${encodeURIComponent(cleanEmail)}` : "")} className="mt-1 inline-flex min-h-10 items-center gap-1.5 font-bold text-primary hover:underline">
           <KeyRound className="size-4" aria-hidden />
           {a.oldMemberForgot}
         </Link>
@@ -137,7 +137,7 @@ export default function Login() {
         </div>
         <PasswordField label={a.password} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <div className="-mt-1 text-right">
-          <Link to={href("/forgot-password") + (cleanEmail ? `?email=${encodeURIComponent(cleanEmail)}` : "")} className="text-sm font-bold text-primary hover:underline">
+          <Link to={href("/forgot-password") + (cleanEmail ? `?email=${encodeURIComponent(cleanEmail)}` : "")} className="inline-flex min-h-10 items-center text-sm font-bold text-primary hover:underline">
             {a.forgot}
           </Link>
         </div>

@@ -1,6 +1,6 @@
 import { Heart, ImagePlus, Loader2, MessageCircle, Pin, Send, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/community";
 import { useLocale } from "~/i18n";
@@ -46,7 +46,8 @@ export const meta: Route.MetaFunction = ({ location }) =>
 const CATS = ["thought", "inspiration", "success_story", "experience", "question"] as const;
 
 function PostCard({ p, reload }: { p: Post; reload: () => void }) {
-  const { t, locale } = useLocale();
+  const { t, locale, href } = useLocale();
+  const navigate = useNavigate();
   const x = t.mod;
   const { me } = useAuth();
   const [open, setOpen] = useState(false);
@@ -70,14 +71,15 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
         <div className="flex gap-4 text-sm">
           <button
             type="button"
-            disabled={!me}
-            onClick={() => rpc("toggle_love", { _type: "post", _id: p.id }).then(reload)}
-            className={cn("inline-flex items-center gap-1.5 font-bold", p.loved ? "text-primary" : "text-muted")}
+            aria-pressed={!!p.loved}
+            aria-label={`${locale === "bn" ? "পছন্দ" : "Love"} ${formatNumber(p.love_count, locale)}`}
+            onClick={() => (me ? rpc("toggle_love", { _type: "post", _id: p.id }).then(reload) : navigate(`${href("/login")}?next=${encodeURIComponent(href("/alap-salap"))}`))}
+            className={cn("inline-flex min-h-10 items-center gap-1.5 font-bold", p.loved ? "text-primary" : "text-muted")}
           >
             <Heart className={cn("size-5", p.loved && "fill-primary")} aria-hidden />
             {formatNumber(p.love_count, locale)}
           </button>
-          <button type="button" onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1.5 font-bold text-muted">
+          <button type="button" onClick={() => setOpen((v) => !v)} className="inline-flex min-h-10 items-center gap-1.5 font-bold text-muted">
             <MessageCircle className="size-5" aria-hidden />
             {formatNumber(p.comment_count, locale)} {x.comments}
           </button>

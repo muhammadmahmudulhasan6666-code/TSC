@@ -1,5 +1,6 @@
 import { Download, FileText, Gift, Heart, Loader2, Play, Search, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/free-materials";
 import { useLocale } from "~/i18n";
@@ -147,7 +148,8 @@ function UploadBox({ onDone }: { onDone: () => void }) {
 }
 
 export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
-  const { t, locale } = useLocale();
+  const { t, locale, href } = useLocale();
+  const navigate = useNavigate();
   const x = t.mod;
   const { me } = useAuth();
   const [items, setItems] = useState<M[]>(loaderData.items);
@@ -197,7 +199,7 @@ export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
               <div className="flex items-center justify-between gap-2">
                 <span className="flex gap-3 text-xs text-muted">
                   <span className="inline-flex items-center gap-1"><Download className="size-3.5" aria-hidden />{formatNumber(m.download_count, locale)}</span>
-                  <button type="button" className="inline-flex items-center gap-1" onClick={() => me && rpc("toggle_love", { _type: "material", _id: m.id }).then(load)}>
+                  <button type="button" className="-my-2 inline-flex min-h-10 items-center gap-1 px-1" aria-label={locale === "bn" ? "পছন্দ" : "Love"} onClick={() => (me ? rpc("toggle_love", { _type: "material", _id: m.id }).then(load) : navigate(`${href("/login")}?next=${encodeURIComponent(href("/free-materials"))}`))}>
                     <Heart className="size-3.5" aria-hidden />
                     {formatNumber(m.love_count, locale)}
                   </button>

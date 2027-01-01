@@ -31,7 +31,7 @@ export default function Contact() {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (p.website) return setDone(true); // honeypot: bots fill hidden fields
-    if (!p.message.trim() || (!p.email.trim() && !p.phone.trim())) return toast.error(`${x.email} / ${x.phone}`);
+    if (!p.message.trim() || (!p.email.trim() && !p.phone.trim())) return toast.error(!p.message.trim() ? (locale === "bn" ? "কী জানতে চান, এক লাইনে লিখুন।" : "Please write your message.") : locale === "bn" ? "Email বা mobile নম্বর, যেকোনো একটা দিন, নইলে উত্তর পাঠাতে পারব না।" : "Please give an e-mail or a mobile number so that we can reply.");
     setBusy(true);
     try {
       await submitSupport("contact", { name: p.name, email: p.email, phone: p.phone, subject: p.subject, message: p.message });
