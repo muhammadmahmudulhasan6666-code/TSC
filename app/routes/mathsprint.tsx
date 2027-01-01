@@ -28,7 +28,7 @@ export const meta: Route.MetaFunction = ({ location }) =>
     path: location.pathname,
     bn: { title: "MathSprint: বাংলাদেশের দ্রুততম গণিত প্রতিযোগিতা | TSC", description: "MathSprint 3.0: Junior, Mid, Senior, ১০টা প্রশ্ন, প্রতিটায় ৬০ সেকেন্ড। অংশ নেওয়া free, সাথে TSC certificate, rank আর leaderboard।" },
     en: { title: "MathSprint: Bangladesh's fastest maths contest | TSC", description: "MathSprint 3.0: 10 questions, 60 seconds each. Free to enter, with a TSC certificate, rank and leaderboard." },
-    jsonLd: { "@context": "https://schema.org", "@type": "Event", name: "TSC MathSprint 3.0", startDate: "2027-04-17T10:00:00+06:00", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", organizer: { "@type": "EducationalOrganization", name: "TSC: Trust · Success · Care" } },
+    jsonLd: { "@context": "https://schema.org", "@type": "Event", name: "TSC MathSprint 3.0", startDate: "2027-02-06T10:00:00+06:00", eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", organizer: { "@type": "EducationalOrganization", name: "TSC: Trust · Success · Care" } },
   });
 
 /** Current time, starting only after mount so the pre-rendered HTML and the first client render match. */
@@ -81,8 +81,8 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   const editions = ov.editions;
   const [params] = useSearchParams();
   const sorted = [...editions].sort((a, b) => Date.parse(b.exam_at) - Date.parse(a.exam_at));
-  // The chosen Sprint, else the next one to come, else the newest. Before the clock starts (pre-rendered page): the newest.
-  const coming = now ? sorted.filter((e) => Date.parse(e.exam_at) + 36e5 > now).reverse() : sorted.slice(0, 1);
+  // The chosen Sprint, else the next one to come, else the newest. Before the clock starts (pre-rendered page): the first without results.
+  const coming = now ? sorted.filter((e) => Date.parse(e.exam_at) + 36e5 > now).reverse() : sorted.filter((e) => !e.results_published).slice(-1);
   const current: Edition | undefined = sorted.find((e) => e.code === params.get("sprint")) ?? coming[0] ?? sorted[0];
   const past = sorted.filter((e) => e.code !== current?.code && !coming.includes(e)), others = coming.filter((e) => e.code !== current?.code);
   const ct = champText(locale), edition = current?.code;
@@ -243,7 +243,7 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
             <p className="mt-2 text-muted">{x.feeNote}</p>
           </Reveal>
           <Stagger orbit className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {TIERS.map((tier) => (
+            {TIERS.filter((k) => current.tiers[k]).map((tier) => (
               <Card key={tier} tint={tier === "junior" ? "mint" : tier === "mid" ? "violet" : "rose"} className="h-full">
                 <CardBody className="grid gap-3">
                   <h3 className="text-2xl">{current.tiers[tier]?.[locale]}</h3>

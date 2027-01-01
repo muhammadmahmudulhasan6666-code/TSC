@@ -126,7 +126,7 @@ export default function PortfolioEditor() {
                   <TextField label={x.courseLevel} value={c.level ?? ""} onChange={(e) => list("courses", i, "level", e.target.value)} />
                   <TextField label={x.courseDesc} value={c.description ?? ""} onChange={(e) => list("courses", i, "description", e.target.value)} />
                   <TextField label={x.courseFee} value={c.fee_text ?? ""} onChange={(e) => list("courses", i, "fee_text", e.target.value)} />
-                  <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setF({ ...f, courses: f.courses.filter((_: R, j: number) => j !== i) })}>
+                  <Button size="sm" variant="ghost" className="justify-self-start" aria-label={locale === "bn" ? "মুছুন" : "Remove"} onClick={() => setF({ ...f, courses: f.courses.filter((_: R, j: number) => j !== i) })}>
                     <Trash2 aria-hidden />
                   </Button>
                 </div>
@@ -141,7 +141,7 @@ export default function PortfolioEditor() {
                 <div key={i} className="grid gap-2 rounded-2xl bg-surface/70 p-3">
                   <TextField label={x.question} value={q.question ?? ""} onChange={(e) => list("faqs", i, "question", e.target.value)} />
                   <TextField label={x.answer} value={q.answer ?? ""} onChange={(e) => list("faqs", i, "answer", e.target.value)} />
-                  <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setF({ ...f, faqs: f.faqs.filter((_: R, j: number) => j !== i) })}>
+                  <Button size="sm" variant="ghost" className="justify-self-start" aria-label={locale === "bn" ? "মুছুন" : "Remove"} onClick={() => setF({ ...f, faqs: f.faqs.filter((_: R, j: number) => j !== i) })}>
                     <Trash2 aria-hidden />
                   </Button>
                 </div>

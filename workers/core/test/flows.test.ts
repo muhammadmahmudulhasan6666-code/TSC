@@ -736,10 +736,16 @@ describe("Schools and Sprints", () => {
     expect(inbox(winner).filter((t) => t.includes("হয়েছে!"))).toHaveLength(1);
     expect(mail).toBeGreaterThan(0);
   });
+  it("has the science Sprints after HSC, without the small classes", () => {
+    at = Date.parse("2027-07-20T00:00:00Z");
+    const p = { full_name: "A", current_class: "class_10", institution_name: "Comilla Zilla School", guardian_phone: "01712345678" };
+    expect(code(() => rpc(student, "ms_register", { _edition: "chem-1.0", _p: { ...p, tier: "junior" } }))).not.toBeNull();
+    expect(rpc(student, "ms_register", { _edition: "chem-1.0", _p: { ...p, tier: "mid" } }).status).toBe("registered");
+  });
   it("keeps a hidden Sprint hidden and knows its subject", () => {
     edition("physics-1.0", { label: "PhysicsSprint 1.0", subject: "physics", is_published: false });
     expect(rpc(null, "sprint_schools", { _edition: "physics-1.0" })).toBeNull();
-    expect(rpc(null, "champions").next).toEqual([]);
+    expect(rpc(null, "champions").next.map((e: any) => e.code)).toEqual(["chem-1.0", "bio-1.0"]);
     expect(db.get("ms_editions", { code: "physics-1.0" })!.subject).toBe("physics");
   });
 });

@@ -48,9 +48,9 @@ export const PAGES: Record<string, Bi> = {
       title: "Student-দের জন্য | TSC",
       description: "Verified teacher, free trial, MathSprint, MyNotes আর free materials: student-দের জন্য TSC-তে যা আছে।",
       eyebrow: "Student",
-      lead: "ভালো teacher খুঁজে পাওয়া থেকে পরীক্ষার প্রস্তুতি, সব এক জায়গায়।",
+      lead: "ভালো teacher খোঁজা, প্রতিদিনের পরীক্ষা, নোট, ক্লাস। পড়ার জন্য যা লাগে, সব এক জায়গায়।",
       blocks: [
-        { h: "যা পাচ্ছেন", list: ["TSC-র যাচাই করা teacher", "যোগাযোগের পর free trial class, তারপর সিদ্ধান্ত", "MathSprint: অনলাইন গণিত প্রতিযোগিতা, certificate সহ", "MyNotes: topper-দের নোট, Free Materials, বিনামূল্যে শিট ও সমাধান", "আলাপ-সালাপ community আর 1-click support"] },
+        { h: "যা পাচ্ছেন", list: ["TSC-র যাচাই করা teacher", "যোগাযোগের পর free trial class, তারপর সিদ্ধান্ত", "TSC MCQ: প্রতিদিন free পরীক্ষা, সাথে rank আর ভুলের ব্যাখ্যা", "Quiz Vault আর স্কুল-কলেজ Sprint: নিজের প্রতিষ্ঠানকে জেতানোর সুযোগ", "MathSprint: অনলাইন গণিত প্রতিযোগিতা, certificate সহ", "TSC Course: আগে free ক্লাস দেখো, তারপর সিদ্ধান্ত", "MyNotes-এ topper-দের নোট, Free Materials-এ free শিট ও সমাধান", "আলাপ-সালাপ community আর 1-click support"] },
         { h: "নিরাপত্তা", p: "আপনার নম্বর আপনার নিয়ন্ত্রণে: দেখা যাবে শুধু আপনি যোগাযোগ শুরু করলে। আর যেকোনো দরকারে WhatsApp-এ সরাসরি admin।" },
       ],
     },
@@ -60,7 +60,7 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "Students",
       lead: "From finding a great teacher to exam prep, all in one place.",
       blocks: [
-        { h: "What you get", list: ["Teachers checked by TSC", "A free trial class once connected, before you decide", "MathSprint: an online maths contest, with certificates", "MyNotes: toppers' notes; Free Materials, free sheets and solutions", "Alap-Salap community and 1-click support"] },
+        { h: "What you get", list: ["Teachers checked by TSC", "A free trial class once connected, before you decide", "TSC MCQ: free exams every day, with a rank and every mistake explained", "Quiz Vault and the school and college Sprint: a chance to win it for your school", "MathSprint: an online maths contest, with certificates", "TSC Course: watch the free lessons first, then decide", "MyNotes: toppers' notes; Free Materials, free sheets and solutions", "Alap-Salap community and 1-click support"] },
         { h: "Safety", p: "You control your number: it is shown only when you start a connection yourself. And the admin is one WhatsApp tap away." },
       ],
     },
@@ -94,7 +94,7 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "Teacher",
       lead: "আপনার দক্ষতাকে সঠিক student-এর কাছে পৌঁছে দিন, কোনো commission ছাড়াই।",
       blocks: [
-        { h: "যা পাচ্ছেন", list: ["Free profile, verification আর search-এ জায়গা", "এলাকার নতুন Tuition Post-এর notification আর free hand raise", "Profile, ID যাচাই আর review মিলিয়ে Trust Score", "MyNotes-এ নিজের নোট বিক্রি, প্রতি বিক্রিতে ৭০%", "Profile Boost (৭/৩০ দিন) আর Premium Portfolio"] },
+        { h: "যা পাচ্ছেন", list: ["Free profile, verification আর search-এ জায়গা", "এলাকার নতুন Tuition Post-এর notification আর free hand raise", "Profile, ID যাচাই আর review মিলিয়ে Trust Score", "নিজের recorded course, প্রতি ভর্তিতে ৭০% আপনার", "MyNotes-এ নিজের নোট বিক্রি, প্রতি বিক্রিতে ৭০%", "চাইলে TSC Pro (প্রথম মাস free), Profile Boost আর Premium Portfolio"] },
         { h: "Verified হতে", p: "Profile সম্পূর্ণ করুন, NID বা University ID upload করুন। Admin সাধারণত ২৪–৪৮ ঘণ্টায় যাচাই করেন। Verified হলেই profile সবার কাছে দেখাবে।" },
       ],
     },
@@ -104,7 +104,7 @@ export const PAGES: Record<string, Bi> = {
       eyebrow: "Teachers",
       lead: "Bring your skills to the right students, with zero commission.",
       blocks: [
-        { h: "What you get", list: ["A free profile, verification and a place in search", "Alerts for new tuition posts in your area and free hand-raises", "A Trust Score built from your profile, ID check and reviews", "Sell your notes on MyNotes, 70% of every sale", "Profile Boost (7/30 days) and Premium Portfolio"] },
+        { h: "What you get", list: ["A free profile, verification and a place in search", "Alerts for new tuition posts in your area and free hand-raises", "A Trust Score built from your profile, ID check and reviews", "Your own recorded course, 70% of every enrolment is yours", "Sell your notes on MyNotes, 70% of every sale", "Optional TSC Pro (first month free), Profile Boost and Premium Portfolio"] },
         { h: "Getting verified", p: "Complete your profile and upload your national or university ID. Admins usually check within 24–48 hours; once verified, your profile is visible to everyone." },
       ],
     },

@@ -57,12 +57,12 @@ export default function AdminSupport() {
                   {s.phone && (
                     <>
                       <Button asChild size="sm" variant="secondary">
-                        <a href={`tel:${s.phone}`}>
+                        <a href={`tel:${s.phone}`} aria-label={locale === "bn" ? "Call করুন" : "Call"}>
                           <Phone aria-hidden />
                         </a>
                       </Button>
                       <Button asChild size="sm" variant="secondary">
-                        <a href={whatsappLink(s.phone)} target="_blank" rel="noreferrer">
+                        <a href={whatsappLink(s.phone)} target="_blank" rel="noreferrer" aria-label="WhatsApp">
                           <MessageCircle aria-hidden />
                         </a>
                       </Button>

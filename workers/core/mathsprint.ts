@@ -92,7 +92,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     const me = mustLogin(c), D = c.db, p = a._p ?? {}, tier = p.tier;
     const e = D.get("ms_editions", { code: str(a._edition), is_published: true }) ?? fail("edition not found", "TS404");
     if (D.now < e.reg_opens_at || D.now > e.reg_closes_at) fail("registration is closed", "TS423");
-    if (!TIERS.includes(tier)) fail("bad tier");
+    if (!TIERS.includes(tier) || !e.tiers?.[tier]) fail("bad tier");
     if (!BD_PHONE.test(digits(p.guardian_phone))) fail("invalid phone", "TS422");
     const phone = digits(p.guardian_phone).slice(-11), name = nt(p.full_name) ?? fail("name required", "TS422");
     if (D.has("ms_registrations", ["edition = ? AND guardian_phone = ? AND user_id <> ? AND status <> 'cancelled'", e.code, phone, me])) fail("this guardian phone is already registered", "TS409");

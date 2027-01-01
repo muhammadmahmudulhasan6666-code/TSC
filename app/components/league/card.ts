@@ -12,7 +12,8 @@ export interface CardData {
 const TONE = { good: "#5eead4", bad: "#ff8fa3", plain: "#ffffff" };
 
 export async function resultCard(d: CardData): Promise<Blob | null> {
-  await document.fonts?.ready;
+  // Canvas text does not wait for a font by itself.
+  await Promise.all([document.fonts?.load('700 40px "TSC Serif"'), document.fonts?.load('400 40px "TSC Bangla"', "ক")]).catch(() => {});
   const cv = document.createElement("canvas"), W = (cv.width = 1080), H = (cv.height = 1350), g = cv.getContext("2d");
   if (!g) return null;
   const font = getComputedStyle(document.body).fontFamily;

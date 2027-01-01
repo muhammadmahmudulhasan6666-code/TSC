@@ -124,7 +124,7 @@ export default function MySelling() {
             </label>
             <FormError>{error}</FormError>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => setF(null)}><X aria-label="Close" /></Button>
+              <Button variant="ghost" aria-label={locale === "bn" ? "বন্ধ করুন" : "Close"} onClick={() => setF(null)}><X aria-hidden /></Button>
               <Button className="flex-1" onClick={submit} disabled={busy || !own}>
                 {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
                 {x.submitNote}
@@ -154,8 +154,8 @@ export default function MySelling() {
               {formatTaka(n.price_bdt, locale)} · {formatNumber(n.sales_count, locale)} {x.sold}
             </p>
             {n.rejection_reason && <p className="text-sm text-danger">{n.rejection_reason}</p>}
-            <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setF({ ...blank, ...n, pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" })}>
-              <Pencil aria-label="Edit" />
+            <Button size="sm" variant="ghost" className="justify-self-start" aria-label={locale === "bn" ? "বদলান" : "Edit"} onClick={() => setF({ ...blank, ...n, pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" })}>
+              <Pencil aria-hidden />
             </Button>
           </CardBody>
         </Card>

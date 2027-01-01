@@ -139,7 +139,7 @@ export default function Teachers({ loaderData }: Route.ComponentProps) {
                 className="h-12 w-full rounded-full border border-border-strong bg-surface/80 pl-12 pr-4 text-base focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/12"
               />
             </div>
-            <Button type="button" variant="secondary" className="h-12 shrink-0 px-4 lg:hidden" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+            <Button type="button" variant="secondary" className="h-12 shrink-0 px-4 lg:hidden" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label={x.filters}>
               <SlidersHorizontal aria-hidden />
               <span className="hidden sm:inline">{x.filters}</span>
               {activeCount > 0 && <span className="tabular grid size-5 place-items-center rounded-full bg-primary text-xs text-white">{formatNumber(activeCount, locale)}</span>}

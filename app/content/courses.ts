@@ -58,7 +58,7 @@ const ten: typeof tbn = {
   uploading: (n) => `Uploading ${n}%`, stop: "Stop", up: "Up", down: "Down", remove: "Delete", removeAsk: "The lesson will be deleted. All right?", soldLesson: "Students are enrolled, so a live lesson cannot be deleted. Put a new file in its place.",
   own: "The videos and notes are my own work, nothing is copied.", submit: "Send for review", need: "You need at least 3 lessons, one of them free.", sent: "Sent. An admin will look and open it.", close: "Close enrolment", reopen: "Open enrolment", view: "See the page", payouts: "Withdraw", noteFrom: "From the admin",
   errContact: "Phone numbers, e-mails and outside links are not allowed.", errPrice: "The price must be 0, or 100 to 5,000.", errFill: "Fill in every field.", errLink: "That YouTube link is not right.", errRoom: "The video space is full just now. TSC is adding room, try again a little later.", errFile: "The file was not accepted. Try again with an MP4.", errBig: "The file is over 600 MB. Make it a little smaller.", err: "That did not work, try again.",
-  how: ["Arrange the lessons, keep one free", "TSC checks it and opens it", "Money in your balance 3 days after enrolment"],
+  how: ["Arrange the lessons, keep one free", "TSC checks it and opens it", "Money in your balance with every enrolment"],
   admin: "Courses", used: "Video space", sold: "Sales", tsc: "TSC share", queue: "Waiting", all: "All", yes: "Approve", no: "Send back", why: "What should change? The teacher will see this.", watch: "Watch", newOne: "New version", empty: "Nothing is waiting", was: "Before", now: "New", checked: "Done",
 };
 export const teachText = (l: Locale) => (l === "bn" ? tbn : ten);

@@ -105,7 +105,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
         {stats.top_institutions.length > 0 && (
           <Reveal from="up" className="mt-10 text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-muted">{h.campusTitle}</p>
+            <p className="text-sm font-bold uppercase tracking-wider text-muted">{h.campusTitle}</p>
             <ul className="mt-4 flex flex-wrap justify-center gap-2.5">
               {stats.top_institutions.map((i) => (
                 <li key={i.code} className="glass inline-flex items-center gap-2 rounded-full px-4 py-2 font-bold">

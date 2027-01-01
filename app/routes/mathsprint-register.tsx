@@ -88,7 +88,7 @@ export default function MathSprintRegister() {
         <CardBody className="grid gap-6">
           <Field label={x.chooseTier}>
             <Chips
-              options={TIERS.map((k) => ({ code: k, label: e?.tiers[k]?.[locale] ?? k, hint: x.free }))}
+              options={TIERS.filter((k) => !e || e.tiers[k]).map((k) => ({ code: k, label: e?.tiers[k]?.[locale] ?? k, hint: x.free }))}
               value={tier}
               onChange={setTier}
             />

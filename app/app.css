@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* ── Fonts (design system §5.2) ─────────────────────────────────────────────
-   One family "TSC Serif": Latin → Times New Roman if installed, else Tinos (same metrics);
-   Bangla → Kalpurush. unicode-range lets mixed bn/en text pick the right face automatically. */
+   Latin "TSC Serif" → Times New Roman if installed, else Tinos (same metrics);
+   Bangla "TSC Bangla" → Kalpurush. unicode-range lets mixed bn/en text pick the right face automatically. */
 @font-face { font-family: "TSC Serif"; font-style: normal; font-weight: 400; font-display: swap;
   src: local("Times New Roman"), local("TimesNewRomanPSMT"), url("/fonts/Tinos-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -21,9 +21,11 @@
 @font-face { font-family: "TSC Serif"; font-style: normal; font-weight: 700; font-display: swap;
   src: local("Times New Roman Bold"), url("/fonts/Tinos-latin-ext-700-normal.woff2") format("woff2");
   unicode-range: U+0100-02AF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+A720-A7FF; }
-/* Kalpurush ships one weight and draws large; 94% sets its headline (matra) level with Times caps in mixed text. */
-@font-face { font-family: "TSC Serif"; font-weight: 100 900; font-display: swap; size-adjust: 94%;
-  src: local("Kalpurush"), url("/fonts/Kalpurush.woff2") format("woff2");
+/* Kalpurush is a family of its own: inside "TSC Serif" the browser picks the 400 or 700 faces and never
+   reaches a 100-900 one, so the system's Bangla font showed instead. It ships one weight; the wide range
+   stops the browser from smearing a fake bold. Always our file, so every device shows the same letters. */
+@font-face { font-family: "TSC Bangla"; font-weight: 100 900; font-display: swap;
+  src: url("/fonts/Kalpurush.woff2") format("woff2");
   unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D, U+25CC; }
 
 /* ── Colour tokens — TSC design v2 ────────────────────────────────────────────
@@ -133,7 +135,7 @@
 }
 
 @theme inline {
-  --font-serif: "TSC Serif", "Times New Roman", Tinos, "Noto Serif Bengali", serif;
+  --font-serif: "TSC Serif", "TSC Bangla", "Times New Roman", Tinos, "Noto Serif Bengali", serif;
   --font-sans: var(--font-serif);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -173,6 +175,9 @@
   --text-5xl: 3.25rem;
   --text-6xl: 4.25rem;
 }
+
+/* Spaced-out letters break the headline of Bangla words. */
+html:lang(bn) .tracking-wider { letter-spacing: normal; }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent; }

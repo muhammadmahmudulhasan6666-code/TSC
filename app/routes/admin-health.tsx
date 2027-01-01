@@ -34,7 +34,7 @@ export default function AdminHealth() {
       {!d ? <Spinner /> : (
         <>
           <Stats items={[
-            [bn ? "Database" : "Database size", `${n(Math.round(d.size / 104857.6) / 10)} MB`],
+            [bn ? "Database" : "Database size", d.size ? `${n(Math.round(d.size / 104857.6) / 10)} MB` : "–"],
             [bn ? "শেষ backup" : "Last backup", d.backup ? formatDate(d.backup, locale, { dateStyle: "medium" }) : bn ? "আজ রাতে হবে" : "Tonight"],
             [bn ? "এখন site-এ আছেন" : "Online now", n(d.sockets)],
             [bn ? "Login করা device" : "Signed-in devices", n(d.sessions)],
