@@ -1,6 +1,6 @@
 import { PageMaker } from "./page-maker";
 import { Lightbulb, 
-  BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, Headphones, History, LayoutDashboard, GraduationCap, LineChart,
+  BadgeCheck, Camera, Bell, BookOpen, Calculator, ChevronRight, CreditCard, Headphones, History, LayoutDashboard, GraduationCap, LineChart,
   Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, ShieldCheck, Star, Trophy, Users, X, Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -71,6 +71,7 @@ export function useAdminNav() {
     ] },
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
+      { to: "/admin/solve", label: "TSCI Solve", icon: Camera },
       { to: "/admin/league", label: bn ? "MCQ প্রশ্ন" : "MCQ questions", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
       { to: "/admin/courses", label: bn ? "Course" : "Courses", icon: GraduationCap, count: (k) => k.courses_pending ?? 0 },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },

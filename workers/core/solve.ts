@@ -128,6 +128,11 @@ export const solves = {
     c.db.update("solves", { status: "deleted", question: "", answer: null, more: "[]", photo_key: null, code: null }, { id: r.id });
     return { photo: r.photo_key }; // the caller (functions/api) takes the file away too
   },
+  admin_solve_seen(c: Ctx, a: any) {
+    mustAdmin(c);
+    if (!c.db.update("solves", { bad: 0 }, { id: str(a._id) ?? "" }).length) fail("not found", "TS404");
+    return true;
+  },
   admin_solves(c: Ctx) {
     mustAdmin(c);
     const D = c.db, week = ago(c, 7 * DAY).slice(0, 10);

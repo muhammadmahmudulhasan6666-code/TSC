@@ -17,7 +17,6 @@ interface Q { id?: string; subject: string; topic: string | null; q: string; opt
 interface Data {
   counts: { subject: string; active: number; total: number; reported: number; pending: number; checking: number }[];
   pending: Q[];
-  week: { runs: number; players: number; schools: { name: string; score: number; players: number }[] };
   questions: Q[];
   schools: { key: string; name: string; district: string | null; thana: string | null; players: number }[];
 }
@@ -97,9 +96,9 @@ export default function AdminLeague() {
         <>
           <Stats
             items={[
-              [bn ? "এই সপ্তাহে খেলছে" : "Players this week", n(d.week.players)],
-              [bn ? "শেষ হওয়া run" : "Finished runs", n(d.week.runs)],
-              [bn ? "এগিয়ে আছে" : "Leading school", <span key="s" className="text-lg">{d.week.schools[0]?.name ?? "–"}</span>],
+              [bn ? "Live প্রশ্ন" : "Live questions", n(d.counts.reduce((a, c) => a + c.active, 0))],
+              [bn ? "Engine দেখছে" : "Being checked", n(d.counts.reduce((a, c) => a + (c.checking ?? 0), 0))],
+              [bn ? "আপনার জন্য বাকি" : "Waiting for you", n(d.counts.reduce((a, c) => a + (c.pending ?? 0), 0))],
               [bn ? "ভুল বলে জানানো প্রশ্ন" : "Reported questions", n(d.counts.reduce((a, c) => a + c.reported, 0)), d.counts.some((c) => c.reported > 0)],
             ]}
           />

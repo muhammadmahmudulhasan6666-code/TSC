@@ -6,7 +6,7 @@
 - লেখা হবে বন্ধুর মতো, ভদ্র, বইয়ের ভাষায় না, কিন্তু পেশাদার।
 
 ## শেষ
-- [x] Result card, share, "ভুলগুলো শিখে নাও": TSC MCQ, Quiz Vault, MathSprint
+- [x] Result card, share, "ভুলগুলো শিখে নাও": TSC MCQ, MathSprint
 - [x] Log out: teacher, student, admin; phone ও desktop
 - [x] Desktop notification: push server ধীর হলে ৯০ সেকেন্ড পর্যন্ত অপেক্ষা
 - [x] TSCI-র কালো logo, 4K

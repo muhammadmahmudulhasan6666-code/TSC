@@ -9,7 +9,7 @@ import { formatDate, formatNumber } from "~/lib/format";
 import { msCertificate } from "~/lib/mathsprint";
 import { Button } from "~/components/ui/button";
 
-export const meta = () => [{ title: "MathSprint certificate | TSC" }];
+export const meta = () => [{ title: "Sprint certificate | TSC" }];
 
 export default function Certificate() {
   const { t, locale } = useLocale();

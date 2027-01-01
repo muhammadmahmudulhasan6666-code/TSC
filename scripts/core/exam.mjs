@@ -1,4 +1,4 @@
-// Puts a prepared exam (images + list.json, kept outside git) on the live site, privately. Refused when the edition already has questions.
+// Puts a prepared exam (images + list.json, kept outside git) on the live site, privately. Adds to what an edition has; refused when a place (tier + number) is taken.
 //   node scripts/core/exam.mjs <main|test> <edition> <folder> [rows]   (rows: the images are there already)
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +12,9 @@ const ops = async (op, body = {}) => {
   return r.json();
 };
 const list = JSON.parse(fs.readFileSync(path.join(dir, "list.json"), "utf8")), old = (await ops("dump")).ms_questions;
-if (old.rows.some((r) => r[old.cols.indexOf("edition")] === edition)) throw new Error("this edition already has questions");
+const at = (r, c) => r[old.cols.indexOf(c)], have = new Set(old.rows.filter((r) => at(r, "edition") === edition).map((r) => `${at(r, "tier")} ${at(r, "sort_order")}`));
+const clash = list.filter((q) => have.has(`${q.tier} ${q.n}`));
+if (clash.length) throw new Error(`${clash.length} of these places already hold a question; nothing was added`);
 const put = (q) => run(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "r2", "object", "put", `tsc-private/${q.key}`, "--file", path.join(dir, q.file), "--content-type", "image/webp", "--cache-control", "private, no-store", "--remote"]);
 if (process.argv[5] !== "rows") for (let i = 0; i < list.length; i += 6) await Promise.all(list.slice(i, i + 6).map(put));
 const cols = ["id", "edition", "tier", "image_key", "correct_answer", "num_options", "sort_order", "created_at"];

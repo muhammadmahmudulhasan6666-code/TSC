@@ -109,7 +109,7 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
       counts: D.keep("quiz_admin", "quiz_questions", "", () => D.all("SELECT subject, sum(is_active) AS active, count(*) AS total, sum(reports > 0) AS reported, sum(review = 'pending' AND checked IS 'differs') AS pending, sum(review = 'pending' AND checked IS NOT 'differs') AS checking FROM quiz_questions GROUP BY subject")),
       pending: D.all("SELECT * FROM quiz_questions WHERE review = 'pending' AND checked = 'differs' AND (?1 IS NULL OR subject = ?1) ORDER BY topic, id LIMIT 100", subject).map((x) => ({ ...x, options: JSON.parse(x.options) })),
       questions: D.keep("quiz_list", "quiz_questions", `${subject}|${q}`, () => D.all("SELECT * FROM quiz_questions WHERE (?1 IS NULL OR subject = ?1) AND (q LIKE ?2 OR topic LIKE ?2) ORDER BY reports DESC, created_at DESC LIMIT 60", subject, q).map((x) => ({ ...x, options: JSON.parse(x.options) }))),
-      schools: D.all("SELECT n.key, n.name, n.district, n.thana, (SELECT count(DISTINCT user_id) FROM quiz_runs r WHERE r.school_key = n.key) AS players FROM school_names n WHERE merged_into IS NULL ORDER BY n.key LIMIT 500"),
+      schools: D.all("SELECT n.key, n.name, n.district, n.thana, (SELECT count(*) FROM student_profiles s WHERE s.school_key = n.key) AS players FROM school_names n WHERE merged_into IS NULL ORDER BY n.key LIMIT 500"),
     };
   },
   admin_quiz_save(c, a) {

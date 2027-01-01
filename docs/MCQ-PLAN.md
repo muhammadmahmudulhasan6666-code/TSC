@@ -1,4 +1,4 @@
-# TSC MCQ, Quiz Vault and the Sprints
+# TSC MCQ and the Sprints
 
 Decided by Mahmud on 1 January 2027.
 
@@ -7,7 +7,6 @@ Decided by Mahmud on 1 January 2027.
 | Name | What it is | Price |
 |---|---|---|
 | **TSC MCQ** (`/mcq`) | Short exams by subject and topic, and past admission questions. Everyone gets the same exam, so each exam has its own ranking. | 3 exams a day free, ৳100 for 30 days without limit |
-| **Quiz Vault** (`/league`) | Ten questions against the clock; points go to the player's school or college, a new week every Saturday. | Free |
 | **Sprints** | Dated contests: MathSprint, then PhysicsSprint, ChemSprint, BioSprint. | Entry free, no cash prizes |
 
 ## TSC MCQ rules
@@ -22,7 +21,7 @@ Decided by Mahmud on 1 January 2027.
 
 ## How it is built
 
-- `mcq_tests` holds the fixed exams, `mcq_sets` one row per attempt, `mcq_plans` the paid months. Questions live in `quiz_questions`, the same bank as the Quiz Vault, so one correction reaches both.
+- `mcq_tests` holds the fixed exams, `mcq_sets` one row per attempt, `mcq_plans` the paid months. Questions live in `quiz_questions`, so one correction reaches every exam that uses a question.
 - `scripts/core/mcq-import.mjs` prepares the copied exams and checks that every one equals the original. `scripts/core/ops.mjs add` stores them.
 - When an admin approves new questions, `buildTests` turns each ten into a new exam.
 

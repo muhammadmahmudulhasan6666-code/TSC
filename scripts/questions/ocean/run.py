@@ -4,7 +4,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout.reconfigure(encoding="utf-8")
 from ocean import core
-for m in ("maths", "maths2", "physics", "chemistry", "others"):
+for m in ("maths", "maths2", "physics", "chemistry", "others", "commerce"):
     try: __import__(f"ocean.{m}")
     except ModuleNotFoundError as e:
         if f"ocean.{m}" not in str(e): raise

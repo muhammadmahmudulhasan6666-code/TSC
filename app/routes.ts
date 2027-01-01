@@ -71,6 +71,7 @@ const appPages: [path: string, file: string][] = [
   ["admin/mathsprint", "routes/admin-mathsprint.tsx"],
   ["admin/league", "routes/admin-league.tsx"],
   ["admin/guard", "routes/admin-guard.tsx"],
+  ["admin/solve", "routes/admin-solve.tsx"],
   ["league/*", "routes/league.tsx"],
   ["mathsprint/season/:season", "routes/sprint-season.tsx"],
   ["courses/:code", "routes/course.tsx"],

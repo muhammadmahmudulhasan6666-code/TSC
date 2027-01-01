@@ -142,6 +142,12 @@ describe("who may ask", () => {
     expect(code(() => as(a, "solve_one", { _id: id }))).toBe("TS404");
     expect(core.raw.prepare("SELECT question, answer, photo_key FROM solves WHERE id = ?").get(id)).toMatchObject({ question: "", answer: null });
   });
+  it("the admin clears a report; nobody else can", () => {
+    core.raw.prepare("UPDATE solves SET bad = 1 WHERE id = ?").run(id);
+    expect(code(() => as(a, "admin_solve_seen", { _id: id }))).toBe("P0001");
+    as(admin, "admin_solve_seen", { _id: id });
+    expect(core.raw.prepare("SELECT bad FROM solves WHERE id = ?").get(id)).toMatchObject({ bad: 0 });
+  });
   it("looks up TSC's own solved questions near to it", () => {
     for (let i = 0; i < 4; i++) core.raw.prepare("INSERT INTO quiz_questions (id, subject, topic, q, options, answer, explain, level, is_active, reports, created_at, review) VALUES (?, 'physics', 'projectile motion', ?, '[\"a\",\"b\"]', 1, 'EX', 'M', 1, 0, '2027-01-01', 'ok')").run(`lk${i}`, `projectile thrown maximum height number ${i}`);
     expect(tx(null, (c) => solveLook(c, "physics", "A projectile in motion: find the maximum height when thrown"))[0]).toMatchObject({ answer: "b", explain: "EX", topic: "projectile motion" });
