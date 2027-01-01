@@ -95,7 +95,7 @@ ok("buying leads to payment", /\/pay\//.test(await at()), await text());
 const locked = (await fetch(`${B}/api/lesson?id=${code.items[1].id}`, { headers: { cookie: cookies.student } })).status;
 ok("a paid lesson is shut before payment", locked === 403, locked);
 ok("the course is paid", await settle("student", "CR12CD34EF"), await text());
-ok("and the lesson opens", (await fetch(`${B}/api/lesson?id=${code.items[1].id}`, { headers: { cookie: cookies.student } })).status === 200);
+ok("and the lesson opens in the reader", !(await api("student", "reader_open", { _doc: `L-${code.items[1].id}` })).code);
 await go(`/learn/${code.code}`);
 await b.wait(900); await shot("learn");
 ok("the class page shows the lessons", /উচ্চতা/.test(await text()), await text());

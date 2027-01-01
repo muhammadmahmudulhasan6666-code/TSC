@@ -204,6 +204,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     const me = c.uid, D = c.db, key = String(a._key ?? "");
     if (!me) return false;
     if (isAdmin(c)) return true;
+    if (/^companions\/[a-z-]+-free\.pdf$/.test(key)) return true; // the free part of a book: for everyone who is logged in
     if (/^(companions|reader)\//.test(key)) return false; // sold pages open only in the reader
     if (key.startsWith("mathsprint/")) {
       const at = D.find("ms_attempts", { user_id: me, status: "in_progress" });

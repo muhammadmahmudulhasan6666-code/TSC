@@ -63,7 +63,7 @@ export const courses: Record<string, (c: Ctx, a: any) => any> = {
     return {
       ...head(c, x), about: x.about, goals: String(x.goals_text ?? "").split("\n").map((s) => s.trim()).filter(Boolean), status: x.status, own,
       buy: b && { id: b.id, status: b.status, payment_request_id: b.payment_request_id, paid_at: b.paid_at },
-      items: list.map((l) => ({ ...row(l, open || !!l.free), done: !!seen.get(l.id)?.done, at: seen.get(l.id)?.seconds ?? 0 })),
+      items: list.map((l) => ({ ...row(l, open || !!l.free), ...(c.uid ? {} : { video_id: null }), done: !!seen.get(l.id)?.done, at: seen.get(l.id)?.seconds ?? 0 })),
       comments: D.all("SELECT r.*, s.full_name FROM course_reviews r LEFT JOIN student_profiles s ON s.user_id = r.user_id WHERE r.course_id = ? ORDER BY r.created_at DESC LIMIT 30", x.id).map((r) => ({ name: String(r.full_name ?? "TSC").split(" ")[0], rating: r.rating, comment: r.comment, mine: r.user_id === c.uid })),
     };
   },

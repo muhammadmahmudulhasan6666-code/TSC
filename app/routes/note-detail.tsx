@@ -13,6 +13,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
 import { StarInput } from "./review-new";
 import { NoteCover } from "~/components/notes/note-card";
+import { Veil, PaperDecoy } from "~/components/site/veil";
 import { ShareLinks } from "~/components/site/share-links";
 
 export const meta = () => [{ title: "MyNotes | TSC" }];
@@ -165,6 +166,9 @@ export default function NoteDetail() {
             <p className="mt-3 whitespace-pre-line text-muted">{n.description}</p>
           </CardBody>
         </Card>
+      )}
+      {!n.preview_url && (n.has_preview || free) && !me && n.status === "live" && (
+        <Veil title={free ? (bn ? "পুরো নোটটা free" : "The whole note is free") : bn ? "নমুনা পাতাগুলো দেখে নিন" : "See the sample pages"} body={bn ? "একবার login করলেই পাতাগুলো পরিষ্কার দেখা যাবে। Account খুলতে এক মিনিট, একদম free।" : "Log in once and the pages become clear. An account takes a minute and is free."}><PaperDecoy /></Veil>
       )}
       {n.preview_url && (
         <Card className="overflow-hidden">

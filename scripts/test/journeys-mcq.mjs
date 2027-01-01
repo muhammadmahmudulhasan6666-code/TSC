@@ -16,7 +16,7 @@ await type("zzzz"); ok("nothing found says so", /পাওয়া যায়
 await type("");
 await press(/^Board প্রশ্ন/); await b.wait(300); ok("board questions are honest about being on the way", /Board-এর প্রশ্ন যাচাই/.test(await text()) || (await rows()).length > 0);
 await press(/^University past paper/); await b.wait(300);
-await b.eval("(()=>{const e=document.querySelectorAll('#find select')[0];const v=[...e.options].find(o=>o.text==='বাংলা').value;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,v);e.dispatchEvent(new Event('change',{bubbles:true}))})()");
+await b.eval("(()=>{const e=[...document.querySelectorAll('#find select')].find(e=>[...e.options].some(o=>o.text==='বাংলা'));const v=[...e.options].find(o=>o.text==='বাংলা').value;Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,v);e.dispatchEvent(new Event('change',{bubbles:true}))})()");
 await b.wait(300);
 ok("past papers can be taken by subject", (await rows()).length > 0);
 await shot("mcq-find");
@@ -29,7 +29,7 @@ cookies.me = made.headers.get("set-cookie").split(";")[0];
 await as("me");
 await go("/mcq");
 await until(/টা পরীক্ষা পাওয়া গেছে/);
-await press(/^অধ্যায় ধরে/); await b.wait(300);
+await press(/^Topic ধরে/); await b.wait(300);
 const want = ["ধারা", "ভেক্টর", "রাসায়নিক বন্ধন"], took = [];
 for (const w of want) {
   await go("/mcq"); await until(/টা পরীক্ষা পাওয়া গেছে/);

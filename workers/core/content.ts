@@ -12,6 +12,10 @@ const SELLER = `coalesce(n.byline, t.full_name, s.full_name) AS seller_name, CAS
 const noteBy = (c: Ctx, code: any) => c.db.get("notes", ["upper(code) = upper(?)", str(code)]);
 const balance = (c: Ctx, user: string | null) => c.db.val<number>("SELECT coalesce(sum(amount_bdt), 0) FROM note_ledger WHERE seller_id = ?", user)!;
 
+/** What is free is free for members. A visitor sees that it is there, blurred; its address is never sent, so nothing can be read under the blur. */
+const veil = (c: Ctx, r: Row, key: string): Row => (c.uid ? r : { ...r, [key]: null });
+const VISITOR_POSTS = 3;
+
 export const content: Record<string, (c: Ctx, a: any) => any> = {
   // ── Store ──
   list_notes(c, a) {
@@ -29,7 +33,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     if (sort === "price_low") rows.sort((x, y) => x.price_bdt - y.price_bdt);
     if (sort === "price_high") rows.sort((x, y) => y.price_bdt - x.price_bdt);
     const mine = new Set(c.uid ? c.db.find("note_purchases", { buyer_id: c.uid, status: "paid" }).map((p) => p.note_id) : []);
-    return rows.slice(0, Math.min(Math.max(a._limit ?? 60, 1), 100)).map((n) => ({ ...n, owned: mine.has(n.id) }));
+    return rows.slice(0, Math.min(Math.max(a._limit ?? 60, 1), 100)).map((n) => ({ ...veil(c, n, "preview_url"), owned: mine.has(n.id) }));
   },
   note_facets(c) {
     const f = (col: string) => c.db.all(`SELECT ${col} AS v, count(*) AS n FROM notes WHERE status = 'live' AND ${col} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1`);
@@ -44,7 +48,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     if (n.status === "live" && n.seller_id !== c.uid && !isAdmin(c)) c.db.update("notes", { view_count: n.view_count + 1 }, { id: n.id });
     const { seller_id, view_count, ...note } = n, p = c.uid ? c.db.get("note_purchases", { note_id: n.id, buyer_id: c.uid }) : null;
     return {
-      note: { ...note, my_purchase: p?.status ?? null, my_payment_request: p?.payment_request_id ?? null, is_mine: c.uid ? seller_id === c.uid : null, loved: !!c.uid && c.db.has("content_loves", { content_type: "note", content_id: n.id, user_id: c.uid }), my_rating: mine && { rating: mine.rating, comment: mine.comment } },
+      note: { ...veil(c, note, "preview_url"), has_preview: !!note.preview_url, my_purchase: p?.status ?? null, my_payment_request: p?.payment_request_id ?? null, is_mine: c.uid ? seller_id === c.uid : null, loved: !!c.uid && c.db.has("content_loves", { content_type: "note", content_id: n.id, user_id: c.uid }), my_rating: mine && { rating: mine.rating, comment: mine.comment } },
       reviews: c.db.all("SELECT r.rating, r.comment, r.created_at, s.full_name FROM note_reviews r LEFT JOIN student_profiles s ON s.user_id = r.buyer_id WHERE r.note_id = ? AND r.status = 'approved' ORDER BY r.created_at DESC", n.id)
         .map(({ full_name, ...r }) => ({ ...r, name: (full_name ?? "TSC").split(" ")[0] })),
     };
@@ -139,7 +143,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
       .filter((m) => !q || words(m.title, m.description, m.subject).toLowerCase().includes(q)).slice(0, 200)
       .map(({ uploader_id, ...m }) => {
         const u = card(c, uploader_id);
-        return { ...m, uploader: u.full_name ?? null, uploader_tsc_id: u.tsc_id ?? null };
+        return { ...veil(c, m, "file_url"), uploader: u.full_name ?? null, uploader_tsc_id: u.tsc_id ?? null };
       });
   },
   submit_free_material(c, a) {
@@ -158,10 +162,10 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     const D = c.db;
     return D.all(
       `SELECT id, category, body, image_url, bg_style, pinned, love_count, comment_count, created_at, user_id FROM community_posts WHERE status = 'approved' AND (?1 IS NULL OR category = ?1)
-       ORDER BY pinned DESC, created_at DESC LIMIT ?2 OFFSET ?3`, str(a._category), Math.min(Math.max(a._limit ?? 30, 0), 60), Math.max(a._offset ?? 0, 0),
+       ORDER BY pinned DESC, created_at DESC LIMIT ?2 OFFSET ?3`, str(a._category), c.uid ? Math.min(Math.max(a._limit ?? 30, 0), 60) : VISITOR_POSTS, c.uid ? Math.max(a._offset ?? 0, 0) : 0,
     ).map(({ user_id, ...p }) => ({
       ...p, author: card(c, user_id), loved: !!c.uid && D.has("content_loves", { content_type: "post", content_id: p.id, user_id: c.uid }),
-      comments: D.all("SELECT id, body, created_at, user_id FROM community_comments WHERE post_id = ? AND status = 'approved' ORDER BY created_at", p.id).map(({ user_id: u, ...x }) => ({ ...x, author: card(c, u) })),
+      comments: !c.uid ? [] : D.all("SELECT id, body, created_at, user_id FROM community_comments WHERE post_id = ? AND status = 'approved' ORDER BY created_at", p.id).map(({ user_id: u, ...x }) => ({ ...x, author: card(c, u) })),
     }));
   },
   /** Goes live after an admin's yes; TSCI marks private details for them. */

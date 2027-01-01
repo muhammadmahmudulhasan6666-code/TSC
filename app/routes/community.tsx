@@ -15,6 +15,7 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Avatar } from "~/components/teachers/teacher-card";
 import { Reveal } from "~/components/fx/reveal";
+import { PaperDecoy, Veil } from "~/components/site/veil";
 import { Tabs } from "~/components/admin/kit";
 import { rpc } from "~/lib/backend";
 
@@ -79,7 +80,7 @@ function PostCard({ p, reload }: { p: Post; reload: () => void }) {
             <Heart className={cn("size-5", p.loved && "fill-primary")} aria-hidden />
             {formatNumber(p.love_count, locale)}
           </button>
-          <button type="button" onClick={() => setOpen((v) => !v)} className="inline-flex min-h-10 items-center gap-1.5 font-bold text-muted">
+          <button type="button" onClick={() => (me ? setOpen((v) => !v) : navigate(`${href("/login")}?next=${encodeURIComponent(href("/alap-salap"))}`))} className="inline-flex min-h-10 items-center gap-1.5 font-bold text-muted">
             <MessageCircle className="size-5" aria-hidden />
             {formatNumber(p.comment_count, locale)} {x.comments}
           </button>
@@ -206,6 +207,7 @@ export default function Community({ loaderData }: Route.ComponentProps) {
       {posts.map((p) => (
         <PostCard key={p.id} p={p} reload={load} />
       ))}
+      {!me && posts.length >= 3 && <Veil title={locale === "bn" ? "আরও অনেক কথা আছে এখানে" : "There is much more here"} body={locale === "bn" ? "Login করলে সব লেখা আর মন্তব্য পড়তে পারবেন, নিজের কথাও বলতে পারবেন।" : "Log in to read every post and comment, and to say something yourself."}><PaperDecoy /></Veil>}
     </div>
   );
 }

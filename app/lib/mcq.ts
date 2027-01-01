@@ -1,7 +1,7 @@
 // TSC MCQ: types and calls (server: workers/core/mcq.ts).
 import { call } from "./backend";
 
-export type McqKind = "set" | "past" | "wrong" | "build";
+export type McqKind = "set" | "mmh" | "topic" | "past" | "wrong" | "build";
 export interface McqRecent { id: string; test: string; subject: string; topic: string | null; no: number | null; score: number; full: number; correct: number; wrong: number; n: number; day: string; rank: number | null; players: number }
 export interface McqVotes { likes: number; rating: number | null; raters: number; my_like: boolean; my_rating: number | null }
 export interface McqHistory { total: number; active_days: number; streak: number; best: number; days: { day: string; n: number }[]; items: (McqRecent & { likes: number; my_like: boolean; my_rating: number | null })[]; more: boolean }
@@ -54,10 +54,12 @@ export function pastOf(topic: string | null | undefined, l: "bn" | "en") {
 /** "SSC Dhaka 2019" → a board paper. */
 const BOARDS: Record<string, string> = { All: "সব বোর্ড", Dhaka: "ঢাকা", Rajshahi: "রাজশাহী", Cumilla: "কুমিল্লা", Jashore: "যশোর", Chattogram: "চট্টগ্রাম", Barishal: "বরিশাল", Sylhet: "সিলেট", Dinajpur: "দিনাজপুর", Mymensingh: "ময়মনসিংহ", Madrasah: "মাদ্রাসা", Technical: "কারিগরি" };
 const boardOf = (topic: string) => /^(SSC|HSC) (.+) (\d{4})$/.exec(topic);
-export type McqLane = "chapter" | "past" | "board" | "goal";
-export const laneOf = (r: McqIndex): McqLane => (TRACKS.some((t) => t.code === r.subject) ? "goal" : r.kind !== "past" ? "chapter" : boardOf(r.topic) ? "board" : "past");
+export type McqLane = "mmh" | "chapter" | "past" | "board" | "goal";
+export const laneOf = (r: McqIndex): McqLane => (TRACKS.some((t) => t.code === r.subject) ? "goal" : r.kind === "mmh" ? "mmh" : r.kind !== "past" ? "chapter" : boardOf(r.topic) ? "board" : "past");
 /** The year a real paper was set in; a session counts as its first year. */
 export const yearOf = (topic: string) => { const b = boardOf(topic), p = pastOf(topic, "en"); return b ? Number(b[3]) : p ? p.sort : null; };
+/** Which exam a real paper belongs to: SSC, HSC, a university, medical. */
+export const examOf = (topic: string, l: "bn" | "en"): [string, string] | null => { const b = boardOf(topic), p = pastOf(topic, l); return b ? [b[1], b[1]] : p ? [p.code, p.uni] : null; };
 /** The name of an exam as people say it. */
 export const topicName = (topic: string | null | undefined, l: "bn" | "en") => { const p = pastOf(topic, l), b = boardOf(topic ?? ""); if (b) return l === "bn" ? `${b[1]} ${b[3].replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d])}, ${BOARDS[b[2]] ?? b[2]}${b[2] === "All" ? "" : " বোর্ড"}` : `${b[1]} ${b[3]}, ${b[2] === "All" ? "All boards" : `${b[2]} Board`}`; return p ? `${p.uni}${p.unit ? `, ${p.unit} Unit` : ""} ${p.year}` : (topic ?? null); };
 

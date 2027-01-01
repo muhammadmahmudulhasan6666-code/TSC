@@ -9,7 +9,7 @@ import { openCore } from "./load.mjs";
 let core: any, admin: string, me: string, two: string, post: string;
 const as = (uid: string | null, fn: string, args = {}) => core.tx(uid, (c: any) => call(c, fn, args));
 const read = (raw: string) => core.tx(null, (c: any) => { const l = talkTake(c); talkDone(c, l, talkRead(raw, l)); return l; });
-const shown = () => as(null, "community_feed", {}).find((p: any) => p.id === post)?.comments.map((m: any) => m.body) ?? [];
+const shown = () => as(two, "community_feed", {}).find((p: any) => p.id === post)?.comments.map((m: any) => m.body) ?? [];
 const say = (body: string) => as(two, "comment_post", { _post: post, _body: body });
 const held = (ref: string) => as(admin, "admin_guard", {}).rows.find((r: any) => r.ref === ref);
 beforeAll(() => {

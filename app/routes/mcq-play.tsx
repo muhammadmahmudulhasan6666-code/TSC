@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { leagueText } from "~/content/league";
 import { mcqText, ordinal } from "~/content/mcq";
 import { useLocale } from "~/i18n";
-import { useRequireAuth } from "~/lib/auth";
+import { useAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
@@ -13,6 +13,7 @@ import { buildExam, getMcq, openExam, startExam, submitExam, type McqHome, type 
 import { Button } from "~/components/ui/button";
 import { Solution, Tex } from "~/components/ui/tex";
 import { Card, CardBody } from "~/components/ui/card";
+import { VeiledExam } from "~/components/site/veil";
 import { McqVote } from "~/components/mcq/vote";
 import { useLearn } from "~/components/league/learn";
 import { ShareCard } from "~/components/league/share-card";
@@ -31,7 +32,7 @@ export default function McqPlay() {
   const { test = "" } = useParams(), go = useNavigate(), where = useLocation();
   const [sp, setSp] = useSearchParams();
   const result = sp.get("r");
-  const { me } = useRequireAuth();
+  const { me, ready } = useAuth();
   const [s, setS] = useState<McqPaper | null>(null);
   const [home, setHome] = useState<McqHome | null>(null);
   const [bad, setBad] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export default function McqPlay() {
   const no = (e: unknown) => {
     const code = (e as { code?: string }).code ?? "";
     if (code === "TS429") return void go(href(`/mcq/premium?want=${test}`), { replace: true, state: where.state }); // the free ones of today are taken
+    if (code === "TS425") return void toast(x.slow, { duration: 9000 });
     setBad(code);
   };
   useEffect(() => {
@@ -107,7 +109,7 @@ export default function McqPlay() {
   }, [s?.id, s?.status, s?.deadline]);
 
   const back = <Link to={href(s && s.test ? `/mcq/s/${s.subject}` : "/mcq")} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-bold text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden />{s?.test ? names[s.subject]?.[1] : x.back}</Link>;
-  if (!me) return <div className="min-h-[60svh]" aria-busy="true" />;
+  if (!me) return ready ? <VeiledExam name={(where.state as { name?: string } | null)?.name} /> : <div className="min-h-[60svh]" aria-busy="true" />;
   if (bad !== null) {
     const stop = bad === "TS402";
     return (

@@ -87,7 +87,7 @@ export const control: Record<string, (c: Ctx, a: any) => any> = {
     const on = (v: any) => (bool(v) === null ? undefined : bool(v) ? 1 : 0);
     c.db.update("notification_prefs", { user_id: c.uid, email_on: on(a._email), push_on: on(a._push) }, { user_id: c.uid });
   },
-  list_tutorials: (c) => c.db.find("tutorials", { is_active: 1 }, "ORDER BY sort_order, created_at DESC").map(({ id, audience, title_bn, title_en, video_id }) => ({ id, audience, title_bn, title_en, video_id })),
+  list_tutorials: (c) => c.db.find("tutorials", { is_active: 1 }, "ORDER BY sort_order, created_at DESC").map(({ id, audience, title_bn, title_en, video_id }) => ({ id, audience, title_bn, title_en, video_id: c.uid ? video_id : null })),
 
   // ── Mail ──
   admin_email_log(c, a) {

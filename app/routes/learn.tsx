@@ -10,6 +10,7 @@ import { formatNumber } from "~/lib/format";
 import { CoursePlayer, YouTube } from "~/components/courses/player";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
+import { Veil } from "~/components/site/veil";
 import { LessonList } from "./course";
 
 export const meta = () => [{ title: "Course | TSC" }, { name: "robots", content: "noindex" }];
@@ -40,9 +41,10 @@ export default function Learn() {
       <div className="grid gap-4">
         <Link to={href(`/courses/${c.code}`)} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-bold text-muted hover:text-text"><ArrowLeft className="size-4 shrink-0" aria-hidden /><span className="line-clamp-1">{c.title}</span></Link>
         {!l.open || !me ? (
+          l.open ? <Veil title={l.title} body={x.login} next={to(l)}><div className="aspect-video bg-linear-to-br from-sky-300 via-violet-300 to-rose-300" /></Veil> :
           <div className="grid aspect-video place-content-center justify-items-center gap-3 rounded-[22px] bg-linear-to-br from-slate-800 to-slate-950 p-6 text-center text-white">
-            <Lock className="size-9" aria-hidden /><p>{l.open ? x.login : x.lockedBody}</p>
-            <Button asChild><Link to={l.open ? `${href("/login")}?next=${encodeURIComponent(to(l))}` : href(`/courses/${c.code}`)}>{l.open ? t.nav.login : x.toCourse}</Link></Button>
+            <Lock className="size-9" aria-hidden /><p>{x.lockedBody}</p>
+            <Button asChild><Link to={href(`/courses/${c.code}`)}>{x.toCourse}</Link></Button>
           </div>
         ) : !open || open.id !== l.id ? <div className="grid aspect-video place-items-center rounded-[22px] bg-black text-white"><Loader2 className="size-9 animate-spin" aria-hidden /></div>
           : l.kind === "youtube" ? <YouTube id={open.video_id!} title={l.title} />

@@ -31,8 +31,9 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (me) navigate(href(isAdminRole(me) ? "/admin" : "/dashboard"), { replace: true });
-  }, [me, navigate, href]);
+    const next = params.get("next");
+    if (me) navigate(next && /^\/(?![\/\\])/.test(next) ? next : href(isAdminRole(me) ? "/admin" : "/dashboard"), { replace: true });
+  }, [me, navigate, href, params]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -59,7 +60,7 @@ export default function Register() {
       footer={
         <>
           {a.haveAccount}{" "}
-          <Link to={href("/login")} className="font-bold text-primary hover:underline">
+          <Link to={`${href("/login")}${params.get("next") ? `?next=${encodeURIComponent(params.get("next")!)}` : ""}`} className="font-bold text-primary hover:underline">
             {a.loginCta}
           </Link>
         </>

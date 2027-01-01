@@ -4,12 +4,13 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
-import { useRequireAuth } from "~/lib/auth";
+import { useAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import { answerQuestion, getChallenge, getLeague, nextQuestion, startChallenge, startRun, type Done, type Marked, type Playing, type Versus } from "~/lib/league";
 import { useLearn } from "~/components/league/learn";
+import { VeiledExam } from "~/components/site/veil";
 import { ShareCard } from "~/components/league/share-card";
 import { shareLink } from "~/components/league/share";
 import { CountUp } from "~/components/fx/count-up";
@@ -27,7 +28,7 @@ export default function LeaguePlay() {
   const { subject = "math" } = useParams();
   const vsRun = useSearchParams()[0].get("vs");
   const [vs, setVs] = useState<Versus | null>(null);
-  const { me } = useRequireAuth();
+  const { me, ready } = useAuth();
   const [s, setS] = useState<Playing | Done | null>(null);
   const learn = useLearn(s?.status === "done" ? s.review.filter((r) => !r.is_correct).length : 0, s?.status === "done" ? s.review.length : 0);
   const [mark, setMark] = useState<(Marked & { pick: number | null }) | null>(null);
@@ -110,8 +111,8 @@ export default function LeaguePlay() {
     return () => document.removeEventListener("visibilitychange", seen);
   }, [run, x]);
 
-  if (!me) return <div className="min-h-[60svh]" aria-busy="true" />;
   const name = x.subjects[subject]?.[0] ?? x.name;
+  if (!me) return ready ? <VeiledExam name={name} /> : <div className="min-h-[60svh]" aria-busy="true" />;
 
   if (!s) {
     const Icon = look?.icon ?? Trophy;

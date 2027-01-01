@@ -1,6 +1,6 @@
-import { Download, FileText, Gift, Heart, Loader2, Play, Search, Upload } from "lucide-react";
+import { Download, FileText, Gift, Heart, Loader2, Lock, Play, Search, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/free-materials";
 import { useLocale } from "~/i18n";
@@ -16,6 +16,7 @@ import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
 import { TextField } from "~/components/auth/parts";
 import { Field, useOptions } from "~/components/posts/requirement-steps";
+import { VeiledPage, useLoginHere } from "~/components/site/veil";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 
 interface M {
@@ -24,7 +25,7 @@ interface M {
   description: string | null;
   subject: string | null;
   class_level: string | null;
-  file_url: string;
+  file_url: string | null; // null for a visitor
   download_count: number;
   love_count: number;
   created_at: string;
@@ -36,7 +37,7 @@ interface Tutorial {
   audience: string;
   title_bn: string;
   title_en: string;
-  video_id: string;
+  video_id: string | null; // null for a visitor
 }
 
 export async function loader() {
@@ -56,9 +57,10 @@ function Tutorials({ initial }: { initial: Tutorial[] }) {
   const { locale } = useLocale();
   const [rows, setRows] = useState(initial);
   const [play, setPlay] = useState<string | null>(null);
+  const { me } = useAuth(), login = useLoginHere();
   useEffect(() => {
     rpc("list_tutorials").then(({ data }) => Array.isArray(data) && setRows(data as Tutorial[]));
-  }, []);
+  }, [me]);
   if (!rows.length) return null;
   return (
     <section className="grid gap-4">
@@ -68,7 +70,9 @@ function Tutorials({ initial }: { initial: Tutorial[] }) {
           const title = locale === "bn" ? v.title_bn : v.title_en;
           return (
             <Card key={v.id} className="overflow-hidden">
-              {play === v.id ? (
+              {!v.video_id ? (
+                <Link to={login} aria-label={`${title}, Log in`} className="block"><VeiledPage wide /></Link>
+              ) : play === v.id ? (
                 <iframe title={title} src={`https://www.youtube-nocookie.com/embed/${v.video_id}?autoplay=1`} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" className="aspect-video w-full" />
               ) : (
                 <button type="button" onClick={() => setPlay(v.id)} aria-label={title} className="relative block w-full">
@@ -156,12 +160,13 @@ export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
   const [q, setQ] = useState("");
   const [showUp, setShowUp] = useState(false);
   const canUpload = !!me?.roles.some((r) => r !== "student");
-  const load = () => publicRpc<M[]>("list_free_materials", { _q: q || null }).then(setItems).catch(() => {});
+  const login = useLoginHere();
+  const load = () => Promise.resolve(me ? rpc("list_free_materials", { _q: q || null }).then((r) => (r.data ?? []) as M[]) : publicRpc<M[]>("list_free_materials", { _q: q || null })).then(setItems).catch(() => {});
   useEffect(() => {
     const id = setTimeout(load, 250);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, me]);
 
   return (
     <div className="container-page grid grid-cols-1 gap-8 pb-24 pt-10 sm:pt-14 [&>*]:min-w-0">
@@ -190,7 +195,7 @@ export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
         {items.map((m) => (
           <Card key={m.id} tint="mint" className="h-full">
             <CardBody className="flex h-full flex-col gap-3">
-              <FileText className="size-8 text-brand" aria-hidden />
+              {m.file_url ? <FileText className="size-8 text-brand" aria-hidden /> : <VeiledPage />}
               <h2 className="text-lg leading-snug">{m.title}</h2>
               {m.description && <p className="line-clamp-3 text-sm text-muted">{m.description}</p>}
               <p className="mt-auto text-xs text-muted">
@@ -204,12 +209,12 @@ export default function FreeMaterials({ loaderData }: Route.ComponentProps) {
                     {formatNumber(m.love_count, locale)}
                   </button>
                 </span>
-                <Button asChild size="sm">
+                {!m.file_url ? <Button asChild size="sm"><Link to={login}><Lock aria-hidden />{locale === "bn" ? "Login করে পড়ুন" : "Log in to read"}</Link></Button> : <Button asChild size="sm">
                   <a href={m.file_url} target="_blank" rel="noreferrer" onClick={() => publicRpc("count_material_download", { _id: m.id }).catch(() => {})}>
                     <Download aria-hidden />
                     {x.open}
                   </a>
-                </Button>
+                </Button>}
               </div>
             </CardBody>
           </Card>

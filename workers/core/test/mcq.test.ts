@@ -141,3 +141,29 @@ it("keeps the questions of a real paper together, by year, subject and board", (
   expect(idx.find((r: any) => r.topic === "DU-A 22-23")).toEqual({ subject: "admission", topic: "DU-A 22-23", kind: "past", tests: 2, of: { chemistry: 2 } });
   expect(idx.find((r: any) => r.topic === "SSC Dhaka 2019")).toMatchObject({ subject: "biology", kind: "past", tests: 1 });
 });
+it("MMH's own, real papers and the same real questions by topic stand apart", () => {
+  const add = core.raw.prepare("INSERT INTO quiz_questions (id, subject, topic, q, options, answer, explain, year, is_active, reports, created_at, review) VALUES (?, 'chemistry', ?, ?, '[\"a\",\"b\",\"c\",\"d\"]', 0, ?, ?, 1, 0, '2027-01-01', 'ok')");
+  for (let i = 0; i < 10; i++) add.run(`m${i}`, "মোল", `M${i}`, "why MMH Trick: so", null);
+  for (let i = 0; i < 20; i++) add.run(`b${i}`, "মোল", `B${i}`, "why MMH Trick: so", i < 10 ? "SSC Dhaka 2019" : "SSC Cumilla 2019");
+  core.tx(admin, (c: any) => buildTests(c, "chemistry"));
+  const kinds = as(null, "mcq_index").filter((r: any) => r.subject === "chemistry" && r.topic !== "x").map((r: any) => `${r.kind} ${r.topic} ${r.tests}`).sort();
+  expect(kinds).toEqual(["mmh মোল 1", "past SSC Cumilla 2019 1", "past SSC Dhaka 2019 1", "topic মোল 2"]);
+  const t = as(null, "mcq_subject", { _subject: "chemistry" }).topics.filter((x: any) => x.topic !== "x");
+  expect(t.map((x: any) => x.tests.length).sort()).toEqual([1, 1, 1, 2]);
+  expect(core.tx(admin, (c: any) => buildTests(c, "chemistry"))).toBe(0);
+});
+it("a program cannot walk through the exams", () => {
+  const ids = as(null, "mcq_index") && core.raw.prepare("SELECT id FROM mcq_tests").all().map((r: any) => r.id);
+  expect(() => { for (let k = 0; k < 4; k++) for (const id of ids) { const s = as(me, "mcq_start", { _test: id }); as(me, "mcq_submit", { _id: s.id, _value: [] }); } }).toThrow(/slow/);
+});
+it("a visitor is told what is free, never where it is", () => {
+  core.raw.exec("INSERT INTO free_materials (id, uploader_id, title, file_url, status, view_count, download_count, love_count, created_at) SELECT 'fm1', user_id, 'Free sheet', 'https://media.tscmmh.bd/materials/secret.pdf', 'approved', 0, 0, 0, '2027-01-01' FROM student_profiles LIMIT 1");
+  const seen = (u: string | null) => JSON.stringify([as(u, "list_free_materials"), as(u, "list_notes"), as(u, "list_tutorials")]);
+  expect(seen(null)).toContain("Free sheet");
+  expect(seen(null)).not.toMatch(/https:[^"]*\.pdf/);
+  expect(seen(me)).toContain("secret.pdf");
+  expect(as(null, "community_feed").length).toBeLessThanOrEqual(3);
+  for (const fn of ["mcq_start", "league_start", "can_read_file"]) expect(() => as(null, fn, { _test: "x", _subject: "math", _key: "companions/math-mid-free.pdf" })).toThrow();
+  expect(as(me, "can_read_file", { _key: "companions/math-mid-free.pdf" })).toBe(true);
+  expect(as(me, "can_read_file", { _key: "companions/math-mid.pdf" })).toBe(false);
+});

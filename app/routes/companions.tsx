@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, CheckCircle2, CreditCard, Download, Loader2, Share2 } from "lucide-react";
+import { BookOpen, CalendarDays, CheckCircle2, CreditCard, Download, Loader2, Lock, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/companions";
@@ -10,7 +10,7 @@ import { publicRpc } from "~/lib/api";
 import { call } from "~/lib/backend";
 import { formatTaka } from "~/lib/format";
 import { pageMeta } from "~/lib/seo";
-import { publicMediaUrl } from "~/lib/upload";
+import { VeiledPage, useLoginHere } from "~/components/site/veil";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -32,7 +32,7 @@ export default function Companions({ loaderData }: Route.ComponentProps) {
   const { locale, href } = useLocale();
   const x = companionText(locale);
   const { me } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useNavigate(), login = useLoginHere();
   const [books, setBooks] = useState<Book[]>(loaderData.books);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export default function Companions({ loaderData }: Route.ComponentProps) {
       {note && <p role="status" className="rounded-2xl bg-gold-soft px-4 py-3 font-bold text-gold">{note}</p>}
       <Stagger className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {books.map((b, i) => {
-          const t = x.books[b.code], free = publicMediaUrl(`companions/${b.code}-free.pdf`);
+          const t = x.books[b.code], free = me ? `/api/file?key=companions/${b.code}-free.pdf` : null;
           if (!t) return null;
           const wait = busy === b.code;
           return (
@@ -80,9 +80,10 @@ export default function Companions({ loaderData }: Route.ComponentProps) {
                 <div className="grid gap-2 rounded-2xl bg-surface/80 p-4">
                   <p className="font-bold text-brand">{x.freeTitle}</p>
                   <p className="text-sm text-muted">{x.freeBody}</p>
+                  {!free && <VeiledPage />}
                   <div className="flex flex-wrap gap-2">
-                    <Button asChild size="sm" variant="secondary"><a href={free} target="_blank" rel="noreferrer"><Download aria-hidden />{x.free}</a></Button>
-                    <Button size="sm" variant="ghost" onClick={() => share(free, `${t.sprint} ${t.part}: Preparation Companion`)}><Share2 aria-hidden />{x.share}</Button>
+                    {free ? <Button asChild size="sm" variant="secondary"><a href={free} target="_blank" rel="noreferrer"><Download aria-hidden />{x.free}</a></Button> : <Button asChild size="sm" variant="secondary"><Link to={login}><Lock aria-hidden />{x.freeLogin}</Link></Button>}
+                    <Button size="sm" variant="ghost" onClick={() => share(`https://tscmmh.bd${href("/companions")}`, `${t.sprint} ${t.part}: Preparation Companion`)}><Share2 aria-hidden />{x.share}</Button>
                   </div>
                 </div>
                 <div className="mt-auto grid gap-2">

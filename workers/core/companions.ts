@@ -1,4 +1,4 @@
-// Preparation Companions: one book per Sprint and class group. The free part is a public file; the whole book opens after payment.
+// Preparation Companions: one book per Sprint and class group. The free part (<book>-free.pdf) is for everyone who is logged in; the whole book opens after payment.
 import { createPayment } from "./money.ts";
 import { type Ctx, RETRY, fail, mustLogin, notify, reason, str } from "./util.ts";
 import type { Row } from "./db.ts";

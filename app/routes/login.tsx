@@ -103,7 +103,7 @@ export default function Login() {
       footer={
         <>
           {a.noAccount}{" "}
-          <Link to={href("/register")} className="font-bold text-primary hover:underline">
+          <Link to={`${href("/register")}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-primary hover:underline">
             {a.createAccount}
           </Link>
         </>
