@@ -31,6 +31,8 @@ export const getModels = () => call<McqModels>("mcq_models");
 export const startModel = (v: ModelAsk) => call<McqPaper>("mcq_start", { _test: "model", _value: v });
 export const openExam = (id: string) => call<McqPaper>("mcq_set", { _id: id });
 export const submitExam = (id: string, picks: (number | null)[]) => call<McqPaper>("mcq_submit", { _id: id, _value: picks });
+export interface McqGuardian { exams: number; active_days: number; average: number | null; before: number | null; best: number | null; asked: number; ms: number; subjects: { subject: string; right: number; n: number }[]; weak: { topic: string; subject: string; right: number; n: number }[]; models: { pattern: string; day: string; score: number; full: number }[] }
+export const getGuardian = (days: number) => call<McqGuardian>("mcq_guardian", { _days: days });
 export const getHistory = (from = 0) => call<McqHistory>("mcq_history", { _from: from });
 export interface McqMistakes { total: number; premium: boolean; more: boolean; items: { id: string; subject: string; topic: string | null; year: string | null; q: string; options: string[]; answer: number; explain: string | null; day: string; picked: number | null }[] }
 export const getMistakes = (from = 0) => call<McqMistakes>("mcq_mistakes", { _from: from });

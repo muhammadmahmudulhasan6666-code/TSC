@@ -198,6 +198,28 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
     };
   },
   /** My diary: every exam I took, newest first, and how many on each of the last 35 days. */
+  /** The record a student sends home (`_days`: 7, 30, or 0 for since Premium began). Results only: nothing that tells who or where the student is. */
+  mcq_guardian(c, a) {
+    mustLogin(c);
+    if (!premium(c)) fail("premium only", "TS402");
+    const D = c.db, span = [7, 30].includes(int(a._days) ?? 30) ? (int(a._days) ?? 30) : 0, began = D.val<string>("SELECT min(starts_at) FROM mcq_plans WHERE user_id = ? AND status = 'active'", c.uid);
+    const all = mySets(c), from = span ? ago(c, span * DAY) : (began ?? ""), now = all.filter((s) => s.started_at >= from), old = span ? all.filter((s) => s.started_at < from && s.started_at >= ago(c, 2 * span * DAY)) : [];
+    const part = (s: Row) => Math.max(0, (s.score / fullOf(s)) * 100), mean = (l: Row[]) => (l.length ? Math.round(l.reduce((n, s) => n + part(s), 0) / l.length) : null);
+    const of = new Map(D.all("SELECT id, topic, subject FROM quiz_questions WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify([...new Set(now.flatMap((s) => s.paper))])).map((q) => [q.id, q]));
+    const bySubject = new Map<string, { subject: string; right: number; n: number }>(), byTopic = new Map<string, { topic: string; subject: string; right: number; n: number }>();
+    for (const s of now) s.paper.forEach((id: string, i: number) => {
+      const q = of.get(id), right = s.marks[i] === 1 ? 1 : 0;
+      if (!q) return;
+      const a = bySubject.get(q.subject) ?? { subject: q.subject, right: 0, n: 0 }, k = `${q.subject}|${q.topic}`, b = byTopic.get(k) ?? { topic: q.topic, subject: q.subject, right: 0, n: 0 };
+      a.right += right; a.n++; b.right += right; b.n++;
+      bySubject.set(q.subject, a); if (q.topic) byTopic.set(k, b);
+    });
+    return {
+      exams: now.length, active_days: new Set(now.map((s) => s.day)).size, average: mean(now), before: mean(old), best: now.length ? Math.round(Math.max(...now.map(part))) : null, asked: now.reduce((n, s) => n + s.paper.length, 0), ms: now.reduce((n, s) => n + (s.ms ?? 0), 0),
+      subjects: [...bySubject.values()].sort((x, y) => y.n - x.n), weak: [...byTopic.values()].filter((t) => t.n >= 5 && t.right / t.n < 0.6).sort((x, y) => x.right / x.n - y.right / y.n).slice(0, 4),
+      models: now.filter((s) => s.shape).slice(0, 5).map((s) => ({ pattern: shapeOf(s)!.pattern, day: s.day, score: s.score, full: fullOf(s) })),
+    };
+  },
   mcq_history(c, a) {
     mustLogin(c);
     const D = c.db, exams = mySets(c).filter((s) => s.test_id), from = Math.max(0, int(a._from) ?? 0), per = new Map<string, number>();

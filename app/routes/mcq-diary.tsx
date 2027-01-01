@@ -2,6 +2,7 @@ import { ArrowRight, BookOpenCheck, CheckCircle2, Loader2, XCircle } from "lucid
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { guardianText } from "~/content/guardian";
 import { leagueText } from "~/content/league";
 import { mcqText, ordinal } from "~/content/mcq";
 import { useLocale } from "~/i18n";
@@ -11,6 +12,7 @@ import { formatDate, formatNumber } from "~/lib/format";
 import { type McqHistory, type McqMistakes, getHistory, getMistakes, voteExam, topicName } from "~/lib/mcq";
 import { Reveal } from "~/components/fx/reveal";
 import { ShareCard } from "~/components/league/share-card";
+import { GuardianReport } from "~/components/mcq/guardian";
 import { LikeButton } from "~/components/mcq/vote";
 import { Button } from "~/components/ui/button";
 import { Solution, Tex } from "~/components/ui/tex";
@@ -52,7 +54,7 @@ function Mistakes() {
 /** Every exam a student took: which day, which marks, which place, and a button to show it off. */
 export default function McqDiary() {
   const { t, locale, href } = useLocale(), x = mcqText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale), { me } = useRequireAuth();
-  const [q] = useSearchParams(), wrong = q.get("tab") === "wrong", [d, setD] = useState<McqHistory | null>(null), [busy, setBusy] = useState(false);
+  const [q] = useSearchParams(), tab = q.get("tab") ?? "", wrong = tab === "wrong", home = tab === "report", [d, setD] = useState<McqHistory | null>(null), [busy, setBusy] = useState(false);
   useEffect(() => {
     if (me) getHistory().then(setD, () => toast.error(t.auth.genericError));
   }, [me, t]);
@@ -66,8 +68,8 @@ export default function McqDiary() {
   return (
     <div className="container-page grid max-w-4xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
       <Reveal from="blur"><h1 className="text-3xl sm:text-4xl">{x.diary}</h1><p className="mt-2 text-lg text-muted">{x.diaryBody}</p></Reveal>
-      {!!d.total && <nav className="flex gap-2" aria-label={x.diary}>{([["", x.results], ["?tab=wrong", x.wrongBook]] as const).map(([k, label]) => <Link key={k} to={href(`/dashboard/mcq${k}`)} replace preventScrollReset aria-current={!!k === wrong ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-5 font-bold", !!k === wrong ? "bg-primary text-on-primary" : "bg-text/6 text-muted hover:text-text")}>{label}</Link>)}</nav>}
-      {!d.total ? <Card tint="violet"><CardBody className="grid justify-items-center gap-4 py-12 text-center"><BookOpenCheck className="size-10 text-primary" aria-hidden /><p className="text-muted">{x.none}</p><Button asChild><Link to={href("/mcq")}>{x.freeCta}<ArrowRight aria-hidden /></Link></Button></CardBody></Card> : wrong ? <Mistakes /> : <>
+      <nav className="flex flex-wrap gap-2" aria-label={x.diary}>{([["", x.results], ["?tab=wrong", x.wrongBook], ["?tab=report", guardianText(locale).tab]] as const).map(([k, label]) => <Link key={k} to={href(`/dashboard/mcq${k}`)} replace preventScrollReset aria-current={k === (tab && `?tab=${tab}`) ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-5 font-bold", k === (tab && `?tab=${tab}`) ? "bg-primary text-on-primary" : "bg-text/6 text-muted hover:text-text")}>{label}</Link>)}</nav>
+      {home ? <GuardianReport /> : !d.total && !wrong ? <Card tint="violet"><CardBody className="grid justify-items-center gap-4 py-12 text-center"><BookOpenCheck className="size-10 text-primary" aria-hidden /><p className="text-muted">{x.none}</p><Button asChild><Link to={href("/mcq")}>{x.freeCta}<ArrowRight aria-hidden /></Link></Button></CardBody></Card> : wrong ? <Mistakes /> : <>
         <Card tint="violet"><CardBody className="grid gap-5">
           <dl className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">{([[x.total, n(d.total)], [x.streak, n(d.streak)], [x.activeDays, n(d.active_days)], [x.best, `${n(d.best)}%`]] as const).map(([k, v]) => <div key={k} className="rounded-2xl bg-surface/80 p-3"><dd className="tabular text-3xl font-bold">{v}</dd><dt className="text-sm text-muted">{k}</dt></div>)}</dl>
           <div><p className="mb-2 text-sm text-muted">{x.last35}</p>

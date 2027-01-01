@@ -90,3 +90,14 @@ it("the other exams still work beside it", () => {
   expect([b.kind, b.questions.length, b.full]).toEqual(["build", 10, 10]);
   expect(as(null, "mcq_models")).toMatchObject({ may: false, mine: [] });
 });
+it("the guardian report counts what was done and says nothing about who", () => {
+  expect(code(() => as(two, "mcq_guardian", { _days: 30 }))).toBe("TS402");
+  const r = as(me, "mcq_guardian", { _days: 30 }), all = as(me, "mcq_guardian", { _days: 0 });
+  expect(r).toMatchObject({ exams: 6, active_days: 1, best: 22, before: null });
+  expect(r.asked).toBe(600);
+  expect(r.average).toBe(Math.round(109 / 5 / 6));
+  expect(r.subjects.find((s: any) => s.subject === "math").n).toBe(25 + 25 + 4 * 20);
+  expect(r.models[0].full).toBe(100);
+  expect(all.exams).toBe(6);
+  expect(Object.keys(r).sort()).toEqual(["active_days", "asked", "average", "before", "best", "exams", "models", "ms", "subjects", "weak"]);
+});

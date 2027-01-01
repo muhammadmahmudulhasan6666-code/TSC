@@ -28,5 +28,7 @@ ok("the result is by subject", await until(/বিষয় ধরে ফল/) &
 await shot("model-result"); await b.eval("window.scrollBy(0,620)"); await b.wait(300); await shot("model-sheet");
 ok("every question is solved", (await b.eval("(document.body.innerText.match(/ব্যাখ্যাসহ সমাধান|সঠিক উত্তর/g)||[]).length")) >= 90, "");
 await go("/mcq/model"); ok("and kept in the list", await until(/আমার Model Test/) && /\/১০০/.test(await text()), await text());
+await go("/dashboard/mcq?tab=report"); ok("the guardian report shows the exam", await until(/বিষয় ধরে সঠিক উত্তর/) && /অভিভাবককে পাঠাও/.test(await text()), await text());
+await shot("model-guardian"); await press(/অভিভাবককে পাঠাও/); ok("and opens the share sheet", (await b.wait(700), /WhatsApp/.test(await b.eval("document.querySelector('[role=dialog]')?.innerText ?? ''")))); await shot("model-send");
 await go("/en/mcq/model"); ok("English too", await until(/Sit the exam before the exam/));
 end();
