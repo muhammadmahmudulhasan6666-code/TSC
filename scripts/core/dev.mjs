@@ -7,7 +7,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { JOBS, call, openSession, sessionUser, whoAmI } from "../../workers/core/app.ts";
+import { JOBS, call, openSession, signUp, sessionUser, whoAmI } from "../../workers/core/app.ts";
 import { Db } from "../../workers/core/db.ts";
 import { talkDone, talkTake } from "../../workers/core/talk.ts";
 import { access, setTwoStep, signOut } from "../../workers/core/access.ts";
@@ -35,8 +35,9 @@ const MCQ = path.join(ROOT, "mcq-import.json");
 if (fs.existsSync(MCQ))
   for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(MCQ, "utf8")))) { const q = raw.prepare(`INSERT OR IGNORE INTO ${t} (${cols}) VALUES (${cols.map(() => "?")})`); for (const r of rows) q.run(...r); }
 raw.exec("COMMIT");
+let skew = 0; // /api/dev/jump moves this copy's clock, so a trial can be over and a Sprint can begin
 const tx = (uid, f) => {
-  db.now = new Date().toISOString();
+  db.now = new Date(Date.now() + skew).toISOString();
   db.events = [];
   raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
   try { const r = f({ db, uid }); raw.exec("COMMIT"); return r; } catch (e) { raw.exec("ROLLBACK"); throw e; }
@@ -60,6 +61,18 @@ http.createServer(async (q, r) => {
       const t = crypto.randomBytes(32).toString("hex");
       tx(null, (c) => openSession(c, hash(t), id));
       return send({ ok: true }, 200, { "set-cookie": `tsc_session=${t}; Path=/; HttpOnly` });
+    }
+    if (p === "/api/dev/jump") return (skew = Date.parse(json().to) - Date.now()), send(true);
+    if (p === "/api/auth/signup" || p === "/api/auth/login") {
+      const b = json(), pass = `dev:${hash(String(b.password))}`, t = crypto.randomBytes(32).toString("hex"); // real passwords are hashed in functions/_lib; this copy has none
+      tx(null, (c) => openSession(c, hash(t), p.endsWith("signup") ? signUp(c, b, pass) : c.db.val("SELECT id FROM auth_users WHERE lower(email) = lower(?) AND encrypted_password = ?", b.email, pass) ?? (() => { throw Object.assign(new Error("wrong"), { code: "invalid_credentials" }); })()));
+      return send({ ok: true }, 200, { "set-cookie": `tsc_session=${t}; Path=/; HttpOnly` });
+    }
+    if (p === "/api/note") {
+      const d = as((c) => call(c, "note_download_info", { _code: url.searchParams.get("code") }));
+      if (!d) return send({ error: "forbidden" }, 403);
+      const f = path.join(FILES, d.key), blank = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>";
+      return r.writeHead(200, { "content-type": "application/pdf" }), r.end(fs.existsSync(f) ? fs.readFileSync(f) : blank);
     }
     if (p === "/api/dev/jobs") return JOBS.forEach(([, j]) => tx(null, j)), send(true);
     if (p === "/api/auth/me") return send(me ? as(whoAmI) : null);
@@ -110,7 +123,7 @@ http.createServer(async (q, r) => {
     }
     send({ code: "TS404", message: "not here" }, 404);
   } catch (e) {
-    const known = e.constructor?.name === "Fail";
+    const known = e.constructor?.name === "Fail" || e.code === "invalid_credentials";
     if (!known) console.error(q.url, e.message, e.stack?.split("\n")[1]);
     send({ code: e.code ?? "server_error", message: e.message }, { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS429: 429 }[e.code] ?? 422);
   }
