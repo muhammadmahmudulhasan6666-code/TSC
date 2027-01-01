@@ -70,16 +70,19 @@ it("free exams a day follow the admin's setting, Premium has no limit", () => {
   play(me, set[2], [1, 1]);
   const { payment_request_id: id } = as(me, "mcq_buy");
   expect(as(me, "mcq_buy").payment_request_id).toBe(id);
-  expect(as(me, "get_payment_request", { _id: id }).amount_bdt).toBe(100);
+  expect(as(me, "get_payment_request", { _id: id }).amount_bdt).toBe(90);
   as(me, "submit_payment_proof", { _request: id, _trx: "QAMCQ12345", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: id, _approve: false, _note: "x" });
   expect(() => as(me, "mcq_start", { _test: set[3] })).toThrow(/used/);
-  const next = as(me, "mcq_buy").payment_request_id;
+  const long = as(me, "mcq_buy", { _plan: "mcq_12m" }).payment_request_id, next = as(me, "mcq_buy", { _plan: "mcq_3m" }).payment_request_id;
+  expect(next).not.toBe(long);
+  expect(as(me, "get_payment_request", { _id: next }).amount_bdt).toBe(240);
+  expect(as(me, "mcq_home").plans.map((p: any) => [p.price, p.days])).toEqual([[90, 30], [240, 90], [440, 180], [790, 365]]);
   as(me, "submit_payment_proof", { _request: next, _trx: "QAMCQ12345", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: next, _approve: true, _note: null });
   play(me, set[3], []);
   const days = (Date.parse(as(me, "mcq_home").me.premium_until) - Date.now()) / 864e5;
-  expect(Math.round(days)).toBe(30);
+  expect(Math.round(days)).toBe(90);
 });
 it("the mistake book holds what was wrong last time, until it is right", () => {
   const n = as(me, "mcq_home").me.wrong;

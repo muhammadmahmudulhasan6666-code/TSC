@@ -4,9 +4,10 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { mcqText, ordinal } from "~/content/mcq";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
-import { formatNumber, formatTaka } from "~/lib/format";
+import { formatNumber } from "~/lib/format";
 import { type McqHome, getMcq, topicName } from "~/lib/mcq";
 import { isFull } from "~/components/mcq/exams";
+import { NextDay } from "~/components/mcq/next-day";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Premium } from "./mcq";
@@ -28,12 +29,13 @@ export default function McqPremium() {
       </div>
       {d.me?.premium ? <Button size="lg" className="justify-self-center" asChild><Link to={href(want ? `/mcq/play/${want}` : "/mcq#find")}><Play aria-hidden />{x.start}</Link></Button> : <>
         {!!today.length && <ul className="grid gap-3 sm:grid-cols-3">{today.map((r) => <li key={r.id}><Link to={href(`/mcq/play/${r.test}?r=${r.id}`)} className="glass block h-full rounded-[22px] p-4 hover:ring-1 hover:ring-primary"><span className="line-clamp-2 text-sm text-muted">{topicName(r.topic, locale)}</span><b className="tabular text-2xl">{n(r.score)}/{n(r.full)}</b>{r.rank && <span className="ml-2 text-sm font-bold text-primary">{x.rankOf(ordinal(r.rank, locale, n(r.rank)), n(r.players))}</span>}</Link></li>)}</ul>}
+        {d.me && <NextDay d={d} />}
         {name && want && <p className="rounded-2xl bg-gold-soft p-4 text-center">{x.wantNext(name)}</p>}
         <Card><CardBody className="overflow-x-auto p-0"><table className="w-full text-left">
           <thead><tr className="border-b border-border"><th className="p-4"><span className="sr-only">{x.what}</span></th><th className="p-4 text-center">Free</th><th className="bg-violet/10 p-4 text-center text-violet">Premium</th></tr></thead>
           <tbody>{x.compare(k).map(([what, a, b]) => <tr key={what} className="border-b border-border last:border-0"><th className="p-4 font-normal">{what}</th>{[a, b].map((v, i) => <td key={i} className={i ? "bg-violet/10 p-4 text-center font-bold" : "p-4 text-center text-muted"}>{v === "yes" ? <Check className="mx-auto size-5 text-brand" aria-label={x.yes} /> : v === "no" ? <X className="mx-auto size-5" aria-label={x.noWord} /> : v}</td>)}</tr>)}</tbody>
         </table></CardBody></Card>
-        {d.price != null && <><Premium price={d.price} me={d.me} /><p className="-mt-3 text-center text-muted">{x.perDay(formatTaka(Math.ceil(d.price / 30), locale))}</p></>}
+        {!!d.plans.length && <Premium plans={d.plans} me={d.me} />}
         <p className="flex items-center justify-center gap-2 text-center"><CalendarCheck className="size-5 shrink-0 text-brand" aria-hidden />{x.tomorrow(k)}</p>
         <Button variant="secondary" className="justify-self-center" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>
       </>}

@@ -280,6 +280,11 @@ describe("MyNotes", () => {
     expect(rpc(student, "note_download_info", { _code: note.code })).toBeNull(); // paid notes never leave as a file
     expect(rpc(student, "reader_open", { _doc: note.code })).toMatchObject({ title: "Vector", ready: false });
     expect(rpc(teacher, "seller_dashboard").balance).toBe(140);
+    expect(code(() => rpc(teacher, "request_payout", { _amount: 150, _method: "bkash", _number: "01711111111" }))).toBe("TS424");
+    expect(rpc(teacher, "seller_dashboard").payout_from).toBe(1000);
+    // Off the shop, what is earned is still the writer's, all of it.
+    rpc(teacher, "note_reply", { _note: note.id, _do: "withdraw" });
+    expect(rpc(teacher, "seller_dashboard").payout_from).toBe(1);
     expect(code(() => rpc(teacher, "request_payout", { _amount: 150, _method: "bkash", _number: "01711111111" }))).toBe("TS422");
     rpc(teacher, "request_payout", { _amount: 140, _method: "bkash", _number: "01711111111" });
     expect(code(() => rpc(teacher, "request_payout", { _amount: 100, _method: "bkash", _number: "01711111111" }))).toBe("TS422");
@@ -349,7 +354,7 @@ describe("MathSprint", () => {
   });
   it("sells a Companion without registration and opens only that book after payment", () => {
     const key = "companions/math-senior.pdf", state = () => rpc(student, "companions").find((b: Row) => b.code === "math-senior");
-    expect(rpc(null, "companions").map((b: Row) => b.price)).toEqual([100, 120, 150, 120, 150, 120, 150, 120, 150]);
+    expect(rpc(null, "companions").map((b: Row) => b.price)).toEqual([100, 120, 150, 100, 120, 100, 120, 100, 120]);
     expect(code(() => rpc(null, "companion_buy", { _book: "math-senior" }))).not.toBe("no error");
     expect(code(() => rpc(student, "companion_buy", { _book: "toString" }))).toBe("TS404");
     const p = rpc(student, "companion_buy", { _book: "math-senior" });
@@ -762,9 +767,9 @@ describe("TSC Pro", () => {
   const need = { curriculum: "bangla_version", level: "class_9", subjects: ["Physics"], mode: "online", days: [], teacher_gender: "any" };
   const news = (u: string) => db.find("notifications", { user_id: u, type: "tuition_post" }).length;
   const ready = (u: string) => db.update("teacher_profiles", { verification_status: "verified", subjects_offered: ["Physics"], notify_teacher_needed: true }, { user_id: u });
-  it("is free once for 30 days, then ৳200, and never renews by itself", () => {
+  it("is free once for 30 days, then paid, and never renews by itself", () => {
     ready(teacher);
-    expect(rpc(teacher, "my_pro")).toMatchObject({ trial: true, on: false, price: 200, stats: null });
+    expect(rpc(teacher, "my_pro")).toMatchObject({ trial: true, on: false, plans: [{ code: "pro_month", price: 160, days: 30 }, { code: "pro_6m", price: 840, days: 180 }, { code: "pro_12m", price: 1440, days: 365 }], stats: null });
     rpc(teacher, "pro_start");
     expect(rpc(teacher, "my_pro")).toMatchObject({ trial: false, on: true, boost_left: true });
     expect(code(() => rpc(teacher, "pro_start"))).toBe("TS409");
@@ -772,13 +777,31 @@ describe("TSC Pro", () => {
     expect(inbox(teacher).filter((t) => t.startsWith("TSC Pro শেষ"))).toHaveLength(1);
     const p = rpc(teacher, "pro_buy");
     expect(rpc(teacher, "pro_buy")).toEqual(p);
-    expect(db.get("payment_requests", { id: p.payment_request_id })!.amount_bdt).toBe(200);
+    expect(db.get("payment_requests", { id: p.payment_request_id })!.amount_bdt).toBe(160);
     pay(teacher, p.payment_request_id);
     // Bought two days early: the days are added to the free ones.
     expect(rpc(teacher, "my_pro").ends_at).toBe(new Date(Date.parse("2027-01-10T06:00:00Z") + 60 * DAY).toISOString());
     at += 33 * DAY; jobs();
     expect(rpc(teacher, "my_pro")).toMatchObject({ on: false, trial: false });
     expect(db.count("payment_requests", { user_id: teacher })).toBe(1);
+  });
+  it("sells a year as 365 days, with a new Boost every 30 days", () => {
+    ready(teacher); rpc(teacher, "pro_start"); at += 31 * DAY;
+    const first = rpc(teacher, "pro_buy"), p = rpc(teacher, "pro_buy", { _plan: "pro_12m" }), start = at;
+    expect(p).not.toEqual(first); // another plan takes the place of the unpaid one
+    expect(db.get("payment_requests", { id: first.payment_request_id })!.status).toBe("cancelled");
+    expect(code(() => rpc(teacher, "pro_buy", { _plan: "mcq_12m" }))).toBe("TS404");
+    pay(teacher, p.payment_request_id);
+    expect(rpc(teacher, "my_pro").ends_at).toBe(new Date(start + 365 * DAY).toISOString());
+    rpc(teacher, "pro_boost");
+    expect(rpc(teacher, "my_pro").boost_left).toBe(false);
+    at += 28 * DAY; jobs(); at += 3 * DAY; jobs();
+    expect(rpc(teacher, "my_pro")).toMatchObject({ on: true, boost_left: true });
+    expect(inbox(teacher).filter((t) => t.startsWith("TSC Pro শেষ"))).toHaveLength(0); // no "ending soon" in the middle of a year
+    at = start + 363 * DAY; jobs();
+    expect(inbox(teacher).filter((t) => t.startsWith("TSC Pro শেষ"))).toHaveLength(1);
+    at = start + 366 * DAY; jobs();
+    expect(rpc(teacher, "my_pro").on).toBe(false);
   });
   it("gives nothing when the payment is refused, and is only for verified teachers", () => {
     expect(code(() => rpc(student, "pro_start"))).toBe("TS403");

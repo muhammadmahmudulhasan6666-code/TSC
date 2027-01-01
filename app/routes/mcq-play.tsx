@@ -115,7 +115,7 @@ export default function McqPlay() {
     return (
       <div className="container-page grid min-h-[60svh] max-w-2xl grid-cols-1 content-center gap-6 py-10">
         <div className="text-center"><h1 className="text-3xl">{bad === "TS402" ? x.needPrem : test === "wrong" ? x.wrongNone : x.gone}</h1></div>
-        {stop && home?.price != null && <Premium price={home.price} me={home.me} />}
+        {stop && !!home?.plans.length && <Premium plans={home.plans} me={home.me} />}
         <div className="flex flex-wrap items-center justify-center gap-3">{back}{stop && <Button variant="secondary" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>}</div>
       </div>
     );

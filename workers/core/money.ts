@@ -28,6 +28,19 @@ export function createPayment(c: Ctx, service: string, refTable: string, refId: 
     service_code: service, ref_table: refTable, ref_id: refId, list_price_bdt: price.price_bdt, discount_bdt: discount, amount_bdt: price.price_bdt - discount, voucher_id: v?.id ?? null,
   });
 }
+/** The plans of one service that are on sale: shortest first. */
+export const plansOf = (c: Ctx, like: "mcq" | "pro") =>
+  c.db.all(`SELECT code, price_bdt AS price, duration_days AS days FROM service_prices WHERE code IN ('${like}_month', '${like}_3m', '${like}_6m', '${like}_12m') AND is_active ORDER BY duration_days`) as { code: string; price: number; days: number }[];
+/** Buying one of them. An unpaid request for the same plan is opened again; one for another plan makes way, unless its proof is already in. */
+export function buyPlan(c: Ctx, like: "mcq" | "pro", want: unknown, table: "mcq_plans" | "teacher_pro", old: Row | null | undefined, fresh: () => Row, voucher: unknown) {
+  const code = plansOf(c, like).find((p) => p.code === (want ?? `${like}_month`))?.code ?? fail("no such plan", "TS404");
+  const open = old?.payment_request_id ? c.db.get("payment_requests", { id: old.payment_request_id, status: "pending" }) : null;
+  if (open && (open.trx_id !== null || open.service_code === code)) return { payment_request_id: open.id as string };
+  if (open) setPayment(c, open.id, { status: "cancelled" });
+  const row = old ?? fresh(), pay = createPayment(c, code, table, row.id, voucher);
+  c.db.update(table, { payment_request_id: pay.id }, { id: row.id });
+  return { payment_request_id: pay.id as string };
+}
 const isPending = (c: Ctx, id: any) => !!id && c.db.has("payment_requests", { id, status: "pending" });
 
 /** The only way a payment changes: updates the row, then moves whatever was being paid for (was: database triggers). */
@@ -94,11 +107,11 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     coursePaid(c, now, ok, no);
     if (no) sorry(now.user_id, {});
   }
-  if (svc === "mcq_month" && reviewed) {
+  if (svc.startsWith("mcq_") && reviewed) {
     mcqPaid(c, now, ok);
     if (no) sorry(now.user_id, {});
   }
-  if (svc === "pro_month" && reviewed) {
+  if (svc.startsWith("pro_") && reviewed) {
     proPaid(c, now, ok);
     if (no) sorry(now.user_id, {});
   }
@@ -174,7 +187,7 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
     if (a._accept) notify(c, u.requester_id, "contact_unlocked", "নম্বর Unlock হয়েছে", "আপনার request গ্রহণ করা হয়েছে। এখন নম্বর দেখতে পারবেন, আজই যোগাযোগ করুন।", { unlock_id: u.id });
     else {
       refund(c, u.payment_request_id);
-      notify(c, u.requester_id, "contact_rejected", "এই মুহূর্তে রাজি হননি", "আপনার ৳১০০ পুরোটা ফেরত দেওয়া হবে (যে bKash নম্বর থেকে পাঠিয়েছিলেন)।", { unlock_id: u.id });
+      notify(c, u.requester_id, "contact_rejected", "এই মুহূর্তে রাজি হননি", "আপনার টাকা পুরোটা ফেরত দেওয়া হবে (যে bKash নম্বর থেকে পাঠিয়েছিলেন)।", { unlock_id: u.id });
     }
   },
   my_unlocks: (c) =>
@@ -299,6 +312,6 @@ export function expireUnlocks(c: Ctx) {
   for (const u of due) {
     c.db.update("contact_unlocks", { status: "expired" }, { id: u.id });
     refund(c, u.payment_request_id);
-    notify(c, u.requester_id, "contact_expired", "সময়মতো উত্তর আসেনি", "আপনার ৳১০০ পুরোটা ফেরত দেওয়া হবে।", { unlock_id: u.id });
+    notify(c, u.requester_id, "contact_expired", "সময়মতো উত্তর আসেনি", "আপনার টাকা পুরোটা ফেরত দেওয়া হবে।", { unlock_id: u.id });
   }
 }

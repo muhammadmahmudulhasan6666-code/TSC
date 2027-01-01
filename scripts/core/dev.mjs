@@ -19,14 +19,19 @@ const ROOT = "C:/TSC Local/data-backup", FILES = path.join(os.tmpdir(), "tsc-dev
 const file = process.argv[2] ?? path.join(ROOT, fs.readdirSync(ROOT).filter((f) => f.startsWith("core-main-")).sort().at(-1));
 const raw = new DatabaseSync(":memory:"), cache = new Map();
 const db = new Db({ exec(q, p) { let s = cache.get(q); if (!s) cache.set(q, (s = raw.prepare(q))); return s.all(...p).map((r) => ({ ...r })); } });
-db.migrate();
+// First only as far as the backup's own shape, then the rows, then the steps it has not had: the same order as on Cloudflare.
+const DUMP = JSON.parse(fs.readFileSync(file, "utf8")), names = (t) => raw.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name);
+for (let n = 1; n < 99; n++) { db.migrate(n); if (Object.entries(DUMP).every(([t, { cols }]) => cols.every((c) => names(t).includes(c)))) break; }
 raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
-for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(file, "utf8")))) {
+for (const [t, { cols, rows }] of Object.entries(DUMP)) {
   const has = new Set(raw.prepare(`PRAGMA table_info("${t}")`).all().map((c) => c.name)), keep = cols.map((c, i) => [c, i]).filter(([c]) => has.has(c));
   if (!keep.length) continue;
   const q = raw.prepare(`INSERT OR REPLACE INTO "${t}" (${keep.map(([c]) => `"${c}"`)}) VALUES (${keep.map(() => "?")})`);
   for (const r of rows) q.run(...keep.map(([, i]) => r[i]));
 }
+raw.exec("COMMIT");
+db.migrate();
+raw.exec("BEGIN; PRAGMA defer_foreign_keys = ON");
 // Question files not sent to Cloudflare yet: open here at once, so their pages can be seen.
 const QF = path.join(ROOT, "questions");
 for (const f of fs.existsSync(QF) ? fs.readdirSync(QF) : [])

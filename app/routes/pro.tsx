@@ -8,13 +8,14 @@ import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
+import { type Plan, Plans, planName, usePlan } from "~/components/money/plans";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
 export const meta = () => [{ title: "TSC Pro | TSC" }, { name: "robots", content: "noindex" }];
 
 interface Pro {
-  verified: boolean; price: number | null; trial: boolean; on: boolean; ends_at: string | null; boost_left: boolean; boost_until: string | null; waiting: boolean; views: number;
+  verified: boolean; plans: Plan[]; trial: boolean; on: boolean; ends_at: string | null; boost_left: boolean; boost_until: string | null; waiting: boolean; views: number;
   stats: { before: number; people: number; days: { day: string; n: number }[]; hours: { hour: number; n: number }[]; areas: { district: string; n: number }[] } | null;
 }
 const ICONS = [BellRing, Rocket, ChartColumn, BadgeCheck];
@@ -64,11 +65,11 @@ export default function ProPage() {
       setBusy(false);
     }
   }
-  const buy = () => run(() => call<{ payment_request_id: string }>("pro_buy").then((r) => navigate(href(`/pay/${r.payment_request_id}`))));
+  const [plan, setPlan] = usePlan(d?.plans), at = d?.plans.find((p) => p.code === plan);
+  const buy = () => run(() => call<{ payment_request_id: string }>("pro_buy", { _plan: plan }).then((r) => navigate(href(`/pay/${r.payment_request_id}`))));
   const date = (s: string) => formatDate(s, locale, { dateStyle: "medium" });
   const hour = (h: number) => (bn ? `${h < 4 ? "রাত" : h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 18 ? "বিকাল" : h < 20 ? "সন্ধ্যা" : "রাত"} ${n(h % 12 || 12)}টা` : `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`);
   if (!d) return <div className="grid min-h-[60svh] place-items-center"><Loader2 className="size-8 animate-spin text-primary" aria-hidden /></div>;
-  const price = d.price != null ? formatTaka(d.price, locale) : "";
 
   return (
     <div className="container-page grid max-w-3xl grid-cols-1 gap-6 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
@@ -88,6 +89,7 @@ export default function ProPage() {
             </>
           ) : (
             <>
+              {!d.trial && !d.waiting && !!d.plans.length && <Plans plans={d.plans} value={plan} onChange={setPlan} />}
               <div className="flex flex-wrap gap-3">
                 {d.on && (d.boost_left ? (
                   <Button size="lg" disabled={busy} onClick={() => run(() => call("pro_boost"), x.boosted)}><Rocket aria-hidden />{x.boostUse}</Button>
@@ -98,8 +100,8 @@ export default function ProPage() {
                   <span className="rounded-full bg-gold-soft px-4 py-3 font-bold text-gold">{x.waiting}</span>
                 ) : d.trial ? (
                   <Button size="lg" disabled={busy} onClick={() => run(() => call("pro_start"), x.started)}><Sparkles aria-hidden />{x.start}</Button>
-                ) : d.price != null ? (
-                  <Button size="lg" variant={d.on ? "secondary" : "primary"} disabled={busy} onClick={buy}>{d.on ? x.more(price) : x.buy(price)}</Button>
+                ) : at ? (
+                  <Button size="lg" variant={d.on ? "secondary" : "primary"} disabled={busy} onClick={buy}>{(d.on ? x.more : x.buy)(planName(at, bn), formatTaka(at.price, locale))}</Button>
                 ) : null}
               </div>
               <p className="text-sm text-muted">{d.trial ? x.startNote : x.buyNote}</p>

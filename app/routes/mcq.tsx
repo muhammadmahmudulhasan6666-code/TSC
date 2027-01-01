@@ -17,34 +17,39 @@ import { McqNumbers } from "~/components/mcq/numbers";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
+import { type Plan, Plans, planName, usePlan } from "~/components/money/plans";
 import { SUBJECT_LOOK } from "./league";
 
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({ path: location.pathname, bn: { title: mcqText("bn").metaTitle, description: mcqText("bn").metaDesc }, en: { title: mcqText("en").metaTitle, description: mcqText("en").metaDesc } });
 export const loader = () => getMcq().catch(() => null);
 
-export function Premium({ price, me }: { price: number; me: McqHome["me"] }) {
+export function Premium({ plans, me }: { plans: Plan[]; me: McqHome["me"] }) {
   const { locale, href } = useLocale();
   const x = mcqText(locale), go = useNavigate();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [plan, setPlan] = usePlan(plans), at = plans.find((p) => p.code === plan) ?? plans[0];
   async function buy() {
     if (!me) return go(href(`/login?next=${encodeURIComponent(href("/mcq#premium"))}`));
     setBusy(true);
     try {
-      go(href(`/pay/${(await buyPremium()).payment_request_id}`));
+      go(href(`/pay/${(await buyPremium(at.code)).payment_request_id}`));
     } catch (e) {
       toast.error((e as Error).message);
       setBusy(false);
     }
   }
   return (
-    <Card tint="violet"><CardBody className="grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto]">
+    <Card tint="violet"><CardBody className="grid items-start gap-6 p-6 sm:p-8 lg:grid-cols-2 [&>*]:min-w-0">
       <div>
         <h2 className="text-3xl">{x.premTitle}</h2>
         <p className="mt-1 text-muted">{x.premBody}</p>
         <ul className="mt-5 grid gap-3">{x.premList.map((r) => <li key={r} className="flex gap-3"><CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /><span>{r}</span></li>)}</ul>
       </div>
-      <Button size="lg" onClick={buy} disabled={busy}>{busy && <Loader2 className="animate-spin" aria-hidden />}{me?.payment ? x.pay : me?.premium_until ? x.more : x.buy(formatTaka(price, locale))}</Button>
+      <div className="grid gap-4">
+        <Plans plans={plans} value={at.code} onChange={setPlan} />
+        <Button size="lg" onClick={buy} disabled={busy}>{busy && <Loader2 className="animate-spin" aria-hidden />}{x.buy(planName(at, locale === "bn"), formatTaka(at.price, locale))}</Button>
+        {me?.payment && <Link to={href(`/pay/${me.payment}`)} className="text-center font-bold text-primary underline">{x.pay}</Link>}
+      </div>
     </CardBody></Card>
   );
 }
@@ -150,7 +155,7 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
 
       {d && <Builder d={d} />}
 
-      {d?.price != null && <section id="premium" className="scroll-mt-24"><Premium price={d.price} me={d.me} /></section>}
+      {!!d?.plans?.length && <section id="premium" className="scroll-mt-24"><Premium plans={d.plans} me={d.me} /></section>}
     </div>
   );
 }

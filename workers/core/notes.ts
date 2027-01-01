@@ -8,7 +8,8 @@
 // live           (empty)    nobody's; `next` holds an edited version until TSC has checked it, and the old one stays on sale
 import type { Row } from "./db.ts";
 import { ownFile } from "./account.ts";
-import { type Ctx, audit, card, fail, int, isAdmin, left, mustAdmin, mustLogin, ne, noContact, notify, nt, num, setting, str, words } from "./util.ts";
+import { sharePct } from "./content.ts";
+import { type Ctx, audit, card, fail, int, isAdmin, left, mustAdmin, mustLogin, ne, noContact, notify, nt, num, str, words } from "./util.ts";
 
 /** The writer agreement in /terms; its date is kept with the writer's yes. */
 export const NOTE_TERMS = "2027-01-01";
@@ -39,8 +40,8 @@ export const notes: Record<string, (c: Ctx, a: any) => any> = {
     noContact(words(p.title, p.description, p.message));
     const title = str(p.title)?.trim();
     if (!title || title.length > 160) fail("title needed", "TS422");
-    const row: Row = { title, description: left(nt(p.description), 3000), subject: str(p.subject), class_level: str(p.class_level), pages: int(p.pages), price_bdt: price(p.price_bdt), item_type: p.item_type ?? "note" };
-    if (ne(p.full_key)) row.full_key = p.full_key;
+    const row: Row = { title, description: left(nt(p.description), 3000), subject: str(p.subject), class_level: str(p.class_level), pages: int(p.pages), price_bdt: price(p.price_bdt), item_type: p.item_type ?? "note", digital: p.digital === true ? 1 : 0 };
+    if (ne(p.full_key)) Object.assign(row, { full_key: p.full_key, raw_key: null });
     const msg = nt(p.message);
     if (!ne(p.id)) {
       if (!row.full_key) fail("the PDF is missing", "TS422");
@@ -49,8 +50,15 @@ export const notes: Record<string, (c: Ctx, a: any) => any> = {
       return { id: n.id, code: n.code, status: n.status };
     }
     const old = D.get("notes", { id: str(p.id), seller_id: me }) ?? fail("not yours", "TS403");
+    const was = { ...old, ...nextOf(old) } as Row;
+    let agreed: string | null = D.now;
+    if (!row.full_key && was.raw_key) {
+      // TSC's digital version stays with the note, unless the writer goes back to their own file and its larger share.
+      Object.assign(row, row.digital ? { full_key: was.full_key, raw_key: was.raw_key } : { full_key: was.raw_key, raw_key: null, preview_url: null });
+      if (row.digital) agreed = old.terms_at; // not before they have looked at it
+    }
     // A live note stays as buyers see it until TSC has checked the new version.
-    const n = D.update("notes", old.status === "live" ? { next: JSON.stringify(row), stage: null, offer_bdt: null, terms_at: D.now } : { ...row, status: "pending_review", stage: null, offer_bdt: null, terms_at: D.now }, { id: old.id })[0];
+    const n = D.update("notes", old.status === "live" ? { next: JSON.stringify(row), stage: null, offer_bdt: null, terms_at: agreed } : { ...row, status: "pending_review", stage: null, offer_bdt: null, terms_at: agreed }, { id: old.id })[0];
     say(c, n, "again", msg, row.price_bdt);
     return { id: n.id, code: n.code, status: n.status };
   },
@@ -81,7 +89,7 @@ export const notes: Record<string, (c: Ctx, a: any) => any> = {
   my_notes: (c) =>
     c.db.all("SELECT * FROM notes WHERE seller_id = ? ORDER BY updated_at DESC", mustLogin(c)).map((n) => ({
       id: n.id, code: n.code, title: n.title, description: n.description, item_type: n.item_type, subject: n.subject, class_level: n.class_level, pages: n.pages, price_bdt: n.price_bdt, status: n.status, stage: n.stage, offer_bdt: n.offer_bdt,
-      next: !!n.next, has_file: !!n.full_key, sales_count: n.sales_count, view_count: n.view_count, love_count: n.love_count, rating_avg: n.rating_avg, rejection_reason: n.rejection_reason, thread: threadOf(c, n.id),
+      next: !!n.next, has_file: !!n.full_key, digital: !!n.digital, digital_key: nextOf(n)?.raw_key ? nextOf(n)!.full_key : n.raw_key ? n.full_key : null, sales_count: n.sales_count, view_count: n.view_count, love_count: n.love_count, rating_avg: n.rating_avg, rejection_reason: n.rejection_reason, thread: threadOf(c, n.id),
     })),
 
   // ── Admin ──
@@ -95,7 +103,7 @@ export const notes: Record<string, (c: Ctx, a: any) => any> = {
       }),
       payouts: D.all("SELECT id, amount_bdt, method, recipient_number, status, admin_trx_id, admin_note, created_at, seller_id FROM note_payouts ORDER BY created_at DESC").map(({ seller_id, ...p }) => ({ ...p, seller: card(c, seller_id), balance: bal(seller_id) })),
       sales_total: D.val("SELECT coalesce(sum(amount_bdt), 0) FROM note_purchases WHERE status = 'paid'"), platform_total: D.val("SELECT coalesce(sum(platform_share_bdt), 0) FROM note_purchases WHERE status = 'paid'"),
-      share_pct: Number(setting(c, "mynotes")?.seller_share_pct ?? 70),
+      share_pct: sharePct(c), digital_pct: sharePct(c, true),
     };
   },
   /** One step on a note. `live` at another price than the writer's, or before the writer's yes to the agreement, becomes an offer. */
@@ -108,7 +116,9 @@ export const notes: Record<string, (c: Ctx, a: any) => any> = {
     let did = act;
     if (act === "live") {
       const at = a._price == null ? asked(n) : price(a._price);
-      if (!(nextOf(n)?.full_key ?? n.full_key)) fail("the PDF is missing", "TS422");
+      const v = { ...n, ...nextOf(n) } as Row;
+      if (!v.full_key) fail("the PDF is missing", "TS422");
+      if (v.digital && !v.raw_key) fail("the digital version is missing", "TS425");
       if (at === asked(n) && n.terms_at) {
         publish(c, n, at);
         say(c, n, "live", text, at, true);
@@ -140,7 +150,14 @@ export const notes: Record<string, (c: Ctx, a: any) => any> = {
       D.update("notes", { status: "pending_review", stage: null, offer_bdt: null, rejection_reason: null }, { id: n.id });
       say(c, n, "reopen", text, null, true);
     } else if (act === "feature") D.update("notes", { featured: !n.featured }, { id: n.id });
-    else if (act === "preview") {
+    else if (act === "digital") {
+      // TSC's digital version takes the place of the writer's file. The writer sees it and says yes before it is sold.
+      const key = str(a._key), next = nextOf(n), v = { ...n, ...next } as Row;
+      ownFile(c, key, "note");
+      if (!v.digital) fail("the writer did not ask for this", "TS409");
+      const set = { full_key: key, raw_key: v.raw_key ?? v.full_key, pages: int(a._pages) ?? v.pages, preview_url: null };
+      D.update("notes", { terms_at: null, ...(next ? { next: JSON.stringify({ ...next, ...set }) } : set) }, { id: n.id });
+    } else if (act === "preview") {
       const key = str(a._key);
       ownFile(c, key, "preview");
       const url = `https://media.tscmmh.bd/${key}`, next = nextOf(n);

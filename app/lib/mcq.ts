@@ -1,4 +1,5 @@
 // TSC MCQ: types and calls (server: workers/core/mcq.ts).
+import type { Plan } from "~/components/money/plans";
 import { call } from "./backend";
 
 export type McqKind = "set" | "mmh" | "topic" | "past" | "wrong" | "build";
@@ -9,7 +10,7 @@ export interface McqMe {
   premium: boolean; premium_until: string | null; payment: string | null; used: number; total: number; today: number; days: { day: string; n: number }[];
   right: number; answered: number; wrong: number; recent: McqRecent[]; topics: { topic: string; subject: string; right: number; n: number }[];
 }
-export interface McqHome { subjects: { code: string; tests: number; questions: number }[]; price: number | null; free_per_day: number; me: McqMe | null }
+export interface McqHome { subjects: { code: string; tests: number; questions: number }[]; plans: Plan[]; free_per_day: number; now: string; next_day: string; me: McqMe | null }
 export interface McqTopic { topic: string; kind: McqKind; tests: { id: string; no: number; n: number; minutes: number; main?: string; done: boolean; open: boolean; score: number | null; likes: number }[] }
 export interface McqPaper {
   id: string; test: string | null; subject: string; kind: McqKind; topic: string | null; no: number | null; status: "open" | "done"; started_at: string; server_now: string; deadline: string; mark: number; neg: number;
@@ -29,7 +30,7 @@ export const getHistory = (from = 0) => call<McqHistory>("mcq_history", { _from:
 export interface McqMistakes { total: number; premium: boolean; more: boolean; items: { id: string; subject: string; topic: string | null; year: string | null; q: string; options: string[]; answer: number; explain: string | null; day: string; picked: number | null }[] }
 export const getMistakes = (from = 0) => call<McqMistakes>("mcq_mistakes", { _from: from });
 export const voteExam = (test: string, v: { like?: boolean; rating?: number }) => call<McqVotes>("mcq_vote", { _test: test, _like: v.like ?? null, _rating: v.rating ?? null });
-export const buyPremium = () => call<{ payment_request_id: string }>("mcq_buy");
+export const buyPremium = (plan: string) => call<{ payment_request_id: string }>("mcq_buy", { _plan: plan });
 
 /** Exams by goal. Hints: what ten questions hold. */
 export const TRACKS: { code: string; bn: string; en: string }[] = [

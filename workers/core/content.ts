@@ -6,7 +6,11 @@ import { recount, talkDecide, talkIn } from "./talk.ts";
 import { postOpened } from "./pro.ts";
 import { BD_PHONE, type Ctx, DAY, MEDIA, ago, audit, card, digits, fail, int, isAdmin, left, mustAdmin, mustLogin, ne, noContact, notify, nt, num, round, setting, str, tscIdOf, words } from "./util.ts";
 
-const sharePct = (c: Ctx) => Number(setting(c, "mynotes")?.seller_share_pct ?? 70);
+/** The writer's part of a sale: 70% of a note published as it is, 60% of one TSC has made digital. */
+export const sharePct = (c: Ctx, digital: unknown = false) => Number(digital ? setting(c, "mynotes")?.digital_share_pct ?? 60 : setting(c, "mynotes")?.seller_share_pct ?? 70);
+/** Earnings can be taken out from this much. Someone with nothing left on sale takes out whatever is theirs. */
+const MIN_PAYOUT = 1000;
+const payoutFrom = (c: Ctx, me: string | null) => (c.db.has("notes", ["seller_id = ? AND status = 'live' AND price_bdt > 0", me]) || c.db.has("courses", ["teacher_id = ? AND status = 'live' AND price_bdt > 0", me]) ? MIN_PAYOUT : 1);
 const SELLER = `coalesce(n.byline, t.full_name, s.full_name) AS seller_name, CASE WHEN n.byline IS NULL THEN coalesce(t.tsc_id, s.tsc_id) END AS seller_tsc_id
   FROM notes n LEFT JOIN teacher_profiles t ON t.user_id = n.seller_id LEFT JOIN student_profiles s ON s.user_id = n.seller_id`;
 const noteBy = (c: Ctx, code: any) => c.db.get("notes", ["upper(code) = upper(?)", str(code)]);
@@ -69,14 +73,14 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     let p = D.get("note_purchases", { note_id: n.id, buyer_id: me });
     if (p && ["paid", "payment_review"].includes(p.status)) return { purchase_id: p.id, status: p.status };
     if (n.price_bdt === 0) { // a free note opens at once, without a payment
-      const row = { amount_bdt: 0, share_pct: sharePct(c), seller_share_bdt: 0, platform_share_bdt: 0, status: "paid", paid_at: D.now };
+      const row = { amount_bdt: 0, share_pct: sharePct(c, n.digital), seller_share_bdt: 0, platform_share_bdt: 0, status: "paid", paid_at: D.now };
       p = p ? D.update("note_purchases", row, { id: p.id })[0] : D.insert("note_purchases", { note_id: n.id, buyer_id: me, ...row })!;
       D.update("notes", { sales_count: n.sales_count + 1 }, { id: n.id });
       return { purchase_id: p.id, status: "paid" };
     }
     if (p?.payment_request_id && D.has("payment_requests", { id: p.payment_request_id, status: "pending" })) return { purchase_id: p.id, payment_request_id: p.payment_request_id };
     if (!p) {
-      const pct = n.house ? 0 : sharePct(c), share = round((n.price_bdt * pct) / 100);
+      const pct = n.house ? 0 : sharePct(c, n.digital), share = round((n.price_bdt * pct) / 100);
       p = D.insert("note_purchases", { note_id: n.id, buyer_id: me, amount_bdt: n.price_bdt, share_pct: pct, seller_share_bdt: share, platform_share_bdt: n.price_bdt - share })!;
     }
     const v = a._voucher ? D.get("vouchers", ["id = ? AND user_id = ? AND redeemed_at IS NULL AND (expires_at IS NULL OR expires_at > ?)", a._voucher, me, D.now]) : null;
@@ -115,13 +119,13 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
         .map(({ full_key, ...n }) => ({ ...n, has_file: full_key !== null })),
       earned: sum("note_ledger WHERE seller_id = ? AND entry_type = 'sale'"), balance: balance(c, me), pending_payout: sum("note_payouts WHERE seller_id = ? AND status = 'requested'"),
       ledger: D.all("SELECT entry_type, amount_bdt, note, created_at FROM note_ledger WHERE seller_id = ? ORDER BY created_at DESC LIMIT 100", me),
-      payouts: D.find("note_payouts", { seller_id: me }, "ORDER BY created_at DESC"), share_pct: sharePct(c),
+      payouts: D.find("note_payouts", { seller_id: me }, "ORDER BY created_at DESC"), share_pct: sharePct(c), digital_pct: sharePct(c, true), payout_from: payoutFrom(c, me),
     };
   },
   request_payout(c, a) {
     const me = mustLogin(c), D = c.db, amount = int(a._amount) ?? 0, phone = digits(a._number);
     const free = balance(c, me) - D.val<number>("SELECT coalesce(sum(amount_bdt), 0) FROM note_payouts WHERE seller_id = ? AND status = 'requested'", me)!;
-    if (amount < 100) fail("minimum payout is ৳100", "TS422");
+    if (amount < payoutFrom(c, me)) fail(`minimum payout is ৳${payoutFrom(c, me)}`, "TS424");
     if (amount > free) fail("not enough balance", "TS422");
     if (!BD_PHONE.test(phone)) fail("invalid number", "TS423");
     D.insert("note_payouts", { seller_id: me, amount_bdt: amount, method: a._method, recipient_number: phone.slice(-11) });

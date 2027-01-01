@@ -1,4 +1,4 @@
-import { Check, FileUp, Loader2, MessageSquare, Pencil, Plus, Send, Trash2, Wallet, X } from "lucide-react";
+import { Check, FileText, FileUp, Loader2, MessageSquare, Pencil, Plus, Send, Trash2, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { MyNotesLogo } from "~/components/site/brand";
@@ -10,7 +10,7 @@ import { useRequireAuth } from "~/lib/auth";
 import { findContact } from "~/lib/contact-guard";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { rpc } from "~/lib/backend";
-import { uploadFile } from "~/lib/upload";
+import { privateFileUrl, uploadFile } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -24,7 +24,7 @@ export const meta = () => [{ title: "Sell notes | TSC" }, { name: "robots", cont
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type R = Record<string, any>;
-const blank = { id: "", title: "", description: "", item_type: "note", subject: "", class_level: "", pages: "", price_bdt: "100", full_key: "", message: "" };
+const blank = { id: "", title: "", description: "", item_type: "note", subject: "", class_level: "", pages: "", price_bdt: "100", full_key: "", message: "", digital: false };
 
 /** What a writer says yes to, every time a note is sent or a price agreed. */
 function Agree({ on, set }: { on: boolean; set: (v: boolean) => void }) {
@@ -69,6 +69,7 @@ function MyNote({ n, share, open, edit, reload }: { n: R; share: number; open: b
         {n.rejection_reason && ["rejected", "takedown"].includes(n.status) && <p className="text-danger">{n.rejection_reason}</p>}
         {n.stage === "offer" && (
           <div className="grid gap-3 rounded-2xl bg-gold-soft p-4">
+            {n.digital_key && <Button variant="secondary" className="justify-self-start" onClick={() => privateFileUrl(n.digital_key).then((u) => window.open(u, "_blank"), () => toast.error(t.auth.genericError))}><FileText aria-hidden />{bn ? "আগে digital version-টা দেখুন" : "See the digital version first"}</Button>}
             <p className="text-lg"><b>{bn ? `TSC-র প্রস্তাব ${formatTaka(n.offer_bdt, locale)}` : `TSC offers ${formatTaka(n.offer_bdt, locale)}`}</b><span className="block text-base">{bn ? `প্রতি বিক্রিতে আপনি পাবেন ${get(n.offer_bdt)}। রাজি হলে নোট সাথে সাথে live হবে।` : `You get ${get(n.offer_bdt)} per sale. Say yes and the note goes live at once.`}</span></p>
             <Agree on={agree} set={setAgree} />
             <div className="flex flex-wrap items-center gap-2">
@@ -139,6 +140,7 @@ export default function MySelling() {
 
   if (!d) return <div className="grid min-h-[60svh] place-items-center text-primary"><Loader2 className="size-8 animate-spin" aria-hidden /></div>;
 
+  const pct = f?.digital ? d.digital_pct : d.share_pct, free = d.balance - d.pending_payout;
   return (
     <div className="container-page grid max-w-3xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
       <Reveal from="blur">
@@ -189,7 +191,13 @@ export default function MySelling() {
               {!f.full_key && f.has_file && <span className="text-sm text-muted">{bn ? "আগের PDF-টাই থাকবে, বদলাতে চাইলে নতুন দিন" : "The earlier PDF stays unless you add a new one"}</span>}
               {f.full_key && <span className="text-sm font-bold text-brand">{x.pdfReady}</span>}
             </div>
-            {Number(f.pages) > 0 && <p className="rounded-2xl bg-brand-soft p-3 text-brand">{bn ? `${formatNumber(Number(f.pages), locale)} পাতার নোট সাধারণত ${formatTaka(fairPrice(Number(f.pages))[0], locale)} থেকে ${formatTaka(fairPrice(Number(f.pages))[1], locale)}-তে ভালো চলে। ` : `Notes of ${f.pages} pages usually do well at ${formatTaka(fairPrice(Number(f.pages))[0], locale)} to ${formatTaka(fairPrice(Number(f.pages))[1], locale)}. `}{Number(f.price_bdt) > 0 ? (bn ? `এই দামে প্রতি বিক্রিতে আপনি পাবেন ${formatTaka(Math.round((Number(f.price_bdt) * d.share_pct) / 100), locale)}।` : `At this price you get ${formatTaka(Math.round((Number(f.price_bdt) * d.share_pct) / 100), locale)} per sale.`) : bn ? "দাম ৳০ রাখলে সবাই free পড়বে।" : "At ৳0 everyone reads it for free."}</p>}
+            <fieldset className="grid gap-2"><legend className="mb-2 font-bold">{bn ? "কীভাবে প্রকাশ হবে" : "How it is published"}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([[false, bn ? "যেমন আছে তেমন" : "Just as it is", bn ? "আপনার PDF-ই থাকবে। পাতা পরিষ্কার হলে এটাই ভালো।" : "Your own PDF. Best when the pages are clean.", d.share_pct], [true, bn ? "TSC digital করে দেবে" : "TSC makes it digital", bn ? "আমরা টাইপ করে, চিত্র আর সূত্র সাজিয়ে নতুন PDF বানাব। আপনি দেখে রাজি হলে live হবে।" : "We type it, set the figures and formulas, and make a new PDF. It goes live when you agree.", d.digital_pct]] as const).map(([v, name, body, k]) => (
+                  <button key={String(v)} type="button" role="radio" aria-checked={!!f.digital === v} onClick={() => setF({ ...f, digital: v })} className={cn("rounded-[20px] border-2 bg-surface/90 p-4 text-left", !!f.digital === v ? "border-primary" : "border-border hover:border-primary/50")}><b className="block text-lg">{name}</b><span className="block text-sm text-muted">{body}</span><b className="mt-1 block text-brand">{bn ? `প্রতি বিক্রিতে আপনার ${formatNumber(k, locale)}%` : `You get ${k}% of every sale`}</b></button>
+                ))}
+              </div></fieldset>
+            {Number(f.pages) > 0 && <p className="rounded-2xl bg-brand-soft p-3 text-brand">{bn ? `${formatNumber(Number(f.pages), locale)} পাতার নোট সাধারণত ${formatTaka(fairPrice(Number(f.pages))[0], locale)} থেকে ${formatTaka(fairPrice(Number(f.pages))[1], locale)}-তে ভালো চলে। ` : `Notes of ${f.pages} pages usually do well at ${formatTaka(fairPrice(Number(f.pages))[0], locale)} to ${formatTaka(fairPrice(Number(f.pages))[1], locale)}. `}{Number(f.price_bdt) > 0 ? (bn ? `এই দামে প্রতি বিক্রিতে আপনি পাবেন ${formatTaka(Math.round((Number(f.price_bdt) * pct) / 100), locale)}।` : `At this price you get ${formatTaka(Math.round((Number(f.price_bdt) * pct) / 100), locale)} per sale.`) : bn ? "দাম ৳০ রাখলে সবাই free পড়বে।" : "At ৳0 everyone reads it for free."}</p>}
             {f.id && <TextField label={bn ? "কী কী বদলেছেন (ঐচ্ছিক)" : "What did you change? (optional)"} value={f.message} maxLength={500} onChange={(e) => setF({ ...f, message: e.target.value })} />}
             <Agree on={own} set={setOwn} />
             <FormError>{error}</FormError>
@@ -210,7 +218,7 @@ export default function MySelling() {
       )}
 
       {[...mine].sort((a, b) => Number(b.code === want) - Number(a.code === want) || Number(["offer", "changes"].includes(b.stage)) - Number(["offer", "changes"].includes(a.stage))).map((n) => (
-        <MyNote key={`${n.id}-${n.thread.length}`} n={n} share={d.share_pct} open={n.code === want} reload={load} edit={() => { setF({ ...blank, ...n, description: n.description ?? "", subject: n.subject ?? "", class_level: n.class_level ?? "", pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" }); setOwn(false); scrollTo({ top: 0, behavior: "smooth" }); }} />
+        <MyNote key={`${n.id}-${n.thread.length}`} n={n} share={n.digital ? d.digital_pct : d.share_pct} open={n.code === want} reload={load} edit={() => { setF({ ...blank, ...n, description: n.description ?? "", subject: n.subject ?? "", class_level: n.class_level ?? "", pages: n.pages ?? "", price_bdt: String(n.price_bdt), full_key: "" }); setOwn(false); scrollTo({ top: 0, behavior: "smooth" }); }} />
       ))}
 
       <Card tint="mint">
@@ -219,13 +227,15 @@ export default function MySelling() {
             <Wallet className="size-5" aria-hidden />
             {x.payout}
           </h2>
+          <p className="text-muted">{d.payout_from > 1 ? (bn ? `${formatTaka(d.payout_from, locale)} জমলে তুলতে পারবেন, সাধারণত ৩ কার্যদিবসে bKash-এ পৌঁছায়। পাঠানোর খরচ TSC দেয়।` : `You can take money out from ${formatTaka(d.payout_from, locale)}. It usually reaches your bKash in 3 working days, and TSC pays the sending cost.`) : bn ? "এখন আপনার কোনো নোট বা course বিক্রিতে নেই, তাই যত জমা আছে সবটাই তুলতে পারবেন।" : "Nothing of yours is on sale now, so you can take out all that is there."}</p>
+          {free > 0 && free < d.payout_from && <div className="grid gap-1.5"><div className="h-2.5 overflow-hidden rounded-full bg-text/10"><div className="h-full rounded-full bg-brand" style={{ width: `${(free / d.payout_from) * 100}%` }} /></div><p className="text-sm font-bold text-brand">{bn ? `আর ${formatTaka(d.payout_from - free, locale)} হলেই তুলতে পারবেন` : `${formatTaka(d.payout_from - free, locale)} to go`}</p></div>}
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label={x.payoutAmount} type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <TextField label={x.payoutNumber} inputMode="tel" value={number} onChange={(e) => setNumber(e.target.value)} />
           </div>
           <Button
             className="justify-self-start"
-            disabled={!amount || !number}
+            disabled={!amount || !number || free < d.payout_from || Number(amount) < d.payout_from || Number(amount) > free}
             onClick={() =>
               rpc("request_payout", { _amount: Number(amount), _method: "bkash", _number: number })
                 .then(({ error: e }) => {

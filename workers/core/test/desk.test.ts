@@ -136,3 +136,28 @@ it("counts every feature on the board, for the admin only", () => {
   expect(b.support.find((p: any) => p.state === "resolved").n).toBe(2);
   expect(run(buyer, "admin_board")).toBeNull();
 });
+
+db.insert("service_prices", { code: "note_purchase", audience: "any", name_bn: "নোট", name_en: "Note", price_bdt: 0, duration_days: null, is_active: true, sort_order: 90, updated_at: "2027-01-01T00:00:00.000Z" });
+it("sells a note TSC made digital only after its writer saw it, at 60%", () => {
+  const id = send({ digital: true });
+  expect(() => run(admin, "admin_note_step", { _id: id, _do: "live" })).toThrow("digital version");
+  file(admin, "note", "notes/boss/d.pdf");
+  run(admin, "admin_note_step", { _id: id, _do: "digital", _key: "notes/boss/d.pdf", _pages: 24 });
+  expect(run(buyer, "can_read_file", { _key: "notes/boss/d.pdf" })).toBe(false);
+  expect(run(writer, "can_read_file", { _key: "notes/boss/d.pdf" })).toBe(true);
+  send({ id, title: "Vector, better", digital: true, full_key: "" }); // an edit is no yes to a version they have not agreed to
+  expect(run(admin, "admin_note_step", { _id: id, _do: "live" })).toBe("offer");
+  run(writer, "note_reply", { _note: id, _do: "accept", _terms: true });
+  expect(note(id)).toMatchObject({ status: "live", full_key: "notes/boss/d.pdf", raw_key: "notes/w/1.pdf" });
+  const { payment_request_id: p } = run(buyer, "buy_note", { _note: id });
+  expect(db.get("note_purchases", { note_id: id })).toMatchObject({ amount_bdt: 200, share_pct: 60, seller_share_bdt: 120, platform_share_bdt: 80 });
+  expect(p).toBeTruthy();
+  // Back to the larger share means back to their own file.
+  send({ id, digital: false, full_key: "" });
+  run(admin, "admin_note_step", { _id: id, _do: "live" });
+  expect(note(id)).toMatchObject({ digital: 0, full_key: "notes/w/1.pdf", raw_key: null });
+});
+it("a plain note cannot be swapped for another file", () => {
+  const id = send();
+  expect(() => run(admin, "admin_note_step", { _id: id, _do: "digital", _key: "notes/boss/d.pdf" })).toThrow("did not ask");
+});

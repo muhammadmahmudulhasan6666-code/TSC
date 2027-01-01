@@ -96,12 +96,13 @@ export class Db {
     this.sql = sql;
   }
 
-  migrate() {
+  /** `upTo` is for a local copy, which opens an older backup the way the live one will meet the newest steps. */
+  migrate(upTo = Infinity) {
     // Reads first: when the free plan's daily write limit is used up, the object must still open and answer.
     if (!this.sql.exec("SELECT 1 FROM sqlite_master WHERE name = '_migrations'", []).length) this.sql.exec("CREATE TABLE IF NOT EXISTS _migrations (n INTEGER PRIMARY KEY, at TEXT NOT NULL)", []);
     const done = this.sql.exec("SELECT coalesce(max(n), 0) AS n FROM _migrations", [])[0].n as number;
     const all = [DDL, ...MIGRATIONS];
-    for (let i = done; i < all.length; i++) {
+    for (let i = done; i < Math.min(all.length, upTo); i++) {
       for (const s of all[i]) this.sql.exec(s, []);
       this.sql.exec("INSERT INTO _migrations VALUES (?, ?)", [i + 1, this.now]);
     }

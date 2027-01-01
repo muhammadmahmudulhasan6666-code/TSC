@@ -140,7 +140,7 @@ export default function Pay() {
               <h2 className="text-2xl">{done[1]}</h2>
               {req.admin_note && <p className="text-muted">{req.admin_note}</p>}
               <Button asChild variant="secondary">
-                <Link to={href(req.service_code === "contact_unlock" ? "/dashboard/unlocks" : req.service_code === "smart_match" ? "/dashboard/matches" : req.service_code === "mcq_month" ? "/mcq" : /^(mathsprint|companion)_/.test(req.service_code) ? "/companions" : req.service_code === "pro_month" ? "/dashboard/pro" : "/dashboard")}>{t.dash.myDashboard}</Link>
+                <Link to={href(req.service_code === "contact_unlock" ? "/dashboard/unlocks" : req.service_code === "smart_match" ? "/dashboard/matches" : req.service_code.startsWith("mcq_") ? "/mcq" : /^(mathsprint|companion)_/.test(req.service_code) ? "/companions" : req.service_code.startsWith("pro_") ? "/dashboard/pro" : "/dashboard")}>{t.dash.myDashboard}</Link>
               </Button>
             </CardBody>
           </Card>

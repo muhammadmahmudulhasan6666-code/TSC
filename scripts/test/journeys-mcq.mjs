@@ -61,7 +61,9 @@ ok("which is honest: tomorrow is free again, nothing renews", /কাল আব�
 ok("the server refuses it too", (await api("me", "mcq_start", { _test: fourth })).code === "TS429");
 await go(`/mcq/play/${fourth}`); await until(/প্রস্তুত\?/); await press(/^শুরু করো$/);
 ok("a link straight to it ends there as well", await until(/আজ ৩টা পরীক্ষা শেষ/), await text());
-await press(/৩০ দিন ৳/);
+ok("premium shows four plans and the 6 am clock", (await b.eval("document.querySelectorAll('[role=radio]').length")) >= 4 && /সকাল ৬টায় আবার/.test(await text()) && /৳৭৯০/.test(await text()), (await text()).slice(0, 500));
+await press(/^৩ মাস/); await b.wait(200);
+await press(/৩ মাস নাও, ৳২৪০/);
 ok("Premium is paid and approved", await settle("me", "MC12CD34EF"), await text());
 await go(`/mcq/premium?want=${fourth}`);
 ok("and the page offers the exam they wanted", await until(/Premium চালু/) && (await b.eval(`!!document.querySelector('main a[href$="/mcq/play/${fourth}"]')`)), await text());

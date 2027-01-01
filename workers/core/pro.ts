@@ -1,8 +1,8 @@
-// TSC Pro for teachers: ৳200 for 30 days, the first 30 days free. Nothing renews by itself and no money is taken unasked.
+// TSC Pro for teachers: 30 days, 6 or 12 months, the first 30 days free. Nothing renews by itself and no money is taken unasked.
 // What it gives: tuition post news first, one 7-day Boost in every 30 days, where the profile views come from, a Pro badge.
 // It never buys a place in the ranking, a Verified badge or a better Trust Score.
 import type { Row } from "./db.ts";
-import { createPayment } from "./money.ts";
+import { buyPlan, plansOf } from "./money.ts";
 import { type Ctx, DAY, H, ago, dayMon, fail, later, mustLogin, notify, verifiedTeacher } from "./util.ts";
 
 const DAYS = 30;
@@ -20,7 +20,14 @@ function start(c: Ctx, id: string, teacher: string) {
 }
 export function proPaid(c: Ctx, p: Row, ok: boolean) {
   if (!ok) return;
-  const r = start(c, p.ref_id, p.user_id);
+  // A longer plan is a row of 30-day turns, so that each of them brings its own Boost; twelve months end on day 365.
+  const days = c.db.val<number>("SELECT duration_days FROM service_prices WHERE code = ?", p.service_code) ?? DAYS;
+  let r = start(c, p.ref_id, p.user_id);
+  for (let n = Math.floor(days / DAYS); n > 1; n--) {
+    const id = c.db.insert("teacher_pro", { id: crypto.randomUUID(), teacher_id: p.user_id, status: "active", payment_request_id: p.id, starts_at: null, ends_at: null, boost_used: 0, told: 0, created_at: c.db.now })!.id;
+    r = start(c, id, p.user_id);
+    if (n === 2 && days % DAYS) r = c.db.update("teacher_pro", { ends_at: new Date(Date.parse(r.ends_at) + (days % DAYS) * DAY).toISOString() }, { id })[0];
+  }
   notify(c, p.user_id, "pro", "TSC Pro চালু হয়েছে", `${dayMon(r.ends_at)} পর্যন্ত চলবে। এবারের ৭ দিনের Boost-টা যেদিন খুশি চালু করুন।`);
 }
 
@@ -53,7 +60,7 @@ export function proTick(c: Ctx) {
   }
   for (const r of D.find("teacher_pro", ["status = 'active' AND told = 0 AND ends_at > ?1 AND ends_at < ?2", D.now, later(c, 3 * DAY)])) {
     D.update("teacher_pro", { told: 1 }, { id: r.id });
-    if (until(c, r.teacher_id) === r.ends_at) notify(c, r.teacher_id, "pro", `TSC Pro শেষ হচ্ছে ${dayMon(r.ends_at)}`, "নিজে থেকে কোনো টাকা কাটবে না। ভালো লাগলে আরও ৩০ দিন নিন, না নিলেও profile, verification আর Hand Raise আগের মতোই free।");
+    if (until(c, r.teacher_id) === r.ends_at) notify(c, r.teacher_id, "pro", `TSC Pro শেষ হচ্ছে ${dayMon(r.ends_at)}`, "নিজে থেকে কোনো টাকা কাটবে না। ভালো লাগলে আবার নিন, না নিলেও profile, verification আর Hand Raise আগের মতোই free।");
   }
   if (D.has("teacher_pro", ["status = 'active' AND ends_at < ?", D.now])) D.update("teacher_pro", { status: "expired" }, ["status = 'active' AND ends_at < ?", D.now]);
 }
@@ -65,7 +72,7 @@ export const pro: Record<string, (c: Ctx, a: any) => any> = {
     const sum = (a: string, b: string) => D.one("SELECT count(*) AS n, count(DISTINCT viewer_id) AS people FROM profile_views WHERE teacher_id = ? AND viewed_at > ? AND viewed_at <= ?", me, a, b)!;
     const now = sum(from, D.now);
     return {
-      verified, price: D.get("service_prices", { code: "pro_month", is_active: true })?.price_bdt ?? null, trial: !D.has("teacher_pro", ["teacher_id = ? AND starts_at IS NOT NULL", me]),
+      verified, plans: plansOf(c, "pro"), trial: !D.has("teacher_pro", ["teacher_id = ? AND starts_at IS NOT NULL", me]),
       on: !!on, ends_at: until(c, me) ?? null, boost_left: !!on && !on.boost_used, boost_until: D.val("SELECT max(ends_at) FROM profile_boosts WHERE teacher_id = ? AND status = 'active' AND ends_at > ?", me, D.now) ?? null,
       waiting: D.has("teacher_pro", ["teacher_id = ? AND status = 'awaiting_payment' AND EXISTS (SELECT 1 FROM payment_requests p WHERE p.id = payment_request_id AND p.status = 'pending' AND p.trx_id IS NOT NULL)", me]),
       views: now.n,
@@ -89,12 +96,8 @@ export const pro: Record<string, (c: Ctx, a: any) => any> = {
   pro_buy(c, a) {
     const me = mustLogin(c), D = c.db;
     if (!verifiedTeacher(c, me)) fail("only verified teachers", "TS403");
-    const old = D.one("SELECT * FROM teacher_pro WHERE teacher_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", me);
-    if (old && D.has("payment_requests", { id: old.payment_request_id, status: "pending" })) return { payment_request_id: old.payment_request_id };
-    const r = old ?? D.insert("teacher_pro", { id: crypto.randomUUID(), teacher_id: me, status: "awaiting_payment", payment_request_id: null, starts_at: null, ends_at: null, boost_used: 0, told: 0, created_at: D.now })!;
-    const pay = createPayment(c, "pro_month", "teacher_pro", r.id, a._voucher);
-    D.update("teacher_pro", { payment_request_id: pay.id }, { id: r.id });
-    return { payment_request_id: pay.id };
+    return buyPlan(c, "pro", a._plan, "teacher_pro", D.one("SELECT * FROM teacher_pro WHERE teacher_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", me),
+      () => D.insert("teacher_pro", { id: crypto.randomUUID(), teacher_id: me, status: "awaiting_payment", payment_request_id: null, starts_at: null, ends_at: null, boost_used: 0, told: 0, created_at: D.now })!, a._voucher);
   },
   /** The Boost that comes with these 30 days. A running Boost is made longer, never replaced. */
   pro_boost(c) {

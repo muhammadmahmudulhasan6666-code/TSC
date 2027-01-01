@@ -5,6 +5,7 @@ import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import type { McqHome } from "~/lib/mcq";
+import { NextDay } from "~/components/mcq/next-day";
 import { Button } from "~/components/ui/button";
 
 /** Today's free exams as places to fill: the first thing a visitor sees that TSC gives away every day. */
@@ -18,6 +19,7 @@ export function FreeSlots({ d, to = "/mcq#find" }: { d: McqHome | null; to?: str
           <h2 className="text-3xl leading-tight [text-wrap:balance] sm:text-5xl">{x.freeTitle(n(k))}</h2>
           <p className="max-w-xl text-lg text-muted">{x.freeBody}</p>
           <ul className="grid gap-2">{x.freePts.map((p) => <li key={p} className="flex gap-2.5"><Check className="mt-1 size-5 shrink-0 text-brand" aria-hidden />{p}</li>)}</ul>
+          {d?.me && <NextDay d={d} />}
           <Button asChild size="lg" className="justify-self-start"><Link to={href(to)}>{x.freeCta}<ArrowRight aria-hidden /></Link></Button>
         </div>
         <ol className="grid gap-3">

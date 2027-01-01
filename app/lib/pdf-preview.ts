@@ -6,6 +6,8 @@ export const previewPages = (pages: number) => (pages >= 15 ? 5 : pages >= 5 ? 2
 /** A third of a note on sale, three pages at most. */
 export const notePreview = (n: number) => Math.min(3, Math.max(1, Math.floor(n / 3)));
 
+export const pageCount = async (pdf: ArrayBuffer) => (await (await import("pdf-lib")).PDFDocument.load(pdf, { ignoreEncryption: true })).getPageCount();
+
 /** The first pages of a PDF with a mark across them and the two logos, made in this browser and uploaded as a public preview. */
 export async function makePreview(pdf: ArrayBuffer, pagesOf: (total: number) => number): Promise<{ key: string; pages: number }> {
   const [{ PDFDocument, StandardFonts, degrees, rgb }, { frameNote }] = await Promise.all([import("pdf-lib"), import("../../workers/core/note-frame")]);

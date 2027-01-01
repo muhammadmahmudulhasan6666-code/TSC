@@ -22,7 +22,7 @@ for (const [i, e] of exams.slice(0, 3).entries()) {
 await go(`/mcq/play/${exams[3].id}`);
 await press(/শুরু করো/);
 await b.wait(800);
-ok("the fourth exam is locked and offers Premium", /Premium/i.test(await text()) && !(await b.eval("document.querySelectorAll('main [role=radiogroup]').length")), await text());
+ok("the fourth exam is locked and offers Premium", /Premium/i.test(await text()) && /আজ ৩টা পরীক্ষা শেষ/.test(await text()), await text());
 await shot("fourth-exam");
 await go("/dashboard/mcq");
 ok("the diary lists them", (await api("student", "mcq_home")).me.total === 3);

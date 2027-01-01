@@ -154,4 +154,13 @@ export const MIGRATIONS: string[][] = [
     // Answers counted from big tables, so that no visitor makes the server read thousands of rows (Db.keep).
     "CREATE TABLE kept (name TEXT PRIMARY KEY, tbl TEXT NOT NULL, v TEXT NOT NULL)",
   ],
+  [
+    // Mahmud's prices of 1 January 2027, chosen one by one: counted from the cost of each service, always ending in 0.
+    "UPDATE service_prices SET updated_at = '2027-01-01T18:00:00.000Z', price_bdt = CASE code WHEN 'contact_unlock' THEN 90 WHEN 'smart_match' THEN 280 WHEN 'boost_7d' THEN 70 WHEN 'boost_30d' THEN 240 WHEN 'pro_month' THEN 160 WHEN 'mcq_month' THEN 90 WHEN 'portfolio_founders' THEN 960 WHEN 'portfolio_year' THEN 1440 WHEN 'mathsprint_junior' THEN 80 WHEN 'mathsprint_mid' THEN 100 WHEN 'mathsprint_senior' THEN 120 WHEN 'companion_physics_ssc' THEN 100 WHEN 'companion_chem_ssc' THEN 100 WHEN 'companion_bio_ssc' THEN 100 WHEN 'companion_physics_hsc' THEN 120 WHEN 'companion_chem_hsc' THEN 120 WHEN 'companion_bio_hsc' THEN 120 ELSE price_bdt END",
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_3m', 'student', 'TSC MCQ Premium (৩ মাস)', 'TSC MCQ Premium (3 months)', 240, 90, 1, 61, '2027-01-01T18:00:00.000Z'), ('mcq_6m', 'student', 'TSC MCQ Premium (৬ মাস)', 'TSC MCQ Premium (6 months)', 440, 180, 1, 62, '2027-01-01T18:00:00.000Z'), ('mcq_12m', 'student', 'TSC MCQ Premium (১২ মাস)', 'TSC MCQ Premium (12 months)', 790, 365, 1, 63, '2027-01-01T18:00:00.000Z'), ('pro_6m', 'teacher', 'TSC Pro (৬ মাস)', 'TSC Pro (6 months)', 840, 180, 1, 36, '2027-01-01T18:00:00.000Z'), ('pro_12m', 'teacher', 'TSC Pro (১২ মাস)', 'TSC Pro (12 months)', 1440, 365, 1, 37, '2027-01-01T18:00:00.000Z')",
+    // A note TSC makes digital for its writer: another share, and the writer's own file is kept beside the new one.
+    "ALTER TABLE notes ADD COLUMN digital INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE notes ADD COLUMN raw_key TEXT",
+    "UPDATE platform_settings SET value = json_set(value, '$.digital_share_pct', 60) WHERE key = 'mynotes'",
+  ],
 ];

@@ -23,7 +23,8 @@ interface A {
 
 const SERVICE: Record<string, [string, string]> = {
   contact_unlock: ["নম্বর Unlock", "Number unlock"], smart_match: ["Smart Match", "Smart Match"],
-  pro_month: ["TSC Pro", "TSC Pro"], boost_7d: ["Boost ৭ দিন", "Boost 7 days"], boost_30d: ["Boost ৩০ দিন", "Boost 30 days"],
+  pro_month: ["TSC Pro", "TSC Pro"], pro_6m: ["TSC Pro ৬ মাস", "TSC Pro 6 months"], pro_12m: ["TSC Pro ১২ মাস", "TSC Pro 12 months"],
+  mcq_month: ["MCQ Premium ১ মাস", "MCQ Premium 1 month"], mcq_3m: ["MCQ Premium ৩ মাস", "MCQ Premium 3 months"], mcq_6m: ["MCQ Premium ৬ মাস", "MCQ Premium 6 months"], mcq_12m: ["MCQ Premium ১২ মাস", "MCQ Premium 12 months"], boost_7d: ["Boost ৭ দিন", "Boost 7 days"], boost_30d: ["Boost ৩০ দিন", "Boost 30 days"],
   portfolio_founders: ["Portfolio (Founders)", "Portfolio (founders)"], portfolio_year: ["Portfolio (১ বছর)", "Portfolio (1 year)"],
   mathsprint_junior: ["Companion: Junior", "Companion: Junior"], mathsprint_mid: ["Companion: Mid", "Companion: Mid"],
   mathsprint_senior: ["Companion: Senior", "Companion: Senior"], note_purchase: ["MyNotes বিক্রি", "MyNotes sales"],

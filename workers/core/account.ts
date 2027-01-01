@@ -214,6 +214,8 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
       if (q && D.has("ms_editions", { code: q.edition, results_published: true }) && D.find("ms_attempts", ["user_id = ? AND edition = ? AND status <> 'in_progress'", me, q.edition]).some((x) => x.paper.includes(q.id))) return true;
       return false;
     }
+    // A writer looks through the digital version TSC made of their note before saying yes to it.
+    if (D.has("notes", ["seller_id = ?1 AND (full_key = ?2 OR json_extract(next, '$.full_key') = ?2)", me, key])) return true;
     return D.has("media_files", { key, owner_id: me }) || key.includes(me);
   },
 

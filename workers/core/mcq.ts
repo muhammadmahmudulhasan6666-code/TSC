@@ -3,9 +3,9 @@
 import type { Db, Row } from "./db.ts";
 import { settingOr } from "./control.ts";
 import { shortName } from "./league.ts";
-import { createPayment } from "./money.ts";
+import { buyPlan, plansOf } from "./money.ts";
 import { MCQ_SUBJECTS, TRACKS } from "./subjects.ts";
-import { type Ctx, DAY, ago, dhakaDay, fail, int, isAdmin, mustAdmin, mustLogin, notify, nt, str } from "./util.ts";
+import { type Ctx, DAY, ago, fail, int, isAdmin, mustAdmin, mustLogin, notify, nt, str } from "./util.ts";
 
 const SIZE = 10, MINUTES = 8, NEG = 0.25, MONTH = 30;
 const RUSH = 15, RUSH_MS = 10 * 60e3; // nobody sits more exams than this in ten minutes; a copying program would
@@ -29,10 +29,12 @@ function tests(c: Ctx) {
 const title = (t: Test) => ({ id: t.id, topic: t.topic, kind: t.kind, no: t.no, n: t.n, minutes: t.minutes, main: t.main });
 /** n of a long list, at random, none twice. */
 const some = (list: string[], n: number) => { const out = new Set<string>(); while (out.size < Math.min(n, list.length)) out.add(list[Math.floor(Math.random() * list.length)]); return [...out]; };
+/** An exam day runs from 6 am to 6 am in Dhaka, which is one day in UTC. */
+const examDay = (iso: string) => iso.slice(0, 10);
 const freeLimit = (c: Ctx) => Math.max(0, int(settingOr(c, "mcq").free_per_day) ?? 3);
 const premiumUntil = (c: Ctx): string | null => c.db.val("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ? AND status = 'active' AND ends_at > ?", c.uid, c.db.now);
 const premium = (c: Ctx) => isAdmin(c) || premiumUntil(c) !== null;
-const usedToday = (c: Ctx) => c.db.count("mcq_sets", ["user_id = ? AND day = ? AND test_id IS NOT NULL", c.uid, dhakaDay(c.db.now)]);
+const usedToday = (c: Ctx) => c.db.count("mcq_sets", ["user_id = ? AND day = ? AND test_id IS NOT NULL", c.uid, examDay(c.db.now)]);
 const mySets = (c: Ctx): Row[] => c.db.all("SELECT * FROM mcq_sets WHERE user_id = ? AND status = 'done' ORDER BY started_at DESC LIMIT 400", c.uid).map((r) => ({ ...r, paper: ids(r.paper), marks: JSON.parse(r.marks) }));
 const ids = (v: any): string[] => (Array.isArray(v) ? v : JSON.parse(v));
 /** Questions whose latest answer was wrong. */
@@ -84,9 +86,10 @@ const mine = (c: Ctx, id: unknown): Row => c.db.get("mcq_sets", { id: str(id), u
 export function mcqPaid(c: Ctx, p: Row, ok: boolean) {
   const D = c.db;
   if (!ok) return;
+  const days = D.val<number>("SELECT duration_days FROM service_prices WHERE code = ?", p.service_code) ?? MONTH;
   const last = D.val<string>("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ? AND status = 'active'", p.user_id), start = last && last > D.now ? last : D.now;
-  D.update("mcq_plans", { status: "active", starts_at: start, ends_at: new Date(Date.parse(start) + MONTH * DAY).toISOString() }, { id: p.ref_id });
-  notify(c, p.user_id, "mcq", "TSC MCQ Premium চালু হয়েছে", "এখন ৩০ দিন যত খুশি পরীক্ষা দাও। সব বিষয়, নিজের Test আর ভুলের খাতা খোলা।", { link: "/mcq" });
+  D.update("mcq_plans", { status: "active", starts_at: start, ends_at: new Date(Date.parse(start) + days * DAY).toISOString() }, { id: p.ref_id });
+  notify(c, p.user_id, "mcq", "TSC MCQ Premium চালু হয়েছে", "এখন যত খুশি পরীক্ষা দাও। সব বিষয়, নিজের Test আর ভুলের খাতা খোলা।", { link: "/mcq" });
 }
 
 /** Approved questions that are in no exam yet become new exams, ten at a time: by topic where a topic has ten, mixed otherwise.
@@ -150,11 +153,11 @@ export function buildTracks(c: Ctx): number {
 export const mcq: Record<string, (c: Ctx, a: any) => any> = {
   /** Visitors see what there is; a student also sees today's use, marks, places and weak topics. */
   mcq_home(c) {
-    const D = c.db, all = tests(c).all, price = D.get("service_prices", { code: "mcq_month", is_active: true })?.price_bdt ?? null;
+    const D = c.db, all = tests(c).all, plans = plansOf(c, "mcq");
     const subjects = MCQ_SUBJECTS.map((code) => { const l = all.filter((t) => t.subject === code); return { code, tests: l.length, questions: l.reduce((n, t) => n + t.n, 0) }; });
-    const base = { subjects, price, free_per_day: freeLimit(c) };
+    const base = { subjects, plans, free_per_day: freeLimit(c), now: D.now, next_day: new Date(Date.parse(examDay(D.now)) + DAY).toISOString() };
     if (!c.uid) return { ...base, me: null };
-    const done = mySets(c), today = dhakaDay(D.now), exams = done.filter((s) => s.test_id), open = premium(c), plan = D.one("SELECT payment_request_id FROM mcq_plans WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", c.uid);
+    const done = mySets(c), today = examDay(D.now), exams = done.filter((s) => s.test_id), open = premium(c), plan = D.one("SELECT payment_request_id FROM mcq_plans WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", c.uid);
     const topics = new Map<string, [right: number, all: number, subject: string]>();
     if (open && done.length) {
       const topicOf = new Map(D.all("SELECT id, topic FROM quiz_questions WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify([...new Set(done.flatMap((s) => s.paper))])).map((q) => [q.id, q.topic]));
@@ -163,7 +166,7 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
         if (t) topics.set(t, [was[0] + (s.marks[i] === 1 ? 1 : 0), was[1] + 1, s.subject]);
       });
     }
-    const days = Array.from({ length: 7 }, (_, i) => dhakaDay(ago(c, (6 - i) * DAY)));
+    const days = Array.from({ length: 7 }, (_, i) => examDay(ago(c, (6 - i) * DAY)));
     return {
       ...base,
       me: {
@@ -181,10 +184,10 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
     const D = c.db, exams = mySets(c).filter((s) => s.test_id), from = Math.max(0, int(a._from) ?? 0), per = new Map<string, number>();
     for (const s of exams) per.set(s.day, (per.get(s.day) ?? 0) + 1);
     let streak = 0;
-    for (let i = per.has(dhakaDay(D.now)) ? 0 : 1; per.has(dhakaDay(ago(c, i * DAY))); i++) streak++;
+    for (let i = per.has(examDay(D.now)) ? 0 : 1; per.has(examDay(ago(c, i * DAY))); i++) streak++;
     return {
       total: exams.length, active_days: per.size, streak, best: exams.reduce((n, s) => Math.max(n, Math.round((s.score / (s.paper.length * s.mark)) * 100)), 0),
-      days: Array.from({ length: 35 }, (_, i) => dhakaDay(ago(c, (34 - i) * DAY))).map((day) => ({ day, n: per.get(day) ?? 0 })),
+      days: Array.from({ length: 35 }, (_, i) => examDay(ago(c, (34 - i) * DAY))).map((day) => ({ day, n: per.get(day) ?? 0 })),
       items: exams.slice(from, from + 20).map((s) => { const v = votes(c, s.test_id); return { ...result(c, s), likes: v.likes, my_like: v.my_like, my_rating: v.my_rating }; }), more: exams.length > from + 20,
     };
   },
@@ -229,7 +232,7 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
   },
   /** Starts an exam (`_test`), ten questions from my mistakes ("wrong") or my own mix ("build", with `_value`: subject, level, n). An open one is opened again. */
   mcq_start(c, a) {
-    const me = mustLogin(c), D = c.db, id = str(a._test) ?? "", day = dhakaDay(D.now), row = { id: crypto.randomUUID(), user_id: me, day, picked: null, marks: null, status: "open", score: null, correct: 0, wrong: 0, ms: null, ranked: 0, started_at: D.now, finished_at: null };
+    const me = mustLogin(c), D = c.db, id = str(a._test) ?? "", day = examDay(D.now), row = { id: crypto.randomUUID(), user_id: me, day, picked: null, marks: null, status: "open", score: null, correct: 0, wrong: 0, ms: null, ranked: 0, started_at: D.now, finished_at: null };
     const rush = () => { if (!isAdmin(c) && D.count("mcq_sets", ["user_id = ? AND started_at > ?", me, ago(c, RUSH_MS)]) >= RUSH) fail("slow down a little", "TS425"); };
     if (id === "wrong" || id === "build") {
       if (!premium(c)) fail("premium needed", "TS402");
@@ -274,18 +277,15 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
     if (D.insert("quiz_reports", { question_id: q, user_id: c.uid, created_at: D.now }, true)) D.update("quiz_questions", { reports: D.count("quiz_reports", { question_id: q }) }, { id: q });
     return true;
   },
-  /** Thirty days, every subject. Nothing renews by itself; buying early adds to the days left. */
+  /** One, 3, 6 or 12 months, every subject. Nothing renews by itself; buying early adds to the days left. */
   mcq_buy(c, a) {
-    const me = mustLogin(c), D = c.db, old = D.one("SELECT * FROM mcq_plans WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", me);
-    if (old && D.has("payment_requests", { id: old.payment_request_id, status: "pending" })) return { payment_request_id: old.payment_request_id };
-    const plan = old ?? D.insert("mcq_plans", { id: crypto.randomUUID(), user_id: me, payment_request_id: null, status: "awaiting_payment", starts_at: null, ends_at: null, created_at: D.now })!;
-    const pay = createPayment(c, "mcq_month", "mcq_plans", plan.id, a._voucher);
-    D.update("mcq_plans", { payment_request_id: pay.id }, { id: plan.id });
-    return { payment_request_id: pay.id };
+    const me = mustLogin(c), D = c.db;
+    return buyPlan(c, "mcq", a._plan, "mcq_plans", D.one("SELECT * FROM mcq_plans WHERE user_id = ? AND status = 'awaiting_payment' ORDER BY created_at DESC", me),
+      () => D.insert("mcq_plans", { id: crypto.randomUUID(), user_id: me, payment_request_id: null, status: "awaiting_payment", starts_at: null, ends_at: null, created_at: D.now })!, a._voucher);
   },
   admin_mcq(c) {
     mustAdmin(c);
-    const D = c.db, today = dhakaDay(D.now), week = dhakaDay(ago(c, 6 * DAY)), all = tests(c).all;
+    const D = c.db, today = examDay(D.now), week = examDay(ago(c, 6 * DAY)), all = tests(c).all;
     return {
       tests: all.length, today: D.count("mcq_sets", { day: today, status: "done" }), week: D.count("mcq_sets", ["day >= ? AND status = 'done'", week]), players: D.val("SELECT count(DISTINCT user_id) FROM mcq_sets WHERE day >= ? AND status = 'done'", week),
       premium: D.val("SELECT count(DISTINCT user_id) FROM mcq_plans WHERE status = 'active' AND ends_at > ?", D.now), full: D.val("SELECT count(*) FROM (SELECT 1 FROM mcq_sets WHERE day = ? AND test_id IS NOT NULL GROUP BY user_id HAVING count(*) >= ?)", today, freeLimit(c)),

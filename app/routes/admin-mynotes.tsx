@@ -1,8 +1,8 @@
-import { Check, ChevronDown, FileWarning, Loader2, MessageSquare, RotateCcw, Star, Trash2, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, FileUp, FileWarning, Loader2, MessageSquare, RotateCcw, Star, Trash2, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { fairPrice } from "../../workers/core/labels";
-import { makePreview, notePreview } from "~/lib/pdf-preview";
+import { makePreview, notePreview, pageCount } from "~/lib/pdf-preview";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
@@ -80,11 +80,27 @@ function Desk({ n, share, reload }: { n: R; share: number; reload: () => void })
     setBusy(false);
     if (ok) reload();
   };
+  const made = !!(next ?? n).raw_key;
+  const digital = async (file: File) => {
+    setBusy(true);
+    const ok = await act(async () => {
+      const pages = await pageCount(await file.arrayBuffer());
+      await rpc("admin_note_step", { _id: n.id, _do: "digital", _key: (await uploadFile("note", file)).key, _pages: pages });
+    }, t.admin.done);
+    setBusy(false);
+    if (ok) reload();
+  };
   const need = !text.trim();
   return (
     <div className="grid gap-5 border-t border-border pt-4 xl:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">
       <Pdf key={key} k={key} />
       <div className="grid content-start gap-4">
+        {!!(next ?? n).digital && (
+          <div className="grid gap-2 rounded-2xl bg-gold-soft p-4">
+            <p><b>{bn ? "লেখক চান TSC নোটটা digital করে দিক" : "The writer asks TSC to make this digital"}</b><span className="block text-sm">{made ? (bn ? "Digital version বসানো আছে। Live চাপলে লেখকের কাছে সম্মতির জন্য যাবে।" : "The digital version is in place. Publishing asks the writer first.") : bn ? "নতুন PDF বানিয়ে এখানে দিন, তারপর live করা যাবে।" : "Upload the new PDF here, then it can go live."}</span></p>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 justify-self-start rounded-full bg-primary px-5 font-bold text-white focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2"><input type="file" accept="application/pdf" className="sr-only" disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; if (file) void digital(file); }} /><FileUp className="size-5" aria-hidden />{made ? (bn ? "অন্য PDF দিন" : "Replace the PDF") : bn ? "Digital PDF দিন" : "Upload the digital PDF"}</label>
+          </div>
+        )}
         {ad && <p className="rounded-2xl bg-brand-soft p-3 text-brand"><b className="block">{bn ? "Claude-এর পরামর্শ" : "Claude's advice"}</b>{ad.why}</p>}
         {next && <p className="rounded-2xl bg-gold-soft p-3 text-gold">{bn ? "লেখক live নোটের নতুন version পাঠিয়েছেন। আপনি রাজি না হওয়া পর্যন্ত আগেরটাই থাকবে।" : "The writer sent a new version. The earlier one stays until you accept this."}{next.title !== n.title && <b className="block">{next.title}</b>}</p>}
         {(next?.description ?? n.description) && <p className="max-h-40 overflow-y-auto whitespace-pre-line text-muted [overflow-wrap:anywhere]">{next?.description ?? n.description}</p>}
@@ -155,7 +171,7 @@ export default function AdminMyNotes() {
                   </button>
                   <p className="flex flex-wrap items-center gap-x-4 text-sm"><Person p={n.seller} />{n.status === "live" && <Link to={href(`/mynotes/${n.code}`)} className="font-bold text-primary hover:underline">{bn ? "Site-এ দেখুন" : "See on the site"}</Link>}</p>
                   {n.rejection_reason && <p className="text-sm text-danger">{n.rejection_reason}</p>}
-                  {on && <Desk n={n} share={d.share_pct} reload={() => (setOpen(null), load())} />}
+                  {on && <Desk n={n} share={(n.next ?? n).digital ? d.digital_pct : d.share_pct} reload={() => (setOpen(null), load())} />}
                 </CardBody>
               </Card>
             );
