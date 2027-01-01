@@ -3,6 +3,10 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { open } from "./chrome.mjs";
 
+// Every call gets a connection of its own: Node's shared ones left a call waiting for over a minute after a pause.
+const rawFetch = globalThis.fetch;
+globalThis.fetch = (url, o = {}) => rawFetch(url, { ...o, headers: { ...o.headers, connection: "close" } });
+
 export async function begin(slot) {
   const phone = process.argv[2] === "phone", n = slot + (phone ? 1 : 0), API = 8600 + n, SITE = 5500 + n, B = `http://127.0.0.1:${SITE}`, SHOTS = `${process.env.TEMP}/walk/journeys`;
   fs.mkdirSync(SHOTS, { recursive: true });
