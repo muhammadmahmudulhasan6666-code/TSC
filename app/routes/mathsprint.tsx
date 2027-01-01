@@ -1,6 +1,6 @@
-import { GraduationCap, Award, BookOpen, Calculator, CheckCircle2, Clock, CreditCard, Download, Loader2, Play, ShieldCheck, Trophy, Users } from "lucide-react";
+import { GraduationCap, Award, BookOpen, Calculator, CheckCircle2, Clock, Loader2, Play, ShieldCheck, Trophy, Users } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import type { Route } from "./+types/mathsprint";
 import { leagueText } from "~/content/league";
 import { useLocale } from "~/i18n";
@@ -10,14 +10,12 @@ import { MyTeam } from "~/components/league/teams";
 import { Seal } from "~/components/league/badges";
 import { useAuth } from "~/lib/auth";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
-import { TIERS, msOverview, msBuyCompanion, type Edition, type Overview } from "~/lib/mathsprint";
+import { TIERS, msOverview, type Edition, type Overview } from "~/lib/mathsprint";
 import { pageMeta } from "~/lib/seo";
-import { privateFileUrl } from "~/lib/upload";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Magnetic } from "~/components/fx/magnetic";
 import { Reveal, Stagger } from "~/components/fx/reveal";
-import { call } from "~/lib/backend";
 
 export async function loader() {
   return { overview: await msOverview(false).catch(() => ({ editions: [], prices: {}, me: null }) as Overview) };
@@ -70,7 +68,6 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   const x = t.ms;
   const lt = leagueText(locale);
   const { me } = useAuth();
-  const navigate = useNavigate();
   const [ov, setOv] = useState<Overview>(loaderData.overview);
   const clock = useNow(5000);
   const now = clock || 0;
@@ -98,35 +95,6 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
   const examStart = current ? Date.parse(current.exam_at) : 0;
   const examLive = current && now >= examStart && now <= examStart + (current.late_start_minutes + current.questions_per_paper * current.seconds_per_question / 60 + 2) * 6e4;
 
-  async function companion() {
-    const key = await call<string | null>("ms_companion_key", { _edition: current!.code });
-    if (key) privateFileUrl(key).then((u) => window.open(u, "_blank"));
-  }
-
-  // Older backend: "registered" meant the Companion was paid for. New backend reports companion_status separately.
-  const companionState = mine?.status === "registered" ? (mine.companion_status ?? "paid") : null;
-  const buyCompanion = () => msBuyCompanion(mine!.registration_id).then((r) => r.payment_request_id && navigate(href(`/pay/${r.payment_request_id}`)));
-  const companionCta =
-    companionState === "paid" ? (
-      <Button variant="secondary" onClick={companion}>
-        <Download aria-hidden />
-        {x.companion}
-      </Button>
-    ) : companionState === "payment_review" ? (
-      <span className="rounded-full bg-gold-soft px-4 py-2.5 font-bold text-gold">{x.paymentReview}</span>
-    ) : companionState === "awaiting_payment" ? (
-      <Button variant="secondary" onClick={buyCompanion}>
-        <CreditCard aria-hidden />
-        {x.payNow}
-      </Button>
-    ) : companionState === "none" ? (
-      <Button variant="secondary" onClick={buyCompanion}>
-        <BookOpen aria-hidden />
-        {x.buyCompanion}
-        {ov.prices[mine!.tier] != null && ` · ${formatTaka(ov.prices[mine!.tier]!, locale)}`}
-      </Button>
-    ) : null;
-
   let cta: React.ReactNode = null;
   if (current) {
     if (mine?.status === "registered") {
@@ -142,15 +110,6 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
           <CheckCircle2 className="size-5" aria-hidden />
           {x.registered} · {current.tiers[mine.tier]?.[locale]}
         </span>
-      );
-    } else if (mine?.status === "payment_review") {
-      cta = <span className="rounded-full bg-gold-soft px-4 py-2.5 font-bold text-gold">{x.paymentReview}</span>;
-    } else if (mine?.status === "awaiting_payment") {
-      cta = (
-        <Button size="lg" onClick={buyCompanion}>
-          <CreditCard aria-hidden />
-          {x.payNow}
-        </Button>
       );
     } else if (regOpen) {
       cta = (
@@ -193,7 +152,11 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                   </Link>
                 </Button>
               )}
-              {mine?.status === "registered" && current?.subject !== "physics" && current?.subject !== "chemistry" && current?.subject !== "biology" && companionCta}
+              {(current?.subject ?? "math") === "math" && (
+                <Button size="lg" variant="secondary" asChild>
+                  <Link to={href("/companions")}><BookOpen aria-hidden />{x.buyCompanion}</Link>
+                </Button>
+              )}
             </div>
             {others.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">

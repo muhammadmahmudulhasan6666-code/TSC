@@ -101,4 +101,8 @@ export const MIGRATIONS: string[][] = [
     `INSERT OR IGNORE INTO ms_editions (code, label, reg_opens_at, reg_closes_at, exam_at, late_start_minutes, seconds_per_question, questions_per_paper, tiers, prizes, companion_keys, is_published, results_published, created_at, subject) VALUES ('chem-1.0', 'ChemSprint 1.0', '2027-07-16T18:00:00.000Z', '2027-08-07T17:59:59.000Z', '2027-08-14T04:00:00.000Z', 10, 60, 10, '{"mid":{"bn":"SSC (৯ম–১০ম)","en":"SSC (Class 9–10)"},"senior":{"bn":"HSC ও ভর্তি (একাদশ থেকে)","en":"HSC and admission (Class 11 up)"}}', '{}', '{}', 1, 0, '2027-01-01T00:00:00.000Z', 'chemistry')`,
     `INSERT OR IGNORE INTO ms_editions (code, label, reg_opens_at, reg_closes_at, exam_at, late_start_minutes, seconds_per_question, questions_per_paper, tiers, prizes, companion_keys, is_published, results_published, created_at, subject) VALUES ('bio-1.0', 'BioSprint 1.0', '2027-08-06T18:00:00.000Z', '2027-08-28T17:59:59.000Z', '2027-09-04T04:00:00.000Z', 10, 60, 10, '{"mid":{"bn":"SSC (৯ম–১০ম)","en":"SSC (Class 9–10)"},"senior":{"bn":"HSC ও ভর্তি (একাদশ থেকে)","en":"HSC and admission (Class 11 up)"}}', '{}', '{}', 1, 0, '2027-01-01T00:00:00.000Z', 'biology')`,
   ],
+  [
+    // Preparation Companions (companions.ts), sold apart from the registration.
+    "CREATE TABLE companion_buys (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, book TEXT NOT NULL, status TEXT NOT NULL, payment_request_id TEXT, created_at TEXT NOT NULL, UNIQUE (user_id, book))",
+  ],
 ];

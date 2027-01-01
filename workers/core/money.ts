@@ -1,5 +1,6 @@
 // Payments, contact unlocks, boosts. Prices and every state change live here, never in the browser.
 import type { Row } from "./db.ts";
+import { companionPaid } from "./companions.ts";
 import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
 import { proPaid } from "./pro.ts";
@@ -60,14 +61,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
       notify(c, b.teacher_id, "boost", "Profile Boost চালু", "আপনার profile এখন মূল তালিকায় Boost ছাড়া profile-এর আগে দেখাবে।", { boost_id: b.id });
     } else if (no) sorry(now.user_id, { boost_id: now.ref_id });
   }
-  if (svc.startsWith("mathsprint_")) {
-    if (proof) D.update("ms_registrations", { companion_status: "payment_review" }, { companion_payment_id: id, companion_status: "awaiting_payment" });
-    if (ok || no) {
-      const r = D.update("ms_registrations", { companion_status: ok ? "paid" : "awaiting_payment" }, { id: now.ref_id })[0];
-      if (r && ok) notify(c, r.user_id, "mathsprint", "Preparation Companion তৈরি", "MathSprint পেজ থেকে এখন download করতে পারবেন।", { edition: r.edition });
-      else if (r) sorry(r.user_id, { edition: r.edition });
-    }
-  }
+  if (now.ref_table === "companion_buys" && (ok || no || (old.status === "approved" && now.status === "refund_due"))) companionPaid(c, now, ok, no);
   if (svc === "note_purchase") {
     if (proof) D.update("note_purchases", review, { payment_request_id: id, ...waiting });
     if (reviewed) {

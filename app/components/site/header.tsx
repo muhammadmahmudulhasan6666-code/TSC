@@ -68,6 +68,7 @@ export function SiteHeader() {
     ["/mcq", "TSC MCQ"],
     ["/league", "Quiz Vault"],
     ["/champions", "Sprint Champions"],
+    ["/companions", "Preparation Companion"],
     ["/smart-match", "Smart Match"],
     ["/free-materials", t.mod.materialsTitle],
     ["/alap-salap", t.mod.communityTitle],

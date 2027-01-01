@@ -106,17 +106,6 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     }
     return { registration_id: r.id, status: r.status };
   },
-  ms_buy_companion(c, a) {
-    const D = c.db, r = D.get("ms_registrations", { id: str(a._registration), user_id: c.uid, status: "registered" }) ?? fail("not registered", "TS403");
-    if (["paid", "payment_review"].includes(r.companion_status) || (r.companion_payment_id && D.has("payment_requests", { id: r.companion_payment_id, status: "pending" })))
-      return { payment_request_id: r.companion_payment_id, companion_status: r.companion_status };
-    if (editionOf(c, r.edition).subject !== "math") fail("no Companion for this Sprint", "TS404");
-    const pay = createPayment(c, `mathsprint_${r.tier}`, "ms_registrations", r.id, a._voucher);
-    D.update("ms_registrations", { companion_payment_id: pay.id, companion_status: pay.amount_bdt === 0 ? "payment_review" : "awaiting_payment" }, { id: r.id });
-    return { payment_request_id: pay.id, amount_bdt: pay.amount_bdt };
-  },
-  ms_renew_payment: (c, a) => mathsprint.ms_buy_companion(c, { _registration: a._registration }).payment_request_id,
-
   ms_start(c, a) {
     const me = mustLogin(c), D = c.db, device = str(a._device);
     const r = D.get("ms_registrations", { edition: str(a._edition), user_id: me, status: "registered" }) ?? fail("not registered", "TS403");

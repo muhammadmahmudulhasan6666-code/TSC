@@ -346,16 +346,22 @@ describe("MathSprint", () => {
     expect(code(() => rpc(teacher, "ms_review", { _attempt: id }))).not.toBe("no error");
     expect(rpc(teacher, "can_read_file", { _key: s.image_key })).toBe(false);
   });
-  it("sells the optional book and opens it only after payment", () => {
-    setup();
-    at -= DAY;
-    db.update("ms_editions", { companion_keys: { junior: "mathsprint/book.pdf" } }, { code: "t1" });
-    const r = db.get("ms_registrations", { user_id: student })!;
-    const p = rpc(student, "ms_buy_companion", { _registration: r.id });
-    expect(rpc(student, "ms_companion_key", { _edition: "t1" })).toBeNull();
+  it("sells a Companion without registration and opens only that book after payment", () => {
+    const key = "companions/math-senior.pdf", state = () => rpc(student, "companions").find((b: Row) => b.code === "math-senior");
+    expect(rpc(null, "companions").map((b: Row) => b.price)).toEqual([100, 120, 150]);
+    expect(code(() => rpc(null, "companion_buy", { _book: "math-senior" }))).not.toBe("no error");
+    expect(code(() => rpc(student, "companion_buy", { _book: "toString" }))).toBe("TS404");
+    const p = rpc(student, "companion_buy", { _book: "math-senior" });
+    expect(p.amount_bdt).toBe(150);
+    expect(rpc(student, "companion_buy", { _book: "math-senior" }).payment_request_id).toBe(p.payment_request_id);
+    expect(state()).toMatchObject({ status: "waiting", pay: p.payment_request_id });
+    expect(rpc(student, "can_read_file", { _key: key })).toBe(false);
     pay(student, p.payment_request_id);
-    expect(rpc(student, "ms_companion_key", { _edition: "t1" })).toBe("mathsprint/book.pdf");
-    expect(rpc(student, "can_read_file", { _key: "mathsprint/book.pdf" })).toBe(true);
+    expect(state()).toMatchObject({ status: "paid", pay: null });
+    expect(rpc(student, "can_read_file", { _key: key })).toBe(true);
+    expect(rpc(student, "can_read_file", { _key: "companions/math-mid.pdf" })).toBe(false);
+    expect(rpc(teacher, "can_read_file", { _key: key })).toBe(false);
+    expect(code(() => rpc(student, "companion_buy", { _book: "math-senior" }))).toBe("TS409");
   });
 });
 

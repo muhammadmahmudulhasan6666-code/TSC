@@ -17,6 +17,7 @@ export function SiteFooter() {
         ["/smart-match", "Smart Match"],
         ["/mathsprint", "MathSprint"],
         ["/champions", "Sprint Champions"],
+        ["/companions", "Preparation Companion"],
         ["/league", "Quiz Vault"],
         ["/courses", "TSC Course"],
         ["/mcq", "TSC MCQ"],
