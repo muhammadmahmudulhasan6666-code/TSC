@@ -70,6 +70,7 @@ export function SiteHeader() {
     ["/champions", "Sprint Champions"],
     ["/companions", "Preparation Companion"],
     ["/smart-match", "Smart Match"],
+    ["/knowledge", t.mod.knowledgeTitle],
     ["/free-materials", t.mod.materialsTitle],
     ["/alap-salap", t.mod.communityTitle],
     ["/how-it-works", t.nav.howItWorks],

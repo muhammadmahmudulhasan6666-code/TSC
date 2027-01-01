@@ -61,7 +61,7 @@ export default function HonoursPage() {
                 {x.play}
               </Link>
             </Button>
-            <Button variant="secondary" onClick={() => shareLink(x.shareText(h.role === "student" ? h.school : null), href("/league"), x.copied)}>
+            <Button variant="secondary" onClick={() => shareLink(x.shareText(h.role === "student" ? h.school : null), href("/league"))}>
               <Share2 aria-hidden />
               {x.invite}
             </Button>

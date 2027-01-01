@@ -17,6 +17,7 @@ const KINDS: Record<string, Kind> = {
   material: { private: false, max: 30 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "materials" },
   brand: { private: false, max: 3 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "brand" },
   document: { private: true, max: 10 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "documents" },
+  ask: { private: true, max: 10 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "documents" },
   payment: { private: true, max: 6 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "payments" },
   note: { private: true, max: 40 << 20, types: /^application\/pdf$/, folder: "notes" },
   preview: { private: false, max: 30 << 20, types: /^application\/pdf$/, folder: "note-previews" },
@@ -97,7 +98,7 @@ async function note(req: Request, env: Env, url: URL) {
   const info = await core(env, req).rpc(me, "note_download_info", { _code: code });
   const d = info.data as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null; free?: boolean } | null;
   if (!d?.key) return json({ error: "forbidden" }, 403);
-  return stamped(env, d.key, d, "MyNotes");
+  return stamped(env, d.key, d, d.code?.startsWith("KT") ? "Knowledge Thirst" : "MyNotes");
 }
 
 /** Puts the reader's TSC ID and e-mail on every page of a private PDF. */

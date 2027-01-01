@@ -1,8 +1,8 @@
 // Browser uploads to /api/upload (Pages Function → R2). Images are resized and converted to WebP first.
 
-export type UploadKind = "avatar" | "teaching" | "video" | "community" | "material" | "brand" | "document" | "payment" | "note" | "preview" | "question";
+export type UploadKind = "avatar" | "teaching" | "video" | "community" | "material" | "brand" | "document" | "ask" | "payment" | "note" | "preview" | "question";
 
-const MAX_DIM: Partial<Record<UploadKind, number>> = { avatar: 480, teaching: 1600, community: 1600, payment: 1600, document: 2200, brand: 800 };
+const MAX_DIM: Partial<Record<UploadKind, number>> = { avatar: 480, teaching: 1600, community: 1600, payment: 1600, ask: 2000, document: 2200, brand: 800 };
 
 /** Downscale a photo to fit `max` px and re-encode as WebP (keeps PNG/SVG logos untouched). */
 async function shrink(file: File, max: number): Promise<Blob> {

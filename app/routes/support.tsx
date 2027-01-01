@@ -1,5 +1,6 @@
 import { BookOpenCheck, CheckCircle2, Headphones, Loader2, Send } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/support";
 import { useLocale } from "~/i18n";
@@ -23,11 +24,10 @@ export const meta: Route.MetaFunction = ({ location }) =>
 export const submitSupport = (kind: "callback" | "contact" | "knowledge", p: Record<string, unknown>) => call<string>("submit_support_request", { _kind: kind, _p: p });
 
 export default function Support() {
-  const { t, locale } = useLocale();
+  const { t, locale, href } = useLocale();
   const x = t.mod;
   const L = useOptions();
   const { me } = useAuth();
-  const [kind, setKind] = useState<"callback" | "knowledge">("callback");
   const [who, setWho] = useState<string>();
   const [needs, setNeeds] = useState<string[]>([]);
   const [p, setP] = useState({ name: me?.fullName ?? "", phone: "", email: me?.email ?? "", subject: "", message: "" });
@@ -41,7 +41,7 @@ export default function Support() {
     if (!p.phone.trim() && !p.email.trim()) return toast.error(locale === "bn" ? "Mobile নম্বর বা email, যেকোনো একটা দিন, নইলে উত্তর পাঠাতে পারব না।" : "Please give a mobile number or an e-mail so that we can reply.");
     setBusy(true);
     try {
-      await submitSupport(kind, { ...p, role: who, details: { needs } });
+      await submitSupport("callback", { ...p, role: who, details: { needs } });
       setDone(true);
     } catch {
       toast.error(t.auth.genericError);
@@ -67,31 +67,19 @@ export default function Support() {
     <div className="container-page grid max-w-2xl grid-cols-1 gap-5 pb-28 pt-10 sm:pt-14 [&>*]:min-w-0">
       <Reveal from="blur">
         <h1 className="flex items-center gap-3 text-4xl">
-          {kind === "callback" ? <Headphones className="size-9 text-primary" aria-hidden /> : <BookOpenCheck className="size-9 text-violet" aria-hidden />}
-          {kind === "callback" ? x.supportTitle : x.knowledgeTitle}
-        </h1>
-        <p className="mt-2 text-lg text-muted">{kind === "callback" ? x.supportSubtitle : x.knowledgeBody}</p>
-      </Reveal>
-      <div className="flex gap-2">
-        <Button size="sm" variant={kind === "callback" ? "primary" : "secondary"} onClick={() => setKind("callback")}>
+          <Headphones className="size-9 text-primary" aria-hidden />
           {x.supportTitle}
-        </Button>
-        <Button size="sm" variant={kind === "knowledge" ? "primary" : "secondary"} onClick={() => setKind("knowledge")}>
-          {x.knowledgeTitle}
-        </Button>
-      </div>
+        </h1>
+        <p className="mt-2 text-lg text-muted">{x.supportSubtitle}</p>
+      </Reveal>
       <Card>
         <CardBody className="grid gap-5">
           <Field label={x.supportWho}>
             <Chips options={L(x.supportWhos)} value={who} onChange={setWho} />
           </Field>
-          {kind === "callback" ? (
-            <Field label={x.supportNeeds}>
-              <Chips multi options={L(x.supportNeedList)} value={needs} onChange={setNeeds} />
-            </Field>
-          ) : (
-            <TextField label={x.topic} value={p.subject} onChange={(e) => setP({ ...p, subject: e.target.value })} placeholder="HSC Physics: Vector" />
-          )}
+          <Field label={x.supportNeeds}>
+            <Chips multi options={L(x.supportNeedList)} value={needs} onChange={setNeeds} />
+          </Field>
           <Field label={x.details}>
             <textarea rows={3} maxLength={3000} aria-label={x.details} value={p.message} onChange={(e) => setP({ ...p, message: e.target.value })} className="w-full rounded-[14px] border border-border-strong bg-surface/80 p-3" />
           </Field>
@@ -104,6 +92,12 @@ export default function Support() {
             {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
             {x.send}
           </Button>
+        </CardBody>
+      </Card>
+      <Card tint="violet">
+        <CardBody className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 basis-64"><b className="block text-xl">{x.knowledgeTitle}</b><span className="text-muted">{x.knowledgeBody}</span></p>
+          <Button asChild variant="secondary"><Link to={href("/knowledge")}><BookOpenCheck aria-hidden />{locale === "bn" ? "নোট চাই" : "Ask for a note"}</Link></Button>
         </CardBody>
       </Card>
     </div>

@@ -1,4 +1,5 @@
 // MyNotes store, free materials, community.
+import { thirstFile } from "./thirst.ts";
 import type { Row } from "./db.ts";
 import { ownFile } from "./account.ts";
 import { newPayment } from "./money.ts";
@@ -95,6 +96,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     c.db.all("SELECT n.id, n.code, n.title, n.subject, n.pages, p.paid_at, p.status, p.payment_request_id FROM note_purchases p JOIN notes n ON n.id = p.note_id WHERE p.buyer_id = ? ORDER BY p.created_at DESC", c.uid)
       .map(({ id, ...n }) => ({ ...n, reviewed: c.db.has("note_reviews", { note_id: id, buyer_id: c.uid }) })),
   note_download_info(c, a) {
+    if (/^KT\d+$/.test(String(a._code))) return thirstFile(c, a._code);
     const D = c.db, me = c.uid, n = noteBy(c, a._code);
     if (!n || !me) return null;
     const p = D.get("note_purchases", { note_id: n.id, buyer_id: me });

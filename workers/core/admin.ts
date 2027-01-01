@@ -65,6 +65,7 @@ export const admin: Record<string, (c: Ctx, a: any) => any> = {
       docs_pending: n("verification_documents", "status = 'pending'"),
       changes_pending: n("profile_change_requests", "status = 'pending'"),
       trials_disputed: n("trial_bookings", "status = 'disputed'"),
+      thirst_open: n("note_requests", "status IN ('new', 'working')"),
       support_open: n("support_requests", "status IN ('new', 'in_progress')"),
       courses_pending: n("courses", "status = 'pending' OR changes IS NOT NULL") + c.db.val<number>("SELECT count(*) FROM course_lessons l JOIN courses x ON x.id = l.course_id WHERE (l.status = 'pending' OR l.changes IS NOT NULL) AND x.status IN ('live', 'closed')")!,
       notes_pending: n("notes", "status = 'pending_review' OR (status = 'live' AND next IS NOT NULL AND stage IS NULL)"),

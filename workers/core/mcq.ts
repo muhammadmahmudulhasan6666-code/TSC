@@ -69,7 +69,7 @@ function show(c: Ctx, r: Row): Row {
   return {
     id: r.id, test: r.test_id, subject: r.subject, kind: t?.kind ?? (r.subject === "mixed" ? "wrong" : "build"), topic: t?.topic ?? null, no: t?.no ?? null, status: r.status, started_at: r.started_at, server_now: c.db.now, deadline: deadline(r), mark: r.mark, neg: r.neg,
     ...(done ? { score: r.score, correct: r.correct, wrong: r.wrong, ms: r.ms, finished_at: r.finished_at, late: !!r.first && !r.ranked, first: !!r.first, ...place(c, r), board: r.test_id ? board(c, r.test_id) : [], votes: r.test_id ? votes(c, r.test_id) : null } : {}),
-    questions: qs.map((q, i) => ({ id: q.id, q: q.q, options: JSON.parse(q.options), topic: q.topic, year: q.year, ...(done ? { answer: q.answer, explain: q.explain, picked: picked[i] ?? null } : {}) })),
+    questions: qs.map((q, i) => ({ id: q.id, subject: q.subject, q: q.q, options: JSON.parse(q.options), topic: q.topic, year: q.year, ...(done ? { answer: q.answer, explain: q.explain, picked: picked[i] ?? null } : {}) })),
   };
 }
 const mine = (c: Ctx, id: unknown): Row => c.db.get("mcq_sets", { id: str(id), user_id: mustLogin(c) }) ?? fail("not yours", "TS404");

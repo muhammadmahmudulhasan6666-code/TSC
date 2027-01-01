@@ -105,7 +105,7 @@ export default function LeaguePage({ loaderData }: Route.ComponentProps) {
   useEffect(() => void load(), [load, me]);
   const playTo = (s: string) => (me ? href(`/league/play/${s}`) : `${href("/login")}?next=${encodeURIComponent(href(`/league/play/${s}`))}`);
   const mine = d.me;
-  const share = () => shareLink(x.shareText(mine?.school ?? null), href("/league"), x.copied);
+  const share = () => shareLink(x.shareText(mine?.school ?? null), href("/league"));
 
   return (
     <div className="grid grid-cols-1 gap-14 pb-28 pt-10 sm:gap-20 sm:pt-16 [&>*]:min-w-0">

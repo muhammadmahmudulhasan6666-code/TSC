@@ -5,6 +5,7 @@ import { themeInitScript } from "~/components/site/theme";
 import { ErrorState } from "~/components/site/error-state";
 import { useEffect } from "react";
 import { Toaster, toast } from "sonner";
+import { ShareSheet } from "~/components/site/social";
 import { AuthProvider } from "~/lib/auth";
 import "./app.css";
 
@@ -61,6 +62,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Outlet />
+      <ShareSheet />
       <Toaster position="top-center" richColors closeButton toastOptions={{ className: "font-serif" }} />
     </AuthProvider>
   );

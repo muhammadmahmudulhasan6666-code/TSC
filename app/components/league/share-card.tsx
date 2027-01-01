@@ -1,25 +1,18 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Copy, Download, Image, Loader2, Share2, X } from "lucide-react";
+import { Download, Image, Loader2, Share2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
+import { SocialRow } from "~/components/site/social";
 import { useOverlay } from "~/components/site/overlay";
 import { Button } from "~/components/ui/button";
 import { type CardData, resultCard } from "./card";
 
 const words = {
-  bn: { title: "তোমার result card", send: "ছবিসহ পাঠাও", save: "ছবি save করো", copy: "Link copy", copied: "Link copy হয়েছে", saved: "ছবি save হয়েছে", close: "বন্ধ", tip: "Instagram বা Messenger-এ দিতে ছবিটা save করে সেখানে যোগ করো। Facebook-এ link-এর সাথে ছবিটাও দিলে বন্ধুরা result দেখতে পাবে।" },
-  en: { title: "Your result card", send: "Send with the picture", save: "Save picture", copy: "Copy link", copied: "Link copied", saved: "Picture saved", close: "Close", tip: "For Instagram or Messenger, save the picture and add it there. On Facebook, add the picture to the link so friends can see your result." },
+  bn: { title: "তোমার result card", send: "ছবিসহ পাঠাও", save: "ছবি save করো", saved: "ছবি save হয়েছে", close: "বন্ধ", tip: "Facebook-এ link-এর সাথে save করা ছবিটাও দিলে বন্ধুরা result দেখতে পাবে।" },
+  en: { title: "Your result card", send: "Send with the picture", save: "Save picture", saved: "Picture saved", close: "Close", tip: "On Facebook, add the saved picture to your post so friends can see the result." },
 };
-const SITES: [name: string, color: string, url: (link: string, text: string) => string][] = [
-  ["Facebook", "#1877f2", (l) => `https://www.facebook.com/sharer/sharer.php?u=${l}`],
-  ["WhatsApp", "#128c4b", (l, t) => `https://wa.me/?text=${t}%20${l}`],
-  ["Telegram", "#1f7fb8", (l, t) => `https://t.me/share/url?url=${l}&text=${t}`],
-  ["X", "#111111", (l, t) => `https://twitter.com/intent/tweet?url=${l}&text=${t}`],
-  ["LinkedIn", "#0a66c2", (l) => `https://www.linkedin.com/sharing/share-offsite/?url=${l}`],
-];
-
 /** A button that shows the result picture first, then sends it anywhere. */
 export function ShareCard({ card, text, path, label, variant = "primary", className }: { card: () => CardData; text: string; path: string; label: string; variant?: "primary" | "secondary"; className?: string }) {
   const { locale } = useLocale(), w = words[locale];
@@ -47,14 +40,10 @@ export function ShareCard({ card, text, path, label, variant = "primary", classN
                 <div className="mx-auto grid aspect-[4/5] h-[min(46svh,440px)] place-items-center overflow-hidden rounded-[18px] bg-text/6">{pic ? <img src={pic.src} alt={w.title} className="size-full object-contain" /> : <Loader2 className="size-8 animate-spin text-muted" aria-hidden />}</div>
                 <div className="grid grid-cols-2 gap-2">
                   {both && <Button className="col-span-2" onClick={() => navigator.share({ files: [pic.file], text: `${text} ${link}` }).catch(() => {})}><Share2 aria-hidden />{w.send}</Button>}
-                  <Button variant={both ? "secondary" : "primary"} disabled={!pic} onClick={save}><Download aria-hidden />{w.save}</Button>
-                  <Button variant="secondary" onClick={() => navigator.clipboard.writeText(`${text} ${link}`).then(() => toast.success(w.copied))}><Copy aria-hidden />{w.copy}</Button>
+                  <Button className="col-span-2" variant={both ? "secondary" : "primary"} disabled={!pic} onClick={save}><Download aria-hidden />{w.save}</Button>
+                  
                 </div>
-                <ul className="flex flex-wrap justify-center gap-2">
-                  {SITES.map(([name, color, url]) => (
-                    <li key={name}><a href={url(encodeURIComponent(link), encodeURIComponent(text))} target="_blank" rel="noopener noreferrer" style={{ background: color }} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-white ring-1 ring-white/20">{name}</a></li>
-                  ))}
-                </ul>
+                <SocialRow text={text} url={link} file={pic?.file} onPicture={save} className="[&_ul]:justify-center" />
                 <p className="text-center text-sm text-muted">{w.tip}</p>
               </motion.div>
             </motion.div>

@@ -2,6 +2,7 @@ import { Printer, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { toast } from "sonner";
+import { openShare } from "~/components/site/social";
 import { useLocale } from "~/i18n";
 import { levelLabel } from "~/data/education";
 import { formatDate, formatNumber } from "~/lib/format";
@@ -30,8 +31,7 @@ export default function Certificate() {
         <Button
           variant="secondary"
           onClick={() => {
-            navigator.clipboard.writeText(location.href);
-            toast.success(t.profile.copied);
+            openShare(document.title, location.href);
           }}
         >
           <Share2 aria-hidden />

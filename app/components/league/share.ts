@@ -1,10 +1,3 @@
-import { toast } from "sonner";
+import { openShare } from "~/components/site/social";
 
-export async function shareLink(text: string, path: string, copied: string) {
-  const url = `${window.location.origin}${path}`;
-  if (navigator.share) await navigator.share({ title: "Quiz Vault", text, url }).catch(() => {});
-  else {
-    await navigator.clipboard.writeText(`${text} ${url}`);
-    toast.success(copied);
-  }
-}
+export const shareLink = (text: string, path: string) => openShare(text, path);

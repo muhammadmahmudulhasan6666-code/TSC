@@ -80,7 +80,7 @@ export function MyTeam({ board, code }: { board: SprintBoard; code: string }) {
         {Array.from({ length: board.team }, (_, i) => <span key={i} className={cn("h-2.5 flex-1 rounded-full", i < t.joined ? "bg-[image:var(--grad-primary)]" : "bg-text/10")} />)}
       </div>
       <p className="font-bold">{need ? x.need(n(need)) : x.ready}</p>
-      <Button className="justify-self-start" onClick={() => shareLink(x.share(t.name, board.label), href(`/mathsprint/leaderboard/${code}?view=schools`), x.copied)}>
+      <Button className="justify-self-start" onClick={() => shareLink(x.share(t.name, board.label), href(`/mathsprint/leaderboard/${code}?view=schools`))}>
         <Share2 aria-hidden />
         {x.invite}
       </Button>

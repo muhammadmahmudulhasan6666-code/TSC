@@ -8,6 +8,7 @@ import { TextField } from "~/components/auth/parts";
 import { AdminPage, Spinner, Stats, Tabs, act, rpc, useTab } from "~/components/admin/kit";
 import { type School, placeLine } from "~/components/site/school-picker";
 import { Button } from "~/components/ui/button";
+import { Solution, Tex } from "~/components/ui/tex";
 import { Card, CardBody } from "~/components/ui/card";
 
 export const meta = () => [{ title: "Quiz Vault: TSC Admin" }, { name: "robots", content: "noindex" }];
@@ -119,12 +120,12 @@ export default function AdminLeague() {
                     <p className="text-sm text-muted">{bn ? `বাকি ${n(d.pending.length)}টা। হ্যাঁ দিলেই প্রশ্নটা Quiz Vault-এ চলে যাবে।` : `${n(d.pending.length)} left. Yes puts the question in the Quiz Vault.`}</p>
                     <div className="grid gap-3 rounded-3xl bg-surface/80 p-4 ring-1 ring-border sm:p-6">
                       <span className="text-xs font-bold text-muted">{d.pending[0].topic}</span>
-                      <p className="whitespace-pre-line text-xl font-bold [overflow-wrap:anywhere]">{d.pending[0].q}</p>
+                      <p className="whitespace-pre-line text-xl font-bold [overflow-wrap:anywhere]"><Tex subject={d.pending[0].subject}>{d.pending[0].q}</Tex></p>
                       <ul className="grid gap-2 sm:grid-cols-2">
-                        {d.pending[0].options.map((o, i) => <li key={i} className={cn("rounded-2xl px-4 py-2.5", i === d.pending[0].answer ? "bg-brand-soft font-bold text-brand ring-1 ring-brand/40" : "bg-text/5")}>{"ABCDE"[i]}. {o}</li>)}
+                        {d.pending[0].options.map((o, i) => <li key={i} className={cn("rounded-2xl px-4 py-2.5", i === d.pending[0].answer ? "bg-brand-soft font-bold text-brand ring-1 ring-brand/40" : "bg-text/5")}>{"ABCDE"[i]}. <Tex subject={d.pending[0].subject}>{o}</Tex></li>)}
                       </ul>
                       {typeof d.pending[0].check_pick === "number" && <p className="font-bold text-gold">{bn ? "Engine বলছে: " : "The engine says: "}{d.pending[0].check_pick < 0 ? (bn ? "কোনোটাই ঠিক না" : "none is right") : "ABCDE"[d.pending[0].check_pick]}</p>}
-                      {d.pending[0].explain && <p className="text-muted">{d.pending[0].explain}</p>}
+                      {d.pending[0].explain && <p className="whitespace-pre-line text-muted"><Tex subject={d.pending[0].subject}>{d.pending[0].explain}</Tex></p>}
                     </div>
                     <div className="flex flex-wrap gap-3">
                       <Button size="lg" onClick={() => judge(d.pending[0], true)}><Check aria-hidden />{bn ? "হ্যাঁ" : "Yes"}</Button>
@@ -172,6 +173,7 @@ export default function AdminLeague() {
                       {bn ? "ব্যাখ্যা" : "Explanation"}
                       <textarea rows={2} className={cn(box, "font-normal")} value={edit.explain ?? ""} onChange={(e) => setEdit({ ...edit, explain: e.target.value })} />
                     </label>
+                    {/[$√²³₂]|MMH/.test(`${edit.q}${edit.options.join()}${edit.explain ?? ""}`) && <div className="grid gap-2 rounded-2xl bg-text/5 p-4"><p className="text-xs font-bold text-muted">{bn ? "Student যেমন দেখবে" : "As students see it"}</p><p className="whitespace-pre-line font-bold"><Tex subject={edit.subject}>{edit.q}</Tex></p><Solution text={edit.explain} subject={edit.subject} label={bn ? "সমাধান" : "Solution"} /></div>}
                     <Button type="submit" className="justify-self-start"><Save aria-hidden />{bn ? "Save করুন" : "Save"}</Button>
                   </form>
                 )}
@@ -179,12 +181,12 @@ export default function AdminLeague() {
                   {d.questions.map((r) => (
                     <li key={r.id} className={cn("grid gap-2 rounded-2xl bg-surface/70 p-3", !r.is_active && "opacity-55")}>
                       <div className="flex items-start gap-2">
-                        <p className="min-w-0 flex-1 whitespace-pre-line font-bold [overflow-wrap:anywhere]">{r.q}</p>
+                        <p className="min-w-0 flex-1 whitespace-pre-line font-bold [overflow-wrap:anywhere]"><Tex subject={r.subject}>{r.q}</Tex></p>
                         <button type="button" onClick={() => { setEdit({ ...r }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-text/5" aria-label={bn ? "বদলান" : "Edit"}><Pencil className="size-4" aria-hidden /></button>
                         <button type="button" onClick={() => save({ ...r, is_active: !r.is_active })} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-text/5" aria-label={r.is_active ? (bn ? "লুকান" : "Hide") : (bn ? "দেখান" : "Show")}>{r.is_active ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}</button>
                       </div>
                       <p className="text-sm text-muted">
-                        {r.options.map((o, i) => <span key={i} className={cn("mr-3 inline-block", i === r.answer && "font-bold text-brand")}>{"ABCDE"[i]}. {o}</span>)}
+                        {r.options.map((o, i) => <span key={i} className={cn("mr-3 inline-block", i === r.answer && "font-bold text-brand")}>{"ABCDE"[i]}. <Tex subject={r.subject}>{o}</Tex></span>)}
                       </p>
                       <p className="text-xs text-muted">
                         {r.topic}

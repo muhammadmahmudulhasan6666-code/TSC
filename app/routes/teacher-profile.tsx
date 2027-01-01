@@ -6,6 +6,7 @@ import { Link, redirect, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/teacher-profile";
 import { TrustCard } from "~/components/teachers/trust";
+import { openShare } from "~/components/site/social";
 import { useLocale } from "~/i18n";
 import { getPublicTeacher, publicRpc, type TeacherProfile } from "~/lib/api";
 import { formatDate, formatNumber } from "~/lib/format";
@@ -137,14 +138,9 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
   const name = p.full_name?.trim() || p.tsc_id;
   const modeLabel = p.mode === "both" ? tt.both : p.mode === "online" ? tt.online : p.mode === "offline" ? tt.offline : null;
 
-  async function share() {
+  function share() {
     const url = `${window.location.origin}${href(`/teachers/${p!.tsc_id}`)}`;
-    if (navigator.share) {
-      await navigator.share({ title: `${name} | TSC`, url }).catch(() => {});
-    } else {
-      await navigator.clipboard.writeText(url);
-      toast.success(x.copied);
-    }
+    openShare(`${name} | TSC`, url);
   }
 
   return (

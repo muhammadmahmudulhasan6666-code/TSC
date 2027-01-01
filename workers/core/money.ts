@@ -3,6 +3,7 @@ import type { Row } from "./db.ts";
 import { companionPaid } from "./companions.ts";
 import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
+import { thirstPaid } from "./thirst.ts";
 import { proPaid } from "./pro.ts";
 import {
   BD_PHONE, type Ctx, DAY, H, RETRY, V, addMonths, ago, audit, card, code6, digits, fail, findContact, hasRole, isAdmin, later, left, mustAdmin, mustLogin, ne, notify, nt,
@@ -62,6 +63,7 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     } else if (no) sorry(now.user_id, { boost_id: now.ref_id });
   }
   if (now.ref_table === "companion_buys" && (ok || no || (old.status === "approved" && now.status === "refund_due"))) companionPaid(c, now, ok, no);
+  if (svc === "custom_note") thirstPaid(c, now, proof, ok, no, old.status);
   if (svc === "note_purchase") {
     if (proof) D.update("note_purchases", review, { payment_request_id: id, ...waiting });
     if (reviewed) {

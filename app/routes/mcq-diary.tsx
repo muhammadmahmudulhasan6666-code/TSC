@@ -13,6 +13,7 @@ import { Reveal } from "~/components/fx/reveal";
 import { ShareCard } from "~/components/league/share-card";
 import { LikeButton } from "~/components/mcq/vote";
 import { Button } from "~/components/ui/button";
+import { Solution, Tex } from "~/components/ui/tex";
 import { Card, CardBody } from "~/components/ui/card";
 
 export const meta = () => [{ title: "TSC MCQ | TSC" }, { name: "robots", content: "noindex" }];
@@ -35,12 +36,12 @@ function Mistakes() {
       <ol className="grid gap-3">{d.items.map((q) => (
         <li key={q.id}><Card><CardBody className="grid gap-3 !p-4 sm:!p-5">
           <p className="text-xs font-bold text-muted">{[names[q.subject]?.[1], q.topic, topicName(q.year, locale), formatDate(q.day, locale, { day: "numeric", month: "long" })].filter(Boolean).join(" · ")}</p>
-          <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]">{q.q}</p>
+          <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]"><Tex subject={q.subject}>{q.q}</Tex></p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {q.picked !== null && <p className="flex items-start gap-2 rounded-2xl bg-danger/10 px-4 py-2.5 text-danger"><XCircle className="mt-1 size-4 shrink-0" aria-hidden /><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-xs">{x.yours}</span>{q.options[q.picked]}</span></p>}
-            <p className="flex items-start gap-2 rounded-2xl bg-brand-soft px-4 py-2.5 font-bold text-brand"><CheckCircle2 className="mt-1 size-4 shrink-0" aria-hidden /><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-xs font-normal">{x.correct}</span>{q.options[q.answer]}</span></p>
+            {q.picked !== null && <p className="flex items-start gap-2 rounded-2xl bg-danger/10 px-4 py-2.5 text-danger"><XCircle className="mt-1 size-4 shrink-0" aria-hidden /><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-xs">{x.yours}</span><Tex subject={q.subject}>{q.options[q.picked]}</Tex></span></p>}
+            <p className="flex items-start gap-2 rounded-2xl bg-brand-soft px-4 py-2.5 font-bold text-brand"><CheckCircle2 className="mt-1 size-4 shrink-0" aria-hidden /><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-xs font-normal">{x.correct}</span><Tex subject={q.subject}>{q.options[q.answer]}</Tex></span></p>
           </div>
-          {q.explain && <p className="whitespace-pre-line text-muted"><b className="text-text">{x.explain}:</b> {q.explain}</p>}
+          <Solution text={q.explain} subject={q.subject} label={x.explain} />
         </CardBody></Card></li>
       ))}</ol>
       {d.more && <Button variant="secondary" className="justify-self-center" onClick={more} disabled={busy}>{busy && <Loader2 className="animate-spin" aria-hidden />}{x.moreRows} ({n(d.total - d.items.length)})</Button>}

@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Clock, Flag, Loader2, Play, Send, Share2, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Flag, Loader2, Lock, Play, Send, Share2, Trophy, XCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import { buildExam, getMcq, openExam, startExam, submitExam, type McqHome, type McqPaper, topicName } from "~/lib/mcq";
 import { Button } from "~/components/ui/button";
+import { Solution, Tex } from "~/components/ui/tex";
 import { Card, CardBody } from "~/components/ui/card";
 import { McqVote } from "~/components/mcq/vote";
 import { useLearn } from "~/components/league/learn";
@@ -23,7 +24,7 @@ export const meta = () => [{ title: "TSC MCQ" }, { name: "robots", content: "noi
 
 const KEEP = "tsc-mcq-";
 
-/** One exam: answer in any order, change your mind, hand in once; then marks, place, the board and every question explained. */
+/** One exam: answer in any order, each answer final, hand in once; then marks, place, the board and every question explained. */
 export default function McqPlay() {
   const { locale, href } = useLocale();
   const x = mcqText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale);
@@ -61,7 +62,9 @@ export default function McqPlay() {
     const lv = sp.get("level");
     (test === "build" && sp.get("n") ? buildExam({ subject: sp.get("subject"), level: lv, n: Number(sp.get("n")) }) : startExam(test)).then(take, no).finally(() => setBusy(false));
   };
-  const choose = (i: number, v: number | null) => setPicks((p) => {
+  // An answer once given stays.
+  const choose = (i: number, v: number) => setPicks((p) => {
+    if (p[i] !== null) return p;
     const next = p.map((o, k) => (k === i ? v : o));
     try { localStorage.setItem(KEEP + s!.id, JSON.stringify(next)); } catch { /* ignore */ }
     return next;
@@ -144,7 +147,7 @@ export default function McqPlay() {
             <p className="max-w-md">{s.rank === 1 && s.players === 1 ? x.firstEver : s.late ? x.unranked : s.test && !s.first ? x.again : s.score! >= full * 0.8 ? x.great : s.score! >= full * 0.5 ? x.good : x.keep}</p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <ShareCard label={x.card} text={x.shareText(title, marks)} path={s.test ? path : href("/mcq")} card={() => ({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(s.score!), of: `/ ${n(full)}`, part: s.score! / full, facts: [[n(s.correct!), x.right, "good"], [n(s.wrong!), x.wrong, "bad"], [clock(s.ms!), locale === "bn" ? "সময়" : "time", "plain"]], line: s.rank ? `${x.rank}: ${ordinal(s.rank, locale, n(s.rank))} (${x.among(n(s.players!))})` : `${n(s.correct!)}/${n(total)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" })} />
-              {s.test && <Button variant="secondary" onClick={() => shareLink(x.inviteText(title), path, x.copied)}><Share2 aria-hidden />{x.invite}</Button>}
+              {s.test && <Button variant="secondary" onClick={() => shareLink(x.inviteText(title), path)}><Share2 aria-hidden />{x.invite}</Button>}
               <Button variant="secondary" asChild><Link to={href(s.test ? `/mcq/s/${s.subject}` : "/mcq")}>{x.nextOne}</Link></Button>
             </div>
             {s.test && s.votes && <McqVote test={s.test} v={s.votes} />}
@@ -172,24 +175,25 @@ export default function McqPlay() {
                 <span className="tabular grid size-9 shrink-0 place-items-center rounded-full bg-[var(--chip)] font-bold text-[var(--accent)]">{n(i + 1)}</span>
                 <div className="min-w-0 flex-1">
                   {(q.topic || q.year) && <p className="mb-1 text-xs font-bold text-muted">{[q.topic, topicName(q.year, locale)].filter(Boolean).join(" · ")}</p>}
-                  <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]">{q.q}</p>
+                  <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]"><Tex subject={q.subject}>{q.q}</Tex></p>
                 </div>
               </div>
               <div role="radiogroup" aria-label={`${i + 1}`} className="grid gap-2 sm:grid-cols-2">
                 {q.options.map((o, k) => {
                   const mine = (done ? q.picked : picks[i]) === k, right = done && q.answer === k;
                   return (
-                    <button key={k} type="button" role="radio" aria-checked={mine} disabled={done} onClick={() => choose(i, mine ? null : k)}
-                      className={cn("flex min-h-12 items-center gap-3 rounded-2xl border bg-surface/85 px-4 py-2.5 text-left transition-colors", right ? "border-brand bg-brand-soft font-bold text-brand" : done && mine ? "border-danger bg-danger/10 text-danger" : mine ? "border-primary bg-primary/10 font-bold ring-1 ring-primary" : "border-border-strong", !done && "hover:border-primary")}>
+                    <button key={k} type="button" role="radio" aria-checked={mine} disabled={done || picks[i] !== null} onClick={() => choose(i, k)}
+                      className={cn("flex min-h-12 items-center gap-3 rounded-2xl border bg-surface/85 px-4 py-2.5 text-left transition-colors", right ? "border-brand bg-brand-soft font-bold text-brand" : done && mine ? "border-danger bg-danger/10 text-danger" : mine ? "border-primary bg-primary/10 font-bold ring-1 ring-primary" : "border-border-strong", !done && picks[i] === null && "hover:border-primary", !done && picks[i] !== null && !mine && "opacity-55")}>
                       {right ? <CheckCircle2 className="size-5 shrink-0" aria-hidden /> : done && mine ? <XCircle className="size-5 shrink-0" aria-hidden /> : <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border text-xs font-bold", mine ? "border-primary bg-primary text-on-primary" : "border-border-strong text-muted")}>{"ABCDE"[k]}</span>}
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{o}</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><Tex subject={q.subject}>{o}</Tex></span>{!done && mine && <Lock className="size-4 shrink-0 text-primary" aria-label={x.locked} />}
                     </button>
                   );
                 })}
               </div>
               {done && (
                 <div className="grid gap-2 text-muted">
-                  {q.explain && <p className="whitespace-pre-line"><b className="text-text">{x.explain}:</b> {q.explain}</p>}
+                  <p className="font-bold text-brand">{x.correct}: {"ABCDE"[q.answer!]}. <Tex subject={q.subject}>{q.options[q.answer!]}</Tex></p>
+                  <Solution text={q.explain} subject={q.subject} label={x.explain} />
                   <button type="button" onClick={() => call("mcq_report", { _question: q.id }).then(() => toast.success(x.reported)).catch(() => {})} className="inline-flex min-h-9 items-center gap-1.5 justify-self-start text-xs font-bold hover:text-text"><Flag className="size-3.5" aria-hidden />{x.report}</button>
                 </div>
               )}

@@ -27,7 +27,7 @@ const STATE: Record<string, [string, string]> = {
   resolved: ["সমাধান", "Resolved"], declined: ["বাতিল", "Declined"], unread: ["পড়া বাকি", "Unread"], registered: ["Registered", "Registered"], waiting: ["টাকা বাকি", "Awaiting payment"],
 };
 /** Words that fit one feature better than the general ones. */
-const OWN: Record<string, [string, string]> = { "teachers.pending": ["Verified নন", "Not verified"], "teachers.under_review": ["Verified করা বাকি", "Ready to verify"], "trials.accepted": ["চলছে", "Running"], "posts.open": ["চালু", "Open"], "support.open": ["উত্তর বাকি", "To answer"], "matches.open": ["Teacher খোঁজা বাকি", "To match"], "unlocks.rejected": ["হয়নি", "Not opened"] };
+const OWN: Record<string, [string, string]> = { "knowledge.new": ["নতুন অনুরোধ", "New requests"], "knowledge.working": ["বানানো বাকি", "To be written"], "knowledge.ready": ["Student দেখছে", "With the student"], "knowledge.paid": ["বিক্রি হয়েছে", "Sold"], "teachers.pending": ["Verified নন", "Not verified"], "teachers.under_review": ["Verified করা বাকি", "Ready to verify"], "trials.accepted": ["চলছে", "Running"], "posts.open": ["চালু", "Open"], "support.open": ["উত্তর বাকি", "To answer"], "matches.open": ["Teacher খোঁজা বাকি", "To match"], "unlocks.rejected": ["হয়নি", "Not opened"] };
 
 type Feature = { key: string; icon: LucideIcon; bn: string; en: string; to: (state: string) => string };
 const tab = (path: string) => (s: string) => `${path}?tab=${s}`;
@@ -55,6 +55,7 @@ const FEATURES: { bn: string; en: string; items: Feature[] }[] = [
     { key: "quiz", icon: Trophy, bn: "Quiz Vault", en: "Quiz Vault", to: (s) => `/admin/league?tab=${s === "live" || s === "off" ? "questions" : "review"}` },
     { key: "sprint", icon: Calculator, bn: "Sprint", en: "Sprint", to: () => "/admin/mathsprint" },
     { key: "courses", icon: GraduationCap, bn: "Course", en: "Courses", to: (s) => `/admin/courses?tab=${s === "pending" ? "queue" : s}` },
+    { key: "knowledge", icon: FileText, bn: "জ্ঞান পিপাসা", en: "Knowledge Thirst", to: tab("/admin/knowledge") },
     { key: "materials", icon: FileText, bn: "Free Material", en: "Free materials", to: sub("/admin/content", "materials") },
   ] },
   { bn: "কথাবার্তা ও community", en: "Talk & community", items: [

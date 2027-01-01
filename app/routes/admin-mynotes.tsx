@@ -2,6 +2,7 @@ import { Check, ChevronDown, FileWarning, Loader2, MessageSquare, RotateCcw, Sta
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { fairPrice } from "../../workers/core/labels";
+import { makePreview } from "~/lib/pdf-preview";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
@@ -33,20 +34,11 @@ const READY: [string, string][] = [
   ["বিবরণ দিন", "নোটে কী কী আছে দুই-তিন লাইনে লিখে দিন, তাহলে কেনার আগে student বুঝতে পারবে।"],
 ];
 
-/** The first pages with a mark across them, made in the browser from the private file. */
-async function makePreview(key: string): Promise<string> {
-  const { PDFDocument, StandardFonts, degrees, rgb } = await import("pdf-lib");
+/** A third of a note, three pages at most, made from the private file. */
+async function previewOf(key: string): Promise<string> {
   const res = await fetch(`/api/file?key=${encodeURIComponent(key)}`);
   if (!res.ok) throw new Error("The PDF did not open");
-  const src = await PDFDocument.load(await res.arrayBuffer(), { ignoreEncryption: true }), out = await PDFDocument.create(), total = src.getPageCount();
-  const pages = await out.copyPages(src, [...Array(Math.min(3, Math.max(1, Math.floor(total / 3)))).keys()]), font = await out.embedFont(StandardFonts.HelveticaBold);
-  for (const p of pages) {
-    out.addPage(p);
-    const { width, height } = p.getSize(), size = Math.min(width, height) / 9;
-    for (const y of [0.2, 0.5, 0.8]) p.drawText("TSC Preview", { x: width * 0.16, y: height * y - size, size, font, color: rgb(0.79, 0.06, 0.23), opacity: 0.2, rotate: degrees(25) });
-  }
-  const file = new File([(await out.save()) as BlobPart], "preview.pdf", { type: "application/pdf" });
-  return (await uploadFile("preview", file)).key;
+  return (await makePreview(await res.arrayBuffer(), (n) => Math.min(3, Math.max(1, Math.floor(n / 3))))).key;
 }
 
 function Pdf({ k }: { k: string | null }) {
@@ -82,7 +74,7 @@ function Desk({ n, share, reload }: { n: R; share: number; reload: () => void })
     setBusy(true);
     const ok = await act(async () => {
       // Buyers look before they buy: a paid note never goes on the shelf without its preview.
-      if (_do === "live" && at > 0 && key && (next?.full_key ? !next.preview_url : !n.preview_url)) await rpc("admin_note_step", { _id: n.id, _do: "preview", _key: await makePreview(key) });
+      if (_do === "live" && at > 0 && key && (next?.full_key ? !next.preview_url : !n.preview_url)) await rpc("admin_note_step", { _id: n.id, _do: "preview", _key: await previewOf(key) });
       await rpc("admin_note_step", { _id: n.id, _do, _text: text.trim() || null, _p: Object.keys(marks).length ? { quality: marks } : null, ...extra });
     }, t.admin.done);
     setBusy(false);

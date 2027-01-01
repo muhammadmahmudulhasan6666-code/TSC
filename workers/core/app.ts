@@ -19,6 +19,7 @@ import { pro, proTick } from "./pro.ts";
 import { review } from "./review.ts";
 import { support } from "./support.ts";
 import { suggest } from "./suggest.ts";
+import { thirst } from "./thirst.ts";
 import { teachers } from "./teachers.ts";
 import { expirePosts, trialTick, tuition } from "./tuition.ts";
 import { type Ctx, DAY, ago, fail, isAdmin, later, mustLogin, nt, str } from "./util.ts";
@@ -49,7 +50,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, board, companions, content, control, courses, guard, league, mathsprint, mcq, money, notes, pro, review, schools, sprint, suggest, support, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, board, companions, content, control, courses, guard, league, mathsprint, mcq, money, notes, pro, review, schools, sprint, suggest, support, teachers, thirst, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(

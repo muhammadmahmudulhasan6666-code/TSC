@@ -1,6 +1,7 @@
 import { Copy, Gift, Loader2, Share2, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { openShare } from "~/components/site/social";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatNumber, formatTaka } from "~/lib/format";
@@ -53,7 +54,7 @@ export default function Referral() {
               <Copy aria-hidden />
               {x.copy}
             </Button>
-            <Button variant="secondary" onClick={() => navigator.share?.({ title: "TSC", text: "TSC-তে যোগ দিন। verified teacher খুঁজুন!", url: link })}>
+            <Button variant="secondary" onClick={() => openShare(locale === "bn" ? "TSC-তে এসে দেখুন: যাচাই করা teacher, প্রতিদিন free পরীক্ষা আর ভালো নোট।" : "Come and see TSC: checked teachers, free exams every day and good notes.", link)}>
               <Share2 aria-hidden />
               Share
             </Button>

@@ -44,8 +44,8 @@ const tx = (uid, f) => {
 for (const { subject } of raw.prepare("SELECT DISTINCT subject FROM quiz_questions WHERE is_active AND subject NOT IN (SELECT subject FROM mcq_tests)").all()) tx(null, (c) => buildTests(c, subject));
 const hash = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4", "video/webm": "webm" };
-const PRIVATE = new Set(["document", "payment", "note", "question", "course"]);
-const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", payment: "payments", note: "notes", question: "mathsprint", course: "courses" };
+const PRIVATE = new Set(["document", "ask", "payment", "note", "question", "course"]);
+const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", ask: "documents", preview: "note-previews", payment: "payments", note: "notes", question: "mathsprint", course: "courses" };
 
 http.createServer(async (q, r) => {
   const url = new URL(q.url, "http://localhost"), send = (d, status = 200, h = {}) => { r.writeHead(status, { "content-type": "application/json", ...h }); r.end(noEmoji(JSON.stringify(d ?? null))); };

@@ -14,6 +14,7 @@ import { ShareCard } from "~/components/league/share-card";
 import { shareLink } from "~/components/league/share";
 import { CountUp } from "~/components/fx/count-up";
 import { Button } from "~/components/ui/button";
+import { Solution, Tex } from "~/components/ui/tex";
 import { Card, CardBody } from "~/components/ui/card";
 import { SUBJECT_LOOK } from "./league";
 
@@ -166,7 +167,7 @@ export default function LeaguePlay() {
                   {x.board}
                 </Link>
               </Button>
-              <Button variant="secondary" onClick={() => shareLink(text, path, x.copied)}>
+              <Button variant="secondary" onClick={() => shareLink(text, path)}>
                 <Swords aria-hidden />
                 {x.challenge}
               </Button>
@@ -216,7 +217,7 @@ export default function LeaguePlay() {
       <Card tint={look?.tint}>
         <CardBody>
           {(s.topic || s.year) && <p className="mb-2 text-xs font-bold text-muted">{[s.topic, s.year].filter(Boolean).join(" · ")}</p>}
-          <h1 className="whitespace-pre-line text-xl leading-relaxed [overflow-wrap:anywhere] sm:text-2xl">{s.q}</h1>
+          <h1 className="whitespace-pre-line text-xl leading-relaxed [overflow-wrap:anywhere] sm:text-2xl"><Tex subject={subject}>{s.q}</Tex></h1>
         </CardBody>
       </Card>
       <div className="grid gap-2.5 sm:grid-cols-2">
@@ -234,7 +235,7 @@ export default function LeaguePlay() {
               )}
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-text/7 text-sm">{good ? <Check className="size-4" aria-hidden /> : bad ? <X className="size-4" aria-hidden /> : "ABCDE"[i]}</span>
-              <span className="min-w-0 [overflow-wrap:anywhere]">{o}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]"><Tex subject={subject}>{o}</Tex></span>
             </button>
           );
         })}
@@ -251,7 +252,7 @@ export default function LeaguePlay() {
             {mark.correct ? x.right : mark.pick === null && left <= 0 ? x.late : x.wrong}
             {mark.points !== 0 && <span className={cn("tabular ml-2 rounded-full px-2.5 py-0.5 text-base", mark.points > 0 ? "bg-brand-soft" : "bg-primary/10 text-primary")}>{mark.points > 0 ? "+" : "−"}{n(Math.abs(mark.points))}</span>}
           </p>
-          {mark.explain && <p className="whitespace-pre-line text-sm text-muted">{mark.explain}</p>}
+          <Solution text={mark.explain} subject={subject} label={locale === "bn" ? "ব্যাখ্যাসহ সমাধান" : "Worked solution"} />
           <Button block autoFocus disabled={busy} onClick={() => go(() => nextQuestion(s.run))}>
             {mark.done ? x.finish : x.next}
           </Button>

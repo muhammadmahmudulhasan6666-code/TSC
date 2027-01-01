@@ -26,7 +26,7 @@ const SERVICE: Record<string, [string, string]> = {
   pro_month: ["TSC Pro", "TSC Pro"], boost_7d: ["Boost ৭ দিন", "Boost 7 days"], boost_30d: ["Boost ৩০ দিন", "Boost 30 days"],
   portfolio_founders: ["Portfolio (Founders)", "Portfolio (founders)"], portfolio_year: ["Portfolio (১ বছর)", "Portfolio (1 year)"],
   mathsprint_junior: ["Companion: Junior", "Companion: Junior"], mathsprint_mid: ["Companion: Mid", "Companion: Mid"],
-  mathsprint_senior: ["Companion: Senior", "Companion: Senior"], note_purchase: ["MyNotes বিক্রি", "MyNotes sales"],
+  mathsprint_senior: ["Companion: Senior", "Companion: Senior"], note_purchase: ["MyNotes বিক্রি", "MyNotes sales"], custom_note: ["জ্ঞান পিপাসা", "Knowledge Thirst"],
 };
 
 function Bars({ rows, value, label, money }: { rows: { key: string; v: number; sub?: number }[]; value: string; label: (k: string) => string; money?: boolean }) {

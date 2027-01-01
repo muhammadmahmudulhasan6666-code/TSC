@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/companions";
 import { companionText } from "~/content/companions";
+import { openShare } from "~/components/site/social";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { publicRpc } from "~/lib/api";
@@ -57,9 +58,8 @@ export default function Companions({ loaderData }: Route.ComponentProps) {
       a.download = `TSC-${b.code}.pdf`;
       a.click();
     });
-  async function share(url: string, title: string) {
-    if (navigator.share) return void navigator.share({ title, url }).catch(() => {});
-    await navigator.clipboard.writeText(url).then(() => setNote(x.copied), () => setNote(url));
+  function share(url: string, title: string) {
+    openShare(title, url);
   }
 
   return (

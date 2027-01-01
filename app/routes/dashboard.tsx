@@ -209,6 +209,7 @@ export default function Dashboard() {
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
     { to: "/mathsprint", icon: Star, label: "MathSprint", tint: "gold" as const },
     { to: "/dashboard/library", icon: Heart, label: t.mod.library, tint: "violet" as const },
+    { to: "/knowledge", icon: Sparkles, label: t.mod.knowledgeTitle, tint: "gold" as const },
     { to: "/dashboard/selling", icon: CreditCard, label: t.mod.sell, tint: "mint" as const },
     { to: "/dashboard/referral", icon: Gift, label: t.mod.referTitle, tint: "rose" as const },
     { to: "/support", icon: Inbox, label: t.mod.supportTitle, tint: "violet" as const },

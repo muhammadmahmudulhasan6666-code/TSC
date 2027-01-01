@@ -34,7 +34,7 @@ export default function Login() {
 
   // Already logged in (or just logged in): go where they were headed.
   useEffect(() => {
-    if (me) navigate(next && next.startsWith("/") ? next : href(isAdminRole(me) ? "/admin" : "/dashboard"), { replace: true });
+    if (me) navigate(next && /^\/(?![\/\\])/.test(next) ? next : href(isAdminRole(me) ? "/admin" : "/dashboard"), { replace: true });
   }, [me, next, navigate, href]);
 
   async function onSubmit(e: React.FormEvent) {

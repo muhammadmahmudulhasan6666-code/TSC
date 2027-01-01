@@ -15,7 +15,7 @@ export interface McqPaper {
   id: string; test: string | null; subject: string; kind: McqKind; topic: string | null; no: number | null; status: "open" | "done"; started_at: string; server_now: string; deadline: string; mark: number; neg: number;
   score?: number; correct?: number; wrong?: number; ms?: number; late?: boolean; first?: boolean; rank?: number | null; players?: number; votes?: McqVotes | null;
   board?: { rank: number; name: string | null; school: string | null; score: number; ms: number; me: boolean }[];
-  questions: { id: string; q: string; options: string[]; topic: string | null; year: string | null; answer?: number; explain?: string | null; picked?: number | null }[];
+  questions: { id: string; subject: string; q: string; options: string[]; topic: string | null; year: string | null; answer?: number; explain?: string | null; picked?: number | null }[];
 }
 export const getMcq = () => call<McqHome>("mcq_home");
 export const getMcqSubject = (subject: string) => call<{ subject: string; topics: McqTopic[] }>("mcq_subject", { _subject: subject });
