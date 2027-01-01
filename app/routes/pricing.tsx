@@ -34,6 +34,8 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
         [bn ? "Trial class" : "Trial class", free],
         [bn ? "নম্বর Unlock" : "Number unlock", price("contact_unlock"), bn ? "Reject বা ৭২ ঘণ্টায় উত্তর না দিলে পুরো টাকা ফেরত" : "Full refund if declined or no reply in 72 h"],
         ["Smart Match", price("smart_match"), bn ? "১ জন dedicated teacher + ১ বার replacement; কাউকে না পেলে ফেরত" : "1 dedicated teacher + 1 replacement; refund if none found"],
+        [bn ? "TSC MCQ: প্রতিদিন নিজের পছন্দের পরীক্ষা, rank আর ব্যাখ্যা" : "TSC MCQ: exams of your choice every day, with rank and explanations", free],
+        [bn ? "TSC MCQ Premium: ৩০ দিন, সব বিষয়ে যত খুশি পরীক্ষা" : "TSC MCQ Premium: 30 days, every subject, no limit", price("mcq_month"), bn ? "নিজে থেকে টাকা কাটে না" : "Nothing renews by itself"],
         [bn ? "MathSprint পরীক্ষা, certificate ও rank" : "MathSprint exam, certificate and rank", free],
         [bn ? "MathSprint Preparation Companion (ঐচ্ছিক বই)" : "MathSprint Preparation Companion (optional book)", `${price("mathsprint_junior")} / ${price("mathsprint_mid")} / ${price("mathsprint_senior")}`, bn ? "Junior / Mid / Senior, না কিনলেও পরীক্ষা বা ফলে কোনো পার্থক্য নেই" : "Junior / Mid / Senior, not buying it changes nothing in the exam or results"],
         [bn ? "Physics, Chemistry, Biology Companion (ঐচ্ছিক বই)" : "Physics, Chemistry, Biology Companions (optional books)", `${price("companion_physics_ssc")} / ${price("companion_physics_hsc")}`, bn ? "SSC / HSC, প্রতি বই থেকে ১০টা প্রশ্ন free" : "SSC / HSC, 10 questions of each book are free"],

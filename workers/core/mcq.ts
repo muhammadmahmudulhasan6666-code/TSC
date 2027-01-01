@@ -10,18 +10,24 @@ import { type Ctx, DAY, ago, dhakaDay, fail, int, isAdmin, mustAdmin, mustLogin,
 const SIZE = 10, MINUTES = 8, NEG = 0.25, MONTH = 30;
 const GRACE = 30e3; // a slow connection may hand in this much late and still be ranked
 
-type Test = { id: string; subject: string; topic: string; kind: "set" | "past"; no: number; n: number; minutes: number; mark: number; neg: number };
-/** The list of exams without their questions, in memory: it changes only when exams are added. */
+type Test = { id: string; subject: string; topic: string; kind: "set" | "past"; no: number; n: number; minutes: number; mark: number; neg: number; main?: string };
+/** The list of exams without their questions. It changes only when exams are added; `main` is the subject most of a mixed past paper comes from. */
 const lists = new WeakMap<Db, { ver: number; at: number; all: Test[]; by: Map<string, Test> }>();
 function tests(c: Ctx) {
-  const ver = c.db.ver.mcq_tests ?? 0, have = lists.get(c.db);
+  const D = c.db, ver = D.ver.mcq_tests ?? 0, have = lists.get(D);
   if (have?.ver === ver && Date.now() - have.at < 6e5) return have;
-  const all = c.db.all("SELECT id, subject, topic, kind, no, json_array_length(paper) AS n, minutes, mark, neg FROM mcq_tests WHERE active ORDER BY rowid") as Test[];
+  const all = D.keep<Test[]>("mcq_list", "mcq_tests", "", () => {
+    const list = D.all("SELECT id, subject, topic, kind, no, json_array_length(paper) AS n, minutes, mark, neg FROM mcq_tests WHERE active ORDER BY rowid") as Test[], by = new Map(list.map((t) => [t.id, t]));
+    for (const r of D.all("SELECT t.id, q.subject FROM mcq_tests t, json_each(t.paper) j JOIN quiz_questions q ON q.id = j.value WHERE t.active AND t.kind = 'past' AND t.subject = 'admission' GROUP BY t.id, q.subject ORDER BY t.id, count(*), q.subject")) by.get(r.id)!.main = r.subject;
+    return list;
+  });
   const next = { ver, at: Date.now(), all, by: new Map(all.map((t) => [t.id, t])) };
-  lists.set(c.db, next);
+  lists.set(D, next);
   return next;
 }
-const title = (t: Test) => ({ id: t.id, topic: t.topic, kind: t.kind, no: t.no, n: t.n, minutes: t.minutes });
+const title = (t: Test) => ({ id: t.id, topic: t.topic, kind: t.kind, no: t.no, n: t.n, minutes: t.minutes, main: t.main });
+/** n of a long list, at random, none twice. */
+const some = (list: string[], n: number) => { const out = new Set<string>(); while (out.size < Math.min(n, list.length)) out.add(list[Math.floor(Math.random() * list.length)]); return [...out]; };
 const freeLimit = (c: Ctx) => Math.max(0, int(settingOr(c, "mcq").free_per_day) ?? 3);
 const premiumUntil = (c: Ctx): string | null => c.db.val("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ? AND status = 'active' AND ends_at > ?", c.uid, c.db.now);
 const premium = (c: Ctx) => isAdmin(c) || premiumUntil(c) !== null;
@@ -85,15 +91,23 @@ export function mcqPaid(c: Ctx, p: Row, ok: boolean) {
 /** Approved questions that are in no exam yet become new exams, ten at a time: by topic where a topic has ten, mixed otherwise. */
 export function buildTests(c: Ctx, subject: string): number {
   const D = c.db, used = new Set(D.all("SELECT j.value AS q FROM mcq_tests t, json_each(t.paper) j").map((r) => r.q));
-  const free = D.all("SELECT id, topic FROM quiz_questions WHERE subject = ? AND is_active AND review = 'ok' ORDER BY created_at, id", subject).filter((q) => !used.has(q.id));
-  const by = new Map<string, string[]>(), rest: string[] = [];
-  for (const q of free) by.set(q.topic ?? "", [...(by.get(q.topic ?? "") ?? []), q.id]);
+  const free = D.all("SELECT id, topic, year FROM quiz_questions WHERE subject = ? AND is_active AND review = 'ok' ORDER BY created_at, id", subject).filter((q) => !used.has(q.id));
+  // Questions of one real paper stay together: a university's under "admission", a board's under their subject.
+  const papers = new Map<string, string[]>();
+  for (const q of free) if (q.year) papers.set(q.year, [...(papers.get(q.year) ?? []), q.id]);
+  for (const [y, list] of papers) if (list.length < SIZE) papers.delete(y);
+  const by = new Map<string, string[]>(), rest: string[] = [], real = new Set([...papers.values()].flat());
+  for (const q of free) if (!real.has(q.id)) by.set(q.topic ?? "", [...(by.get(q.topic ?? "") ?? []), q.id]);
   let made = 0;
-  const add = (topic: string, paper: string[]) => {
-    const no = (D.val<number>("SELECT max(no) FROM mcq_tests WHERE subject = ? AND topic = ?", subject, topic) ?? 0) + 1;
-    D.insert("mcq_tests", { id: crypto.randomUUID().slice(0, 13), subject, topic, kind: "set", no, paper, minutes: MINUTES, mark: 1, neg: NEG, active: 1, created_at: D.now });
+  const add = (topic: string, paper: string[], kind = "set", under = subject) => {
+    const no = (D.val<number>("SELECT max(no) FROM mcq_tests WHERE subject = ? AND topic = ?", under, topic) ?? 0) + 1;
+    D.insert("mcq_tests", { id: crypto.randomUUID().slice(0, 13), subject: under, topic, kind, no, paper, minutes: MINUTES, mark: 1, neg: NEG, active: 1, created_at: D.now });
     made++;
   };
+  for (const [y, list] of papers) {
+    while (list.length >= SIZE) add(y, list.splice(0, SIZE), "past", /^(SSC|HSC) /.test(y) ? subject : "admission");
+    rest.push(...list);
+  }
   for (const [topic, list] of by) {
     while (topic && list.length >= SIZE) add(topic, list.splice(0, SIZE));
     rest.push(...list);
@@ -179,6 +193,16 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
     else D.insert("mcq_votes", { ...key, ...now, created_at: D.now });
     return votes(c, test);
   },
+  /** Every topic and real paper there are exams for, without the exams: what the search box looks through. */
+  mcq_index(c) {
+    const by = new Map<string, Row>();
+    for (const t of tests(c).all) {
+      const k = `${t.subject}|${t.kind}|${t.topic}`, r = by.get(k) ?? by.set(k, { subject: t.subject, topic: t.topic, kind: t.kind, tests: 0 }).get(k)!;
+      r.tests++;
+      if (t.main) (r.of ??= {})[t.main] = (r.of[t.main] ?? 0) + 1;
+    }
+    return [...by.values()];
+  },
   /** Every exam of one subject, with my best marks. */
   mcq_subject(c, a) {
     const subject = str(a._subject) ?? "", all = tests(c).all.filter((t) => t.subject === subject);
@@ -200,7 +224,11 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
       if (have && (wrong || !v) && deadline(have) > D.now) return show(c, have);
       const subject = MCQ_SUBJECTS.includes(v?.subject) ? (v.subject as string) : null, level = ["E", "M", "H"].includes(v?.level) ? (v.level as string) : null;
       const paper = wrong ? wrongIds(mySets(c)).slice(0, SIZE)
-        : D.all("SELECT id FROM quiz_questions WHERE review = 'ok' AND (?1 IS NULL OR subject = ?1) AND (?2 IS NULL OR level = ?2) ORDER BY random() LIMIT ?3", subject, level, n).map((q) => q.id as string);
+        : some(MCQ_SUBJECTS.filter((s) => !subject || s === subject).flatMap((s) => D.keep<Record<string, string[]>>(`mcq_ids_${s}`, "quiz_questions", "", () => {
+            const by: Record<string, string[]> = {};
+            for (const q of D.all("SELECT id, level FROM quiz_questions WHERE subject = ? AND review = 'ok'", s)) (by[q.level ?? ""] ??= []).push(q.id);
+            return by;
+          })).flatMap((by) => (level ? (by[level] ?? []) : Object.values(by).flat())), n);
       if (!paper.length) fail("no questions", "TS404");
       return show(c, D.insert("mcq_sets", { ...row, test_id: null, subject: wrong ? "mixed" : (subject ?? "all"), paper, minutes: MINUTES, mark: 1, neg: NEG, first: 0 })!);
     }

@@ -42,6 +42,7 @@ export function SiteFooter() {
         ["/terms", s.terms],
         ["/privacy-policy", s.privacy],
         ["/refund-policy", s.refund],
+        ["/credits", s.credits],
       ],
     ],
   ];

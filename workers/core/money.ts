@@ -3,7 +3,6 @@ import type { Row } from "./db.ts";
 import { companionPaid } from "./companions.ts";
 import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
-import { thirstPaid } from "./thirst.ts";
 import { proPaid } from "./pro.ts";
 import {
   BD_PHONE, type Ctx, DAY, H, RETRY, V, addMonths, ago, audit, card, code6, digits, fail, findContact, hasRole, isAdmin, later, left, mustAdmin, mustLogin, ne, notify, nt,
@@ -63,7 +62,6 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     } else if (no) sorry(now.user_id, { boost_id: now.ref_id });
   }
   if (now.ref_table === "companion_buys" && (ok || no || (old.status === "approved" && now.status === "refund_due"))) companionPaid(c, now, ok, no);
-  if (svc === "custom_note") thirstPaid(c, now, proof, ok, no, old.status);
   if (svc === "note_purchase") {
     if (proof) D.update("note_purchases", review, { payment_request_id: id, ...waiting });
     if (reviewed) {
@@ -72,11 +70,16 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
         D.update("note_purchases", { status: "paid", paid_at: D.now }, { id: p.id });
         D.update("notes", { sales_count: n.sales_count + 1 }, { id: n.id });
         // The seller's share is on the list price; a voucher discount is TSC's cost, never the seller's.
-        D.insert("note_ledger", { seller_id: n.seller_id, entry_type: "sale", amount_bdt: p.seller_share_bdt, purchase_id: p.id, note: n.code });
-        notify(c, p.buyer_id, "mynotes", "নোট আপনার library-তে", `${n.title} এখন download করা যাবে।`, { note: n.code });
-        notify(c, n.seller_id, "mynotes", `আপনার নোট বিক্রি হয়েছে: +৳${p.seller_share_bdt}`, n.title, { note: n.code });
+        if (!n.house) D.insert("note_ledger", { seller_id: n.seller_id, entry_type: "sale", amount_bdt: p.seller_share_bdt, purchase_id: p.id, note: n.code });
+        notify(c, p.buyer_id, "mynotes", "নোট আপনার library-তে", `${n.title} এখনই পড়তে পারেন, যত বার খুশি।`, { note: n.code, link: `/read/${n.code}` });
+        if (!n.house) notify(c, n.seller_id, "mynotes", `আপনার নোট বিক্রি হয়েছে: +৳${p.seller_share_bdt}`, n.title, { note: n.code });
       } else D.update("note_purchases", no ? waiting : { status: "refunded" }, { id: p.id });
     }
+  }
+  // Money going back closes the document again, and takes the writer's share back with it.
+  if (svc === "note_purchase" && old.status === "approved" && now.status === "refund_due") {
+    const p = D.update("note_purchases", { status: "refunded" }, { id: now.ref_id })[0], n = p && D.get("notes", { id: p.note_id });
+    if (n && !n.house && p.seller_share_bdt) D.insert("note_ledger", { seller_id: n.seller_id, entry_type: "refund", amount_bdt: -p.seller_share_bdt, purchase_id: p.id, note: `${n.code}: refund` });
   }
   if (svc.startsWith("portfolio_") && ok) {
     const b = D.update("portfolio_purchases", { status: "active" }, { id: now.ref_id })[0];
@@ -259,6 +262,15 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
       }
     }
     audit(c, ok ? "payment_approved" : "payment_rejected", "payment_requests", id, { service: p!.service_code, amount_bdt: p!.amount_bdt, note: str(a._note) });
+  },
+  /** A note or a book whose file could not be put right: the money goes back and the document closes. */
+  admin_refund_document(c, a) {
+    mustAdmin(c);
+    const p = c.db.get("payment_requests", { id: str(a._request), status: "approved" }), why = left(nt(a._note), 200) ?? fail("write the reason", "TS422");
+    if (!p || !["note_purchases", "companion_buys"].includes(p.ref_table)) fail("not a paid document", "TS409");
+    refund(c, p!.id);
+    notify(c, p!.user_id, "refund", "আপনার টাকা ফেরত দেওয়া হচ্ছে", `৳${p!.amount_bdt} আপনার bKash নম্বরে পাঠানো হবে। ${why}`);
+    audit(c, "document_refund", "payment_requests", p!.id, { amount_bdt: p!.amount_bdt, note: why });
   },
   admin_mark_refunded(c, a) {
     mustAdmin(c);

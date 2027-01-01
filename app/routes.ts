@@ -39,6 +39,7 @@ const publicPages: [path: string, file: string][] = [
   ["terms", "routes/info.tsx"],
   ["privacy-policy", "routes/info.tsx"],
   ["refund-policy", "routes/info.tsx"],
+  ["credits", "routes/info.tsx"],
 ];
 
 /** Logged-in app pages: client-rendered (SPA fallback in public/_redirects), never pre-rendered. */
@@ -78,6 +79,8 @@ const appPages: [path: string, file: string][] = [
   ["admin/courses", "routes/admin-courses.tsx"],
   ["dashboard/mcq", "routes/mcq-diary.tsx"],
   ["mcq/s/:subject", "routes/mcq-subject.tsx"],
+  ["read/:doc", "routes/read.tsx"],
+  ["mcq/premium", "routes/mcq-premium.tsx"],
   ["mcq/play/:test", "routes/mcq-play.tsx"],
   ["dashboard/honours", "routes/honours.tsx"],
   ["dashboard/students", "routes/students.tsx"],

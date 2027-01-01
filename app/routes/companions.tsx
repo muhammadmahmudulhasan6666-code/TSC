@@ -10,7 +10,7 @@ import { publicRpc } from "~/lib/api";
 import { call } from "~/lib/backend";
 import { formatTaka } from "~/lib/format";
 import { pageMeta } from "~/lib/seo";
-import { privateFileUrl, publicMediaUrl } from "~/lib/upload";
+import { publicMediaUrl } from "~/lib/upload";
 import { Reveal, Stagger } from "~/components/fx/reveal";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -51,13 +51,6 @@ export default function Companions({ loaderData }: Route.ComponentProps) {
   }
   const buy = (b: Book) =>
     me ? run(b.code, async () => navigate(href(`/pay/${(await call<{ payment_request_id: string }>("companion_buy", { _book: b.code })).payment_request_id}`))) : navigate(`${href("/login")}?next=${encodeURIComponent(href("/companions"))}`);
-  const open = (b: Book) =>
-    run(b.code, async () => {
-      const a = document.createElement("a");
-      a.href = await privateFileUrl(`companions/${b.code}.pdf`);
-      a.download = `TSC-${b.code}.pdf`;
-      a.click();
-    });
   function share(url: string, title: string) {
     openShare(title, url);
   }
@@ -97,7 +90,7 @@ export default function Companions({ loaderData }: Route.ComponentProps) {
                   {b.status === "paid" ? (
                     <>
                       <p className="flex items-center gap-2 font-bold text-brand"><CheckCircle2 className="size-5" aria-hidden />{x.yours}</p>
-                      <Button onClick={() => open(b)} disabled={wait}>{wait ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}{wait ? x.opening : x.open}</Button>
+                      <Button asChild><Link to={href(`/read/B-${b.code}`)}><BookOpen aria-hidden />{x.open}</Link></Button>
                     </>
                   ) : (
                     <>

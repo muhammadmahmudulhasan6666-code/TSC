@@ -36,7 +36,9 @@ export function checkRead(raw: string, list: Row[]): Map<string, number> | null 
 }
 /** Once nothing waits, new questions become exams of their subject and of every goal. */
 function publish(c: Ctx) {
-  if (c.db.count("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"])) return;
+  if (!c.db.has("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"])) buildExams(c);
+}
+export function buildExams(c: Ctx) {
   for (const { subject } of c.db.all("SELECT DISTINCT subject FROM quiz_questions WHERE checked = 'ok'")) buildTests(c, subject);
   buildTracks(c);
 }

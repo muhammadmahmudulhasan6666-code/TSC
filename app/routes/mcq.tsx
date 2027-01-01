@@ -11,6 +11,7 @@ import { formatNumber, formatTaka } from "~/lib/format";
 import { GROUPS, TRACKS, buyPremium, getMcq, type McqHome } from "~/lib/mcq";
 import { pageMeta } from "~/lib/seo";
 import { useAuth } from "~/lib/auth";
+import { Finder } from "~/components/mcq/finder";
 import { FreeSlots } from "~/components/mcq/free-slots";
 import { McqNumbers } from "~/components/mcq/numbers";
 import { Button } from "~/components/ui/button";
@@ -86,7 +87,7 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
           <h1 className="text-4xl leading-tight sm:text-5xl">{x.title}</h1>
           <p className="mt-4 max-w-xl text-lg text-muted">{x.lead(n(d?.free_per_day ?? 3))}</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button size="lg" onClick={() => document.getElementById("subjects")?.scrollIntoView({ behavior: "smooth" })}><Play aria-hidden />{x.start}</Button>
+            <Button size="lg" onClick={() => document.getElementById("find")?.scrollIntoView({ behavior: "smooth" })}><Play aria-hidden />{x.start}</Button>
             <Button size="lg" variant="secondary" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>
           </div>
         </Reveal>
@@ -100,6 +101,8 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
 
       {d && !d.me && <Reveal from="up"><FreeSlots d={d} /></Reveal>}
       {d?.me && <section className="grid gap-4"><h2 className="text-2xl">{x.dash}</h2><McqNumbers d={d} /></section>}
+
+      <Finder home={d} />
 
       <section id="subjects" className="grid scroll-mt-24 gap-8">
         <div className="grid gap-4">

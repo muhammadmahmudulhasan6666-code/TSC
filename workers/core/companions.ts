@@ -9,8 +9,6 @@ export const BOOKS: Record<string, string> = { "math-junior": "mathsprint_junior
 export const bookKey = (code: string) => `companions/${code}.pdf`;
 const has = (code: unknown): code is string => typeof code === "string" && Object.hasOwn(BOOKS, code);
 
-export const ownsBook = (c: Ctx, key: string) => c.db.find("companion_buys", { user_id: c.uid, status: "paid" }).some((b) => bookKey(b.book) === key);
-
 export const companions: Record<string, (c: Ctx, a: any) => any> = {
   companions(c) {
     const mine = new Map<string, Row>(c.uid ? c.db.find("companion_buys", { user_id: c.uid }).map((b) => [b.book, b]) : []);
@@ -36,6 +34,6 @@ export const companions: Record<string, (c: Ctx, a: any) => any> = {
 export function companionPaid(c: Ctx, pay: Row, ok: boolean, no: boolean) {
   const b = c.db.update("companion_buys", { status: ok ? "paid" : no ? "waiting" : "refunded" }, { id: str(pay.ref_id) })[0];
   if (!b) return;
-  if (ok) notify(c, b.user_id, "mathsprint", "Preparation Companion এখন আপনার", "পুরো বইটা download করে নিন। বন্ধুদের সাথে মিলে পড়লে আরও মজা।", { link: "/companions" });
+  if (ok) notify(c, b.user_id, "mathsprint", "Preparation Companion এখন আপনার", "পুরো বইটা খুলে গেছে। TSC-তে ঢুকে যখন খুশি পড়ুন।", { link: `/read/B-${b.book}` });
   else if (no) notify(c, b.user_id, "payment", "Payment যাচাই করা যায়নি", reason(pay.admin_note) + RETRY, { link: "/companions" });
 }

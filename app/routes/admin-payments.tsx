@@ -189,6 +189,21 @@ export default function AdminPayments() {
                       {locale === "bn" ? "TrxID নিজে বসান" : "Enter the TrxID yourself"}
                     </Button>
                   )}
+                  {p.status === "approved" && ["note_purchases", "companion_buys"].includes(p.ref_table ?? "") && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="justify-self-start"
+                      disabled={busy === p.id}
+                      onClick={() => {
+                        const why = window.prompt(locale === "bn" ? "কেন টাকা ফেরত দিচ্ছেন? ক্রেতা এটা দেখবেন, আর তাঁর পড়ার সুযোগ বন্ধ হবে।" : "Why refund? The buyer sees this, and can no longer read it.")?.trim();
+                        if (why) act(p.id, () => rpc("admin_refund_document", { _request: p.id, _note: why }));
+                      }}
+                    >
+                      <RotateCcw aria-hidden />
+                      {locale === "bn" ? "টাকা ফেরত দিন" : "Refund"}
+                    </Button>
+                  )}
                   {p.status === "refund_due" && (
                     <Button variant="premium" disabled={busy === p.id} onClick={() => act(p.id, () => adminMarkRefunded(p.id))}>
                       <RotateCcw aria-hidden />

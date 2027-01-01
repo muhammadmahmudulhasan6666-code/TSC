@@ -145,9 +145,13 @@ export const MIGRATIONS: string[][] = [
     "CREATE TABLE login_codes (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, code_hash TEXT NOT NULL, purpose TEXT NOT NULL, device TEXT NOT NULL, tries INTEGER NOT NULL, expires_at TEXT NOT NULL)",
   ],
   [
-    // জ্ঞান পিপাসা: a note written on request.
-    "CREATE TABLE note_requests (id TEXT PRIMARY KEY, no INTEGER NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, topic TEXT NOT NULL, kinds TEXT NOT NULL, level TEXT, subject TEXT, exam TEXT, need_by TEXT, size TEXT, details TEXT, photo_key TEXT, status TEXT NOT NULL CHECK (status IN ('new', 'working', 'ready', 'paid', 'declined', 'dropped', 'refunded')), due_on TEXT, reason TEXT, message TEXT, file_key TEXT, preview_key TEXT, pages INTEGER, preview_pages INTEGER, price_bdt INTEGER, payment_id TEXT, ready_at TEXT, paid_at TEXT, downloads INTEGER NOT NULL, rating INTEGER, comment TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    // জ্ঞান পিপাসা: a note written on request and published in MyNotes. `house` marks TSC's own notes: no writer's share.
+    "CREATE TABLE note_requests (id TEXT PRIMARY KEY, no INTEGER NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, topic TEXT NOT NULL, kinds TEXT NOT NULL, level TEXT, subject TEXT, exam TEXT, need_by TEXT, size TEXT, details TEXT, photo_key TEXT, phone TEXT NOT NULL, agreed_at TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('new', 'working', 'published', 'declined', 'dropped')), due_on TEXT, reason TEXT, note_id TEXT REFERENCES notes (id) ON DELETE SET NULL, published_at TEXT, link_sent_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX note_requests_user ON note_requests (user_id, no)",
-    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('custom_note', 'student', 'জ্ঞান পিপাসা: আপনার জন্য তৈরি নোট', 'Knowledge Thirst: a note made for you', 0, NULL, 0, 91, '2027-01-01T12:00:00.000Z')",
+    "ALTER TABLE notes ADD COLUMN house INTEGER NOT NULL DEFAULT 0",
+    // The in-site reader: where the shuffled pages of a paid PDF are.
+    "CREATE TABLE reader_docs (src TEXT PRIMARY KEY, key TEXT NOT NULL, seed TEXT NOT NULL, pages TEXT NOT NULL, made_at TEXT NOT NULL)",
+    // Answers counted from big tables, so that no visitor makes the server read thousands of rows (Db.keep).
+    "CREATE TABLE kept (name TEXT PRIMARY KEY, tbl TEXT NOT NULL, v TEXT NOT NULL)",
   ],
 ];

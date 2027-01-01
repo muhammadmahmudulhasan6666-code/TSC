@@ -1,6 +1,6 @@
 // Browser uploads to /api/upload (Pages Function → R2). Images are resized and converted to WebP first.
 
-export type UploadKind = "avatar" | "teaching" | "video" | "community" | "material" | "brand" | "document" | "ask" | "payment" | "note" | "preview" | "question";
+export type UploadKind = "avatar" | "teaching" | "video" | "community" | "material" | "brand" | "document" | "ask" | "payment" | "note" | "preview" | "pages" | "question";
 
 const MAX_DIM: Partial<Record<UploadKind, number>> = { avatar: 480, teaching: 1600, community: 1600, payment: 1600, ask: 2000, document: 2200, brand: 800 };
 
@@ -37,7 +37,7 @@ export async function privateFileUrl(key: string): Promise<string> {
 
 export const publicMediaUrl = (key: string) => `https://media.tscmmh.bd/${key}`;
 
-/** MyNotes: fetches the buyer-watermarked PDF and returns a temporary object URL. */
+/** A free note, or a writer's and an admin's own look at a file. Sold notes open at /read/<code>. */
 export async function noteFileUrl(code: string): Promise<string> {
   const res = await fetch(`/api/note?code=${encodeURIComponent(code)}`);
   if (!res.ok) throw new Error(`note ${res.status}`);

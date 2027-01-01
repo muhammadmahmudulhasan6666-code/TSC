@@ -225,6 +225,30 @@ export const PAGES: Record<string, Bi> = {
       ],
     },
   },
+  credits: {
+    bn: {
+      title: "কৃতজ্ঞতা আর সূত্র | TSC",
+      description: "TSC MCQ-র প্রশ্নের কোন অংশ কোথা থেকে এসেছে।",
+      eyebrow: "সূত্র",
+      lead: "যাদের খোলা কাজ আমাদের সাহায্য করেছে, তাদের নাম এখানে।",
+      updated: "২০২৭-০১-০১",
+      blocks: [
+        { h: "Medical, Dental আর AFMC ভর্তি পরীক্ষার প্রশ্ন", p: "প্রশ্ন আর option-গুলো BanglaMedQA dataset থেকে নেওয়া, তৈরি করেছেন Ajwad Abrar ও তাঁর সহকর্মীরা (huggingface.co/datasets/ajwad-abrar/BanglaMedQA)। License: CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)। আমরা কিছু প্রশ্ন বাদ দিয়েছি, উত্তর আবার মিলিয়েছি, option-এর ক্রম বদলেছি আর ব্যাখ্যা ও MMH Trick নিজেরা লিখেছি। প্রশ্ন আর option ওই একই license-এ খোলা থাকছে, ব্যাখ্যা আর MMH Trick TSC-র নিজের লেখা।" },
+        { h: "ভুল চোখে পড়লে", p: "tsc.mmh.bd@gmail.com-এ জানান, আমরা মিলিয়ে ঠিক করে দেব।" },
+      ],
+    },
+    en: {
+      title: "Credits and sources | TSC",
+      description: "Where parts of the TSC MCQ questions come from.",
+      eyebrow: "Sources",
+      lead: "The open work that helped us, by name.",
+      updated: "2027-01-01",
+      blocks: [
+        { h: "Medical, dental and AFMC admission questions", p: "The questions and options come from the BanglaMedQA dataset by Ajwad Abrar and colleagues (huggingface.co/datasets/ajwad-abrar/BanglaMedQA). License: CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). We left some out, checked the answers again, reordered the options and wrote the solutions and MMH Tricks ourselves. The questions and options stay open under that same license; the solutions and MMH Tricks are TSC's own writing." },
+        { h: "Seen a mistake?", p: "Email tsc.mmh.bd@gmail.com and we will check and correct it." },
+      ],
+    },
+  },
   "privacy-policy": {
     bn: {
       title: "Privacy Policy | TSC",
@@ -263,7 +287,7 @@ export const PAGES: Record<string, Bi> = {
       blocks: [
         { h: "নম্বর Unlock", p: "Teacher Reject করলে বা ৭২ ঘণ্টার মধ্যে উত্তর না দিলে পুরো টাকা ফেরত। Accept হওয়ার পর ৭ দিনের মধ্যে নম্বর ভুল বা বন্ধ বলে জানালে TSC যাচাই করে পুরো টাকা ফেরত দেয়। নম্বর ঠিক থাকলে Accept-এর পর ফেরত নেই।" },
         { h: "Smart Match", p: "Payment-এর পর TSC কোনো teacher প্রস্তাব করতে না পারলে পুরো টাকা ফেরত। প্রস্তাবের পর ফেরতযোগ্য নয় (একবার free replacement আছে)।" },
-        { h: "MathSprint", p: "পরীক্ষা free। ঐচ্ছিক বই Preparation Companion download করার পর ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয়।" },
+        { h: "MathSprint", p: "পরীক্ষা free। ঐচ্ছিক বই Preparation Companion খুলে যাওয়ার পর ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয়।" },
         { h: "জ্ঞান পিপাসা", p: "নোটের preview আর চূড়ান্ত দাম আগে দেখানো হয়, তার আগে কোনো টাকা নেওয়া হয় না। কেনার পর ফাইল না খুললে বা নোটে ভুল থাকলে বিনা খরচে ঠিক করে দিই, ঠিক করতে না পারলে পুরো টাকা ফেরত।" },
         { h: "Recorded course, MyNotes, Boost, Portfolio", p: "Digital পণ্য বা চালু হওয়া সেবা ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয়। তখন ঠিক করে দেওয়া বা ফেরত।" },
         { h: "কীভাবে ফেরত পাবেন", p: "যে bKash নম্বর থেকে পাঠিয়েছিলেন সেখানেই ফেরত পাঠানো হয়, সাধারণত ৩ কার্যদিবসের মধ্যে।" },
@@ -278,7 +302,7 @@ export const PAGES: Record<string, Bi> = {
       blocks: [
         { h: "Number unlock", p: "Full refund if the teacher declines or doesn't reply within 72 hours. If the number turns out to be wrong or switched off, report it within 7 days of acceptance: TSC checks it and refunds you in full. If the number works, it isn't refundable once accepted." },
         { h: "Smart Match", p: "Full refund if TSC can't propose any teacher after payment. Not refundable once a teacher is proposed (one free replacement included)." },
-        { h: "MathSprint", p: "The exam is free. The optional Preparation Companion isn't refundable once delivered, unless the file is broken or wrong." },
+        { h: "MathSprint", p: "The exam is free. The optional Preparation Companion isn't refundable once it has opened for you, unless the file is broken or wrong." },
         { h: "Knowledge Thirst", p: "You see a preview and the final price before paying anything. If the file does not open or the note has a mistake we correct it free, and refund you in full if we cannot." },
         { h: "Recorded courses, MyNotes, Boost, Portfolio", p: "Digital goods and started services aren't refundable unless the file is broken or wrong, then we fix it or refund you." },
         { h: "How refunds are paid", p: "To the same bKash number you paid from, usually within 3 working days." },

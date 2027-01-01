@@ -29,7 +29,9 @@ beforeAll(() => {
 it("approved questions become exams of ten, each question once", () => {
   expect(core.tx(admin, (c: any) => buildTests(c, "physics"))).toBe(4);
   expect(core.tx(admin, (c: any) => buildTests(c, "physics"))).toBe(0);
+  const idx = as(null, "mcq_index").filter((r: any) => r.subject === "physics");
   const s = as(null, "mcq_subject", { _subject: "physics" });
+  expect(idx.map((r: any) => [r.topic, r.tests])).toEqual(s.topics.map((t: any) => [t.topic, t.tests.length]));
   expect(s.topics.map((t: any) => [t.topic, t.tests.length]).sort()).toEqual([["আলো", 2], ["মিশ্র", 2]].sort());
   set = s.topics.flatMap((t: any) => t.tests.map((x: any) => x.id));
   const q = core.raw.prepare("SELECT paper FROM mcq_tests").all().flatMap((r: any) => JSON.parse(r.paper));
@@ -130,4 +132,12 @@ it("a goal mixes its subjects by recipe and never repeats a question", () => {
   expect(papers.map((p: string[]) => p.length)).toEqual([10, 10]);
   expect(new Set(papers.flat()).size).toBe(20);
   expect(papers.flat().some((q: string) => q.startsWith("held"))).toBe(false);
+});
+
+it("keeps the questions of a real paper together, by year, subject and board", () => {
+  const add = (n: number, subject: string, year: string) => core.tx(null, (c: any) => { for (let i = 0; i < n; i++) c.db.insert("quiz_questions", { id: `${year}-${subject}-${i}`, subject, topic: "x", q: `${year} ${i}`, options: '["a","b","c","d"]', answer: 0, explain: "", level: "M", year, review: "ok", is_active: 1, created_at: c.db.now }); buildTests(c, subject); });
+  add(20, "chemistry", "DU-A 22-23"); add(12, "biology", "SSC Dhaka 2019");
+  const idx = as(null, "mcq_index");
+  expect(idx.find((r: any) => r.topic === "DU-A 22-23")).toEqual({ subject: "admission", topic: "DU-A 22-23", kind: "past", tests: 2, of: { chemistry: 2 } });
+  expect(idx.find((r: any) => r.topic === "SSC Dhaka 2019")).toMatchObject({ subject: "biology", kind: "past", tests: 1 });
 });

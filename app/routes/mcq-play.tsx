@@ -1,6 +1,6 @@
 import { ArrowLeft, CheckCircle2, Clock, Flag, Loader2, Lock, Play, Send, Share2, Trophy, XCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { leagueText } from "~/content/league";
 import { mcqText, ordinal } from "~/content/mcq";
@@ -28,7 +28,7 @@ const KEEP = "tsc-mcq-";
 export default function McqPlay() {
   const { locale, href } = useLocale();
   const x = mcqText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale);
-  const { test = "" } = useParams();
+  const { test = "" } = useParams(), go = useNavigate(), where = useLocation();
   const [sp, setSp] = useSearchParams();
   const result = sp.get("r");
   const { me } = useRequireAuth();
@@ -50,7 +50,11 @@ export default function McqPlay() {
     setLeft(null);
     setS(r);
   };
-  const no = (e: unknown) => setBad((e as { code?: string }).code ?? "");
+  const no = (e: unknown) => {
+    const code = (e as { code?: string }).code ?? "";
+    if (code === "TS429") return void go(href(`/mcq/premium?want=${test}`), { replace: true, state: where.state }); // the free ones of today are taken
+    setBad(code);
+  };
   useEffect(() => {
     if (!me) return;
     setS(null); setBad(null);
@@ -105,10 +109,10 @@ export default function McqPlay() {
   const back = <Link to={href(s && s.test ? `/mcq/s/${s.subject}` : "/mcq")} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-bold text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden />{s?.test ? names[s.subject]?.[1] : x.back}</Link>;
   if (!me) return <div className="min-h-[60svh]" aria-busy="true" />;
   if (bad !== null) {
-    const stop = bad === "TS429" || bad === "TS402";
+    const stop = bad === "TS402";
     return (
       <div className="container-page grid min-h-[60svh] max-w-2xl grid-cols-1 content-center gap-6 py-10">
-        <div className="text-center"><h1 className="text-3xl">{bad === "TS429" ? x.usedUp : bad === "TS402" ? x.needPrem : test === "wrong" ? x.wrongNone : x.gone}</h1>{bad === "TS429" && <p className="mx-auto mt-2 max-w-md text-muted">{x.usedBody}</p>}</div>
+        <div className="text-center"><h1 className="text-3xl">{bad === "TS402" ? x.needPrem : test === "wrong" ? x.wrongNone : x.gone}</h1></div>
         {stop && home?.price != null && <Premium price={home.price} me={home.me} />}
         <div className="flex flex-wrap items-center justify-center gap-3">{back}{stop && <Button variant="secondary" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>}</div>
       </div>

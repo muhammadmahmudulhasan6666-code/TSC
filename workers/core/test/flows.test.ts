@@ -277,7 +277,8 @@ describe("MyNotes", () => {
     const b = rpc(student, "buy_note", { _note: note.id });
     expect(rpc(student, "note_download_info", { _code: note.code })).toBeNull();
     pay(student, b.payment_request_id);
-    expect(rpc(student, "note_download_info", { _code: note.code }).key).toBe(key);
+    expect(rpc(student, "note_download_info", { _code: note.code })).toBeNull(); // paid notes never leave as a file
+    expect(rpc(student, "reader_open", { _doc: note.code })).toMatchObject({ title: "Vector", ready: false });
     expect(rpc(teacher, "seller_dashboard").balance).toBe(140);
     expect(code(() => rpc(teacher, "request_payout", { _amount: 150, _method: "bkash", _number: "01711111111" }))).toBe("TS422");
     rpc(teacher, "request_payout", { _amount: 140, _method: "bkash", _number: "01711111111" });
@@ -358,8 +359,9 @@ describe("MathSprint", () => {
     expect(rpc(student, "can_read_file", { _key: key })).toBe(false);
     pay(student, p.payment_request_id);
     expect(state()).toMatchObject({ status: "paid", pay: null });
-    expect(rpc(student, "can_read_file", { _key: key })).toBe(true);
-    expect(rpc(student, "can_read_file", { _key: "companions/math-mid.pdf" })).toBe(false);
+    expect(rpc(student, "can_read_file", { _key: key })).toBe(false); // the file stays shut; the reader opens
+    expect(rpc(student, "reader_open", { _doc: "B-math-senior" })).toMatchObject({ ready: false });
+    expect(code(() => rpc(student, "reader_open", { _doc: "B-math-mid" }))).toBe("TS403");
     expect(rpc(teacher, "can_read_file", { _key: key })).toBe(false);
     expect(code(() => rpc(student, "companion_buy", { _book: "math-senior" }))).toBe("TS409");
   });

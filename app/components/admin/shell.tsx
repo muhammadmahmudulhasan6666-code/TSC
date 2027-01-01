@@ -1,3 +1,4 @@
+import { PageMaker } from "./page-maker";
 import { Lightbulb, 
   BadgeCheck, Bell, BookOpen, Calculator, ChevronRight, CreditCard, Headphones, History, LayoutDashboard, GraduationCap, LineChart,
   Activity, Gift, HeartPulse, IdCard, Mail, Megaphone, Menu, MessageCircle, Phone, PlayCircle, Search, Settings, ShieldCheck, Star, Trophy, Users, X, Zap,
@@ -272,7 +273,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0"><PageMaker />{children}</div>
     </div>
   );
 }

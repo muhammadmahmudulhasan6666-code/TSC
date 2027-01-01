@@ -101,7 +101,7 @@ export const courses: Record<string, (c: Ctx, a: any) => any> = {
     // The teacher and the admin can look at the version that waits.
     if (a._next === true && l.changes && (x.teacher_id === c.uid || isAdmin(c))) l = { ...l, ...l.changes } as Row;
     if (!l.file_key) return null;
-    return { key: l.file_key, kind: l.kind, code: x.code, title: l.title, tsc_id: tscIdOf(c, c.uid), email: l.kind === "pdf" ? c.db.val("SELECT email FROM auth_users WHERE id = ?", c.uid) : null };
+    return { key: l.file_key, own: x.teacher_id === c.uid || isAdmin(c), kind: l.kind, code: x.code, title: l.title, tsc_id: tscIdOf(c, c.uid), email: l.kind === "pdf" ? c.db.val("SELECT email FROM auth_users WHERE id = ?", c.uid) : null };
   },
   course_progress(c, a) {
     const s = c.db.get("course_seen", { user_id: mustLogin(c), lesson_id: str(a._lesson) });

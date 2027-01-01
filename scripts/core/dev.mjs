@@ -45,8 +45,8 @@ const tx = (uid, f) => {
 for (const { subject } of raw.prepare("SELECT DISTINCT subject FROM quiz_questions WHERE is_active AND subject NOT IN (SELECT subject FROM mcq_tests)").all()) tx(null, (c) => buildTests(c, subject));
 const hash = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4", "video/webm": "webm" };
-const PRIVATE = new Set(["document", "ask", "payment", "note", "question", "course"]);
-const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", ask: "documents", preview: "note-previews", payment: "payments", note: "notes", question: "mathsprint", course: "courses" };
+const PRIVATE = new Set(["document", "ask", "payment", "note", "question", "course", "pages"]);
+const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", ask: "documents", preview: "note-previews", payment: "payments", note: "notes", question: "mathsprint", pages: "reader", course: "courses" };
 
 http.createServer(async (q, r) => {
   const url = new URL(q.url, "http://localhost"), send = (d, status = 200, h = {}) => { r.writeHead(status, { "content-type": "application/json", ...h }); r.end(noEmoji(JSON.stringify(d ?? null))); };
@@ -73,6 +73,13 @@ http.createServer(async (q, r) => {
       if (!d) return send({ error: "forbidden" }, 403);
       const f = path.join(FILES, d.key), blank = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>";
       return r.writeHead(200, { "content-type": "application/pdf" }), r.end(fs.existsSync(f) ? fs.readFileSync(f) : blank);
+    }
+    if (p === "/api/page") { // the same gate as functions/api: only the reader itself
+      const v = (k) => url.searchParams.get(k), dest = q.headers["sec-fetch-dest"];
+      if ((dest && dest !== "empty") || q.headers["x-tsc-reader"] !== "1") return send({ error: "read this inside TSC" }, 403);
+      const d = as((c) => call(c, "reader_page", { _doc: v("doc"), _n: Number(v("n")), _lease: v("lease"), _next: v("next") === "1" }));
+      if (d.slow) return send({ code: "TS429" }, 429);
+      return r.writeHead(200, { "content-type": "application/octet-stream", "x-place": d.place.join("."), "cache-control": "private, no-store" }), r.end(fs.readFileSync(path.join(FILES, d.key)).subarray(d.from, d.from + d.length));
     }
     if (p === "/api/dev/jobs") return JOBS.forEach(([, j]) => tx(null, j)), send(true);
     if (p === "/api/auth/me") return send(me ? as(whoAmI) : null);
@@ -107,9 +114,10 @@ http.createServer(async (q, r) => {
       const d = as((c) => call(c, "course_file", { _lesson: url.searchParams.get("id"), _next: url.searchParams.get("next") === "1" }));
       if (!d) return send({ error: "forbidden" }, 403);
       const f = path.join(FILES, d.key);
+      if (d.kind === "pdf" && !d.own) return send({ error: "read this inside TSC" }, 403);
       if (!fs.existsSync(f)) return send({ error: "not found" }, 404);
-      const size = fs.statSync(f).size, m = q.headers.range?.match(/bytes=(\d*)-(\d*)/), from = m ? Number(m[1] || 0) : 0, to = m?.[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
-      r.writeHead(m ? 206 : 200, { "content-type": d.kind === "pdf" ? "application/pdf" : f.endsWith(".webm") ? "video/webm" : "video/mp4", "accept-ranges": "bytes", "content-length": to - from + 1, ...(m ? { "content-range": `bytes ${from}-${to}/${size}` } : {}) });
+      const size = fs.statSync(f).size, m = q.headers.range?.match(/bytes=(\d*)-(\d*)/), from = m ? Number(m[1] || 0) : 0, to = Math.min(m?.[2] ? Number(m[2]) : size - 1, from + (4 << 20) - 1, size - 1);
+      r.writeHead(206, { "content-type": d.kind === "pdf" ? "application/pdf" : f.endsWith(".webm") ? "video/webm" : "video/mp4", "accept-ranges": "bytes", "content-length": to - from + 1, "content-range": `bytes ${from}-${to}/${size}` });
       return void fs.createReadStream(f, { start: from, end: to }).pipe(r);
     }
     if (p === "/api/file") {

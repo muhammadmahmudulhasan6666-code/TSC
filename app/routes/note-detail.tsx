@@ -108,7 +108,9 @@ export default function NoteDetail() {
             </div>
             <div className="grid gap-2 sm:min-w-56">
               {!owned && <p className="tabular text-4xl font-bold text-primary">{free ? "Free" : formatTaka(n.price_bdt, locale)}</p>}
-              {owned ? (
+              {owned && !free ? (
+                <Button size="lg" asChild><Link to={href(`/read/${n.code}`)}><BookOpen aria-hidden />{x.read}</Link></Button>
+              ) : owned ? (
                 <Button size="lg" onClick={read} disabled={busy}>
                   {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
                   {x.download}

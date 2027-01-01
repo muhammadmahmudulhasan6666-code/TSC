@@ -3,7 +3,8 @@
 //   GET  /api/live                 WebSocket that says when there is a new notification or message
 //   POST /api/upload?kind=<kind>   body = the file (raw), Content-Type = its MIME
 //   GET  /api/file?key=<key>       streams a private file when can_read_file allows it
-//   GET  /api/note?code=<code>     the bought note, stamped with the buyer's identity
+//   GET  /api/note?code=<code>     a free note as a PDF; sold ones open only page by page, below
+//   GET  /api/page?doc=&n=&lease=  one shuffled page of a sold document, for whoever may read it
 //   POST /api/video?size=&type=    opens a course video upload; PUT ?key=&id=&part= sends a part; POST ?key=&id=&done=1 closes it
 //   GET  /api/lesson?id=<lesson>   plays a course lesson for whoever may open it
 import { type Env, core, foreign, json, oops, reply, session } from "../_lib/core";
@@ -21,6 +22,7 @@ const KINDS: Record<string, Kind> = {
   payment: { private: true, max: 6 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "payments" },
   note: { private: true, max: 40 << 20, types: /^application\/pdf$/, folder: "notes" },
   preview: { private: false, max: 30 << 20, types: /^application\/pdf$/, folder: "note-previews" },
+  pages: { private: true, max: 90 << 20, types: /^application\/octet-stream$/, folder: "reader" },
   question: { private: true, max: 6 << 20, types: /^(image\/(jpeg|png|webp)|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document)$/, folder: "mathsprint" },
 };
 const EXT: Record<string, string> = {
@@ -37,6 +39,7 @@ function looksLike(type: string, b: Uint8Array): boolean {
     case "image/jpeg": return at(0, 0xff, 0xd8, 0xff);
     case "image/png": return at(0, 0x89, 0x50, 0x4e, 0x47);
     case "image/webp": return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "application/octet-stream": return ascii(0, "RIFF") && ascii(8, "WEBP"); // a bundle of pages starts with its first picture
     case "application/pdf": return ascii(0, "%PDF");
     case "video/mp4": case "video/quicktime": return ascii(4, "ftyp");
     case "video/webm": return at(0, 0x1a, 0x45, 0xdf, 0xa3);
@@ -98,7 +101,21 @@ async function note(req: Request, env: Env, url: URL) {
   const info = await core(env, req).rpc(me, "note_download_info", { _code: code });
   const d = info.data as { key?: string; title?: string; code?: string; email?: string; tsc_id?: string | null; name?: string | null; free?: boolean } | null;
   if (!d?.key) return json({ error: "forbidden" }, 403);
-  return stamped(env, d.key, d, d.code?.startsWith("KT") ? "Knowledge Thirst" : "MyNotes");
+  return stamped(env, d.key, d, "MyNotes");
+}
+
+/** One page for the in-site reader. Opened as an address, saved as a picture or fetched by another site it is of no use. */
+async function page(req: Request, env: Env, url: URL) {
+  const me = await session(req), q = (k: string) => url.searchParams.get(k), from = req.headers.get("sec-fetch-site"), to = req.headers.get("sec-fetch-dest");
+  if (!me) return json({ error: "login required" }, 401);
+  if ((from && from !== "same-origin") || (to && to !== "empty") || req.headers.get("x-tsc-reader") !== "1") return json({ error: "read this inside TSC" }, 403);
+  const r = await core(env, req).rpc(me, "reader_page", { _doc: q("doc"), _n: Number(q("n")), _lease: q("lease"), _next: q("next") === "1" });
+  if (r.error) return reply(r);
+  const d = r.data as { slow?: true; key: string; from: number; length: number; place: number[] };
+  if (d.slow) return json({ code: "TS429", message: "slow down" }, 429);
+  const obj = await env.PRIVATE_BUCKET.get(d.key, { range: { offset: d.from, length: d.length } });
+  if (!obj) return json({ error: "not found" }, 404);
+  return new Response(obj.body, { headers: { "content-type": "application/octet-stream", "x-place": d.place.join("."), "cache-control": "private, no-store", "x-content-type-options": "nosniff", "cross-origin-resource-policy": "same-origin" } });
 }
 
 /** Puts the reader's TSC ID and e-mail on every page of a private PDF. */
@@ -134,7 +151,7 @@ async function stamped(env: Env, key: string, d: { title?: string; code?: string
 }
 
 /** Course videos come in parts, so a weak connection only repeats the part that failed. */
-const PART = 16 << 20;
+const PART = 16 << 20, PIECE = 4 << 20;
 async function video(req: Request, env: Env, url: URL) {
   const me = await session(req), db = core(env, req), q = (k: string) => url.searchParams.get(k) ?? "";
   if (!me) return json({ error: "login required" }, 401);
@@ -170,12 +187,14 @@ async function video(req: Request, env: Env, url: URL) {
 async function lesson(req: Request, env: Env, url: URL) {
   const me = await session(req);
   if (!me) return json({ error: "login required" }, 401);
-  const d = (await core(env, req).rpc(me, "course_file", { _lesson: url.searchParams.get("id"), _next: url.searchParams.get("next") === "1" })).data as { key: string; kind: string; title: string; code: string; tsc_id: string | null; email: string } | null;
+  const d = (await core(env, req).rpc(me, "course_file", { _lesson: url.searchParams.get("id"), _next: url.searchParams.get("next") === "1" })).data as { key: string; own: boolean; kind: string; title: string; code: string; tsc_id: string | null; email: string } | null;
   if (!d) return json({ error: "forbidden" }, 403);
-  if (d.kind === "pdf") return stamped(env, d.key, d, "Course");
-  if (req.headers.get("sec-fetch-dest") === "document") return json({ error: "watch this inside TSC" }, 403);
-  const ranged = /^bytes=\d*-\d*$/.test(req.headers.get("range") ?? "");
-  const obj = await env.PRIVATE_BUCKET.get(d.key, ranged ? { range: req.headers } : undefined).catch(() => null);
+  if (d.kind === "pdf") return d.own ? stamped(env, d.key, d, "Course") : json({ error: "read this inside TSC" }, 403); // a student reads it at /read
+  const from0 = req.headers.get("sec-fetch-site"), dest = req.headers.get("sec-fetch-dest");
+  if ((from0 && from0 !== "same-origin") || (dest && dest !== "video")) return json({ error: "watch this inside TSC" }, 403);
+  // At most a few MB at a time, so one request never carries a whole lesson away. Players simply ask for the next piece.
+  const m = (req.headers.get("range") ?? "").match(/^bytes=(\d+)-(\d*)$/), at = m ? Number(m[1]) : 0;
+  const obj = await env.PRIVATE_BUCKET.get(d.key, { range: { offset: at, length: Math.min(m?.[2] ? Number(m[2]) - at + 1 : PIECE, PIECE) } }).catch(() => null);
   if (!obj) return json({ error: "not found" }, 404);
   const h = new Headers();
   obj.writeHttpMetadata(h);
@@ -184,10 +203,8 @@ async function lesson(req: Request, env: Env, url: URL) {
   h.set("cache-control", "private, no-store");
   h.set("x-content-type-options", "nosniff");
   h.set("content-disposition", "inline");
-  const r = obj.range as { offset?: number; length?: number; suffix?: number } | undefined;
-  if (!ranged || !r) return h.set("content-length", String(obj.size)), new Response(obj.body, { headers: h });
-  const from = r.suffix !== undefined ? Math.max(0, obj.size - r.suffix) : (r.offset ?? 0), n = r.length ?? obj.size - from;
-  h.set("content-range", `bytes ${from}-${from + n - 1}/${obj.size}`);
+  const n = (obj.range as { length?: number } | undefined)?.length ?? Math.min(PIECE, obj.size - at);
+  h.set("content-range", `bytes ${at}-${at + n - 1}/${obj.size}`);
   h.set("content-length", String(n));
   return new Response(obj.body, { status: 206, headers: h });
 }
@@ -219,6 +236,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     if (url.pathname === "/api/upload" && request.method === "POST") return await upload(request, env, url);
     if (url.pathname === "/api/file" && request.method === "GET") return await file(request, env, url);
     if (url.pathname === "/api/note" && request.method === "GET") return await note(request, env, url);
+    if (url.pathname === "/api/page" && request.method === "GET") return await page(request, env, url);
     if (url.pathname === "/api/video" && (request.method === "POST" || request.method === "PUT")) return await video(request, env, url);
     if (url.pathname === "/api/lesson" && request.method === "GET") return await lesson(request, env, url);
     return json({ error: "not found" }, 404);

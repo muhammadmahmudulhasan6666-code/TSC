@@ -80,6 +80,9 @@ const dec = (r: Row): Row => {
   return r;
 };
 
+/** Tables with thousands of rows that seldom change: what is counted from them is kept in `kept` (see Db.keep). */
+const BIG = new Set(["quiz_questions", "mcq_tests"]);
+
 export class Db {
   sql: Sql;
   now = new Date().toISOString();
@@ -187,13 +190,16 @@ export class Db {
   private kept = new Map<string, { key: string; at: number; v: unknown }>();
   /** Keeps an answer that reads a whole table until that table changes (ten minutes at most). The host counts every row read. One answer per name. */
   keep<V>(name: string, table: string, args: string, f: () => V): V {
-    const key = `${this.ver[table] ?? 0}|${args}`, have = this.kept.get(name);
+    const key = `${this.ver[table] ?? 0}|${args}`, have = this.kept.get(name), big = BIG.has(table) && !args;
     if (have?.key === key && Date.now() - have.at < 6e5) return have.v as V;
-    const v = f();
+    // An idle object is put to sleep and forgets its memory, so answers from big tables are written down too: one row to read instead of thousands.
+    const old = big ? this.sql.exec("SELECT v FROM kept WHERE name = ?", [name])[0] : undefined, v = old ? (JSON.parse(old.v as string) as V) : f();
+    if (big && !old) try { this.sql.exec("INSERT OR REPLACE INTO kept VALUES (?, ?, ?)", [name, table, JSON.stringify(v)]); } catch { /* too long, or today's writes are used up: memory only */ }
     this.kept.set(name, { key, at: Date.now(), v });
     return v;
   }
   bump(table: string) {
     this.ver[table] = (this.ver[table] ?? 0) + 1;
+    if (BIG.has(table)) this.sql.exec("DELETE FROM kept WHERE tbl = ?", [table]);
   }
 }

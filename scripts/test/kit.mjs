@@ -6,6 +6,8 @@ import { open } from "./chrome.mjs";
 export async function begin(slot) {
   const phone = process.argv[2] === "phone", n = slot + (phone ? 1 : 0), API = 8600 + n, SITE = 5500 + n, B = `http://127.0.0.1:${SITE}`, SHOTS = `${process.env.TEMP}/walk/journeys`;
   fs.mkdirSync(SHOTS, { recursive: true });
+  // A run that was cut off leaves its servers behind, with its own half-used data.
+  if (await fetch(`${B}/api/auth/me`).then(() => true, () => false)) throw new Error(`port ${SITE} is still taken by an older run; stop it first`);
   const kids = [spawn(process.execPath, ["scripts/core/dev.mjs", process.env.DUMP ?? ""].filter(Boolean), { env: { ...process.env, PORT: API }, stdio: ["ignore", "ignore", fs.openSync(`${SHOTS}/api-${n}.err`, "w")] }), spawn(process.execPath, ["scripts/test/serve.mjs", SITE, API], { stdio: "ignore" })];
   process.on("exit", () => kids.forEach((k) => k.kill()));
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${B}/api/auth/me`)).ok) break; } catch { /* starting */ } await new Promise((r) => setTimeout(r, 300)); }

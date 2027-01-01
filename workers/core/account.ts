@@ -1,5 +1,4 @@
 // Own profile, dashboard, uploads, messages, referrals, support.
-import { ownsBook } from "./companions.ts";
 import { pickSchool } from "./schools.ts";
 import type { Row } from "./db.ts";
 import { settingOr, tellAdmins } from "./control.ts";
@@ -196,7 +195,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
   register_upload(c, a) {
     const me = mustLogin(c), k = a._kind;
     if (String(a._key).split("/")[1] !== me) fail("bad key", "TS403");
-    if (k === "question" || k === "preview") isAdmin(c) || fail("admin only", "TS403");
+    if (["question", "preview", "pages"].includes(k)) isAdmin(c) || fail("admin only", "TS403");
     if (["material", "video", "teaching", "brand", "course"].includes(k) && !hasRole(c, me, "teacher") && !isAdmin(c)) fail("teachers only", "TS403");
     if (c.db.count("media_files", ["owner_id = ? AND created_at > ?", me, ago(c, H)]) >= 60) fail("too many uploads", "TS429");
     c.db.insert("media_files", { key: a._key, owner_id: me, kind: k, mime: a._mime, size_bytes: a._size, is_private: !!a._private });
@@ -205,7 +204,7 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     const me = c.uid, D = c.db, key = String(a._key ?? "");
     if (!me) return false;
     if (isAdmin(c)) return true;
-    if (key.startsWith("companions/")) return ownsBook(c, key);
+    if (/^(companions|reader)\//.test(key)) return false; // sold pages open only in the reader
     if (key.startsWith("mathsprint/")) {
       const at = D.find("ms_attempts", { user_id: me, status: "in_progress" });
       if (at.some((x) => x.paper[x.current_index] && D.has("ms_questions", { id: x.paper[x.current_index], image_key: key }))) return true;

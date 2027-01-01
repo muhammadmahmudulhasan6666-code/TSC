@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { courseText } from "~/content/courses";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
-import { type Course, type Lesson, getCourse, lessonUrl, openLesson, saveProgress } from "~/lib/courses";
+import { type Course, type Lesson, getCourse, openLesson, saveProgress } from "~/lib/courses";
 import { formatNumber } from "~/lib/format";
 import { CoursePlayer, YouTube } from "~/components/courses/player";
 import { Button } from "~/components/ui/button";
@@ -16,7 +16,7 @@ export const meta = () => [{ title: "Course | TSC" }, { name: "robots", content:
 
 export default function Learn() {
   const { t, locale, href } = useLocale(), x = courseText(locale), n = (v: number) => formatNumber(v, locale), { code = "" } = useParams(), [q] = useSearchParams(), { me, ready } = useAuth(), navigate = useNavigate(), id = q.get("l");
-  const [c, setC] = useState<Course | null | undefined>(), [open, setOpen] = useState<(Lesson & { stamp: string }) | null>(null), [busy, setBusy] = useState(false);
+  const [c, setC] = useState<Course | null | undefined>(), [open, setOpen] = useState<(Lesson & { stamp: string }) | null>(null);
   useEffect(() => {
     if (ready) getCourse(code).then(setC, () => setC(null));
   }, [code, me, ready]);
@@ -35,22 +35,6 @@ export default function Learn() {
     saveProgress(l.id, seconds, end).catch(() => {});
     if (end && !l.done) setC({ ...c, items: c.items.map((v) => (v.id === l.id ? { ...v, done: true } : v)) });
   };
-  async function pdf() {
-    const w = window.open("", "_blank");
-    setBusy(true);
-    try {
-      const r = await fetch(lessonUrl(l!.id));
-      if (!r.ok) throw r;
-      const u = URL.createObjectURL(await r.blob());
-      if (w) w.location.href = u;
-      else window.location.href = u;
-      mark(0, true);
-    } catch {
-      w?.close();
-      toast.error(t.auth.genericError);
-    }
-    setBusy(false);
-  }
   return (
     <div className="container-page grid grid-cols-1 gap-5 pb-28 pt-5 lg:grid-cols-[1fr_360px] lg:items-start [&>*]:min-w-0">
       <div className="grid gap-4">
@@ -62,7 +46,7 @@ export default function Learn() {
           </div>
         ) : !open || open.id !== l.id ? <div className="grid aspect-video place-items-center rounded-[22px] bg-black text-white"><Loader2 className="size-9 animate-spin" aria-hidden /></div>
           : l.kind === "youtube" ? <YouTube id={open.video_id!} title={l.title} />
-          : l.kind === "pdf" ? <Card tint="gold"><CardBody className="grid justify-items-center gap-3 py-12 text-center"><FileText className="size-12 text-primary" aria-hidden /><p className="text-muted">{x.pdfBody}</p><Button size="lg" onClick={pdf} disabled={busy}>{busy ? <Loader2 className="animate-spin" aria-hidden /> : <FileText aria-hidden />}{x.openPdf}</Button></CardBody></Card>
+          : l.kind === "pdf" ? <Card tint="gold"><CardBody className="grid justify-items-center gap-3 py-12 text-center"><FileText className="size-12 text-primary" aria-hidden /><p className="text-muted">{x.pdfBody}</p><Button size="lg" asChild><Link to={href(`/read/L-${l.id}`)} onClick={() => mark(0, true)}><FileText aria-hidden />{x.openPdf}</Link></Button></CardBody></Card>
           : <CoursePlayer key={l.id} id={l.id} stamp={open.stamp} start={open.at} onTime={mark} onEnd={() => next?.open && navigate(to(next))} />}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0"><p className="text-sm font-bold text-primary">{l.module}</p><h1 className="text-2xl [overflow-wrap:anywhere] sm:text-3xl">{l.title}</h1></div>

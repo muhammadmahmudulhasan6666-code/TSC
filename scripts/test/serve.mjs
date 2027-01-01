@@ -5,7 +5,7 @@ import http from "node:http";
 import path from "node:path";
 
 const [port, api] = process.argv.slice(2).map(Number), ROOT = path.resolve("build/client");
-const TYPE = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", webp: "image/webp", ico: "image/x-icon", woff2: "font/woff2", webmanifest: "application/manifest+json", xml: "application/xml", txt: "text/plain", data: "text/x-script" };
+const TYPE = { html: "text/html; charset=utf-8", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", webp: "image/webp", ico: "image/x-icon", woff2: "font/woff2", webmanifest: "application/manifest+json", xml: "application/xml", txt: "text/plain", data: "text/x-script" };
 const rules = fs.readFileSync(path.join(ROOT, "_redirects"), "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#")).map((l) => {
   const [from, to, code] = l.trim().split(/\s+/);
   return { re: new RegExp(`^${from.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "(?<splat>.*)").replace(/:(\w+)/g, "(?<$1>[^/]+)")}$`), to, code: Number(code ?? 302) };

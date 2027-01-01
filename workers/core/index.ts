@@ -5,7 +5,7 @@ import { DurableObject } from "cloudflare:workers";
 import { JOBS, blocked, call, mail, openSession, resetUser, sessionUser, setPassword, signUp, startReset, strike, throttle, userByMail, whoAmI, EMAIL_OK } from "./app.ts";
 import { access, deviceName, nameDevice, needsCode, setTwoStep, signOut, startCode, takeCode } from "./access.ts";
 import { Db, type Row } from "./db.ts";
-import { type Round, checkDone, checkPrompt, checkRead, checkSettle, checkState, checkTake } from "./check.ts";
+import { type Round, checkDone, checkPrompt, checkRead, checkSettle, buildExams, checkState, checkTake } from "./check.ts";
 import { sendCode, sendLetter, sendNews, sendPush, sendReset } from "./deliver.ts";
 import { doneLetter, takeLetter } from "./support.ts";
 import { flag, guardPrompt, guardRead, guardTake } from "./guard.ts";
@@ -35,7 +35,7 @@ const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 /** Kept out of dumps and backups. */
 const SECRET = new Set(["sessions", "password_resets", "login_failures", "login_codes"]);
 /** Tables made by migrations.ts, on top of the generated schema. */
-const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts", "two_step", "note_requests"];
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts", "two_step", "note_requests", "reader_docs"];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -419,6 +419,12 @@ export class Core extends DurableObject<Env> {
     try { for (let i = 0; i < Math.min(p.rounds ?? 0, 4); i++) if (!(await this.solve())) break; } catch (e) { error = String(e); }
     return { ...this.tx(null, checkState), error, read: this.checkedBy.read };
   }
+  /** After questions were added by hand (scripts/core/ocean.mjs): exams out of them, and what it read. */
+  exams() {
+    const was = this.read, n = () => this.db.val<number>("SELECT count(*) FROM mcq_tests")!, before = n();
+    this.tx(null, buildExams);
+    return { before, now: n(), read: this.read - was };
+  }
   private async wakeForMail() {
     const due = this.tx(null, mailDue);
     if (due === null) return;
@@ -516,7 +522,7 @@ const same = async (a: string, b: string) => {
 };
 export default {
   async fetch(req: Request, env: Env) {
-    const url = new URL(req.url), op = url.pathname.match(/^\/ops\/(load|add|dump|stats|live|quiz)$/)?.[1];
+    const url = new URL(req.url), op = url.pathname.match(/^\/ops\/(load|add|dump|stats|live|quiz|exams)$/)?.[1];
     const name = url.searchParams.get("name") ?? "";
     if (!op || req.method !== "POST" || !env.OPS_KEY || !["main", "test"].includes(name) || !(await same(req.headers.get("x-ops-key") ?? "", env.OPS_KEY))) return new Response(null, { status: 404 });
     const core = env.CORE.get(env.CORE.idFromName(name), { locationHint: "apac" });
@@ -524,6 +530,7 @@ export default {
       if (op === "stats") return Response.json(await core.stats());
       if (op === "dump") return Response.json(await core.dump());
       if (op === "quiz") return Response.json(await core.quiz(await req.json()));
+      if (op === "exams") return Response.json(await core.exams());
       if (op === "live") return Response.json({ live: await core.goLive() });
       return Response.json(await core.load(await req.json(), op === "add" ? "add" : "fresh"));
     } catch (e) {

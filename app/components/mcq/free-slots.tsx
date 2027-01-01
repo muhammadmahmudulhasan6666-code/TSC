@@ -8,7 +8,7 @@ import type { McqHome } from "~/lib/mcq";
 import { Button } from "~/components/ui/button";
 
 /** Today's free exams as places to fill: the first thing a visitor sees that TSC gives away every day. */
-export function FreeSlots({ d, to = "/mcq#subjects" }: { d: McqHome | null; to?: string }) {
+export function FreeSlots({ d, to = "/mcq#find" }: { d: McqHome | null; to?: string }) {
   const { locale, href } = useLocale(), x = mcqText(locale), n = (v: number) => formatNumber(v, locale), k = d?.free_per_day ?? 3, used = Math.min(d?.me?.used ?? 0, k);
   if (!k || d?.me?.premium) return null;
   return (

@@ -18,6 +18,7 @@ interface Item {
   title: string;
   subject: string | null;
   pages: number | null;
+  price_bdt: number;
   paid_at: string | null;
   status: string;
   payment_request_id: string | null;
@@ -62,7 +63,9 @@ export default function MyLibrary() {
                   {it.code} {it.paid_at && `· ${formatDate(it.paid_at, locale, { dateStyle: "medium" })}`}
                 </span>
               </Link>
-              {it.status === "paid" ? (
+              {it.status === "paid" && it.price_bdt > 0 ? (
+                <Button size="sm" asChild><Link to={href(`/read/${it.code}`)}><BookOpen aria-hidden />{x.read}</Link></Button>
+              ) : it.status === "paid" ? (
                 <Button
                   size="sm"
                   disabled={busy === it.code}

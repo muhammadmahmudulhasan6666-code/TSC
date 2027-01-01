@@ -35,7 +35,7 @@ export const board: Record<string, (c: Ctx, a: any) => any> = {
     plain("stories", "success_stories");
     by("ambassadors", "ambassadors", [["pending", "wait", is("applied")], ["approved", "ok", is("active")], ["rejected", "no", is("rejected")]]);
     by("quiz", "quiz_questions", [["differs", "wait", "review = 'pending' AND checked = 'differs'"], ["checking", "idle", "review = 'pending' AND checked IS NOT 'differs'"], ["live", "ok", "is_active"], ["off", "no", "review = 'no'"]]);
-    by("knowledge", "note_requests", [["new", "wait", is("new")], ["working", "wait", is("working")], ["ready", "idle", is("ready")], ["paid", "ok", is("paid")], ["closed", "no", is("declined", "dropped", "refunded")]]);
+    by("knowledge", "note_requests", [["new", "wait", is("new")], ["working", "wait", is("working")], ["published", "ok", is("published")], ["closed", "no", is("declined", "dropped")]]);
     by("support", "support_requests", [["open", "wait", is("new", "in_progress")], ["resolved", "ok", is("resolved")], ["declined", "no", is("declined")]]);
     by("messages", "messages", [["unread", "wait", "NOT from_admin AND read_at IS NULL"], ["all", "idle", "1"]]);
     by("guard", "guard_flags", [["open", "wait", is("open")], ["done", "ok", "status <> 'open'"]]);
