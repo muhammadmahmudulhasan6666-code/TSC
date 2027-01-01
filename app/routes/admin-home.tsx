@@ -93,7 +93,7 @@ export default function AdminHome() {
   const board = useBoard(), open = useWaiting(board);
   const [feed, setFeed] = useState<Ev[] | null>(null);
   useEffect(() => {
-    const load = () => rpc<Ev[]>("admin_activity", { _limit: 6 }).then((r) => setFeed((r ?? []).slice(0, 6)));
+    const load = () => rpc<Ev[]>("admin_activity", { _limit: 6 }).then((r) => setFeed((r ?? []).slice(0, 6)), () => {});
     load();
     return onLive("notifications", load);
   }, []);

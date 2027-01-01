@@ -27,6 +27,8 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
+/** When they logged out: a private page still on screen just then leads home, not to the login page. */
+let left = 0;
 const AuthContext = createContext<AuthState>({ ready: false, me: null, refresh: async () => {}, signOut: async () => {} });
 
 const rank: Record<Role, number> = { super_admin: 4, admin: 3, teacher: 2, student: 1 };
@@ -65,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Dropping this device's notifications must never hold up the log-out itself.
     await Promise.race([import("./push").then((p) => p.pushOff()).catch(() => {}), new Promise((r) => setTimeout(r, 4e3))]);
     await auth.logout();
+    left = Date.now();
     setMe(null);
   }, []);
   return <AuthContext.Provider value={{ ready, me, refresh, signOut }}>{children}</AuthContext.Provider>;
@@ -105,7 +108,8 @@ export function useRequireAuth() {
   const { pathname, search } = useLocation();
   useEffect(() => {
     if (auth.ready && !auth.me) {
-      navigate(`${localizePath("/login", localeFromPath(pathname))}?next=${encodeURIComponent(pathname + search)}`, { replace: true });
+      const locale = localeFromPath(pathname);
+      navigate(Date.now() - left < 3e3 ? localizePath("/", locale) : `${localizePath("/login", locale)}?next=${encodeURIComponent(pathname + search)}`, { replace: true });
     }
   }, [auth.ready, auth.me, navigate, pathname, search]);
   return auth;

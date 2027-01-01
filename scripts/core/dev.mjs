@@ -10,7 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import { JOBS, call, openSession, signUp, sessionUser, whoAmI } from "../../workers/core/app.ts";
 import { Db } from "../../workers/core/db.ts";
 import { talkDone, talkTake } from "../../workers/core/talk.ts";
-import { access, setTwoStep, signOut } from "../../workers/core/access.ts";
+import { access, needsCode, setTwoStep, signOut } from "../../workers/core/access.ts";
 import { buildTests } from "../../workers/core/mcq.ts";
 import { COLS, readQuestions } from "./question-file.mjs";
 import { noEmoji } from "../../workers/core/plain.ts";
@@ -35,6 +35,7 @@ const MCQ = path.join(ROOT, "mcq-import.json");
 if (fs.existsSync(MCQ))
   for (const [t, { cols, rows }] of Object.entries(JSON.parse(fs.readFileSync(MCQ, "utf8")))) { const q = raw.prepare(`INSERT OR IGNORE INTO ${t} (${cols}) VALUES (${cols.map(() => "?")})`); for (const r of rows) q.run(...r); }
 raw.exec("COMMIT");
+const waiting = new Map(); // logins that still need the code
 let skew = 0; // /api/dev/jump moves this copy's clock, so a trial can be over and a Sprint can begin
 const tx = (uid, f) => {
   db.now = new Date(Date.now() + skew).toISOString();
@@ -65,8 +66,9 @@ http.createServer(async (q, r) => {
     if (p === "/api/dev/jump") return (skew = Date.parse(json().to) - Date.now()), send(true);
     if (p === "/api/auth/signup" || p === "/api/auth/login") {
       const b = json(), pass = `dev:${hash(String(b.password))}`, t = crypto.randomBytes(32).toString("hex"); // real passwords are hashed in functions/_lib; this copy has none
-      tx(null, (c) => openSession(c, hash(t), p.endsWith("signup") ? signUp(c, b, pass) : c.db.val("SELECT id FROM auth_users WHERE lower(email) = lower(?) AND encrypted_password = ?", b.email, pass) ?? (() => { throw Object.assign(new Error("wrong"), { code: "invalid_credentials" }); })()));
-      return send({ ok: true }, 200, { "set-cookie": `tsc_session=${t}; Path=/; HttpOnly` });
+      const who = tx(null, (c) => p.endsWith("signup") ? signUp(c, b, pass) : c.db.val("SELECT id FROM auth_users WHERE lower(email) = lower(?) AND encrypted_password = ?", b.email, pass) ?? (() => { throw Object.assign(new Error("wrong"), { code: "invalid_credentials" }); })()), later = tx(null, (c) => needsCode(c, who));
+      later ? waiting.set(hash(t), who) : tx(null, (c) => openSession(c, hash(t), who));
+      return send(later ? { code: true } : true, 200, { "set-cookie": `tsc_session=${t}; Path=/; HttpOnly` });
     }
     if (p === "/api/note") {
       const d = as((c) => call(c, "note_download_info", { _code: url.searchParams.get("code") }));
@@ -84,9 +86,16 @@ http.createServer(async (q, r) => {
     if (p === "/api/dev/jobs") return JOBS.forEach(([, j]) => tx(null, j)), send(true);
     if (p === "/api/auth/me") return send(me ? as(whoAmI) : null);
     if (p === "/api/auth/devices") return send(as((c) => { const b = json(); if (!c.uid) throw Object.assign(new Error("login required"), { code: "TS401" }); if (typeof b.out === "string") signOut(c, me, b.out === "all" ? null : b.out); return access(c, me); }));
-    if (p === "/api/auth/two-step") return json().code ? (as((c) => setTwoStep(c, json().on === true)), send(true)) : send({ code: true }); // no mail here: any code will do
+    // No mail here: the code is always 123456.
+    if (p === "/api/auth/two-step" && !json().code) return send({ code: true });
+    if (p === "/api/auth/two-step" || p === "/api/auth/code") {
+      if (json().code !== "123456") return send({ code: "wrong_code" }, 400);
+      if (p.endsWith("two-step")) return as((c) => setTwoStep(c, json().on === true)), send(true);
+      tx(null, (c) => openSession(c, me, waiting.get(me)));
+      return waiting.delete(me), send(true);
+    }
     if (p === "/api/auth/reset-check") return send(false);
-    if (p === "/api/auth/logout") return send(true, 200, { "set-cookie": "tsc_session=; Path=/; Max-Age=0" });
+    if (p === "/api/auth/logout") return tx(null, (c) => c.db.del("sessions", { token_hash: me })), send(true, 200, { "set-cookie": "tsc_session=; Path=/; Max-Age=0" });
     const fn = p.match(/^\/api\/rpc\/([a-z_]+)$/)?.[1];
     if (fn) {
       const out = as((c) => call(c, fn, json()));
