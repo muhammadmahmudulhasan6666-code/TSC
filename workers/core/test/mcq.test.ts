@@ -86,6 +86,13 @@ it("the mistake book holds what was wrong last time, until it is right", () => {
   as(me, "mcq_submit", { _id: w.id, _value: [0, 0] });
   expect(as(me, "mcq_home").me.wrong).toBe(0);
 });
+it("everyone sees their own mistakes with the right answer, without Premium", () => {
+  const m = as(two, "mcq_mistakes"), q = m.items[0];
+  expect(m.total).toBe(m.items.length);
+  if (q) expect([q.picked === q.answer, q.explain]).toEqual([false, "why"]);
+  expect(as(me, "mcq_mistakes").items.every((i: any) => i.picked !== i.answer)).toBe(true);
+  expect(() => as(null, "mcq_mistakes")).toThrow();
+});
 it("my own test needs Premium and follows my choice", () => {
   expect(() => as(two, "mcq_start", { _test: "build", _value: { n: 10 } })).toThrow(/premium/);
   const b = as(me, "mcq_start", { _test: "build", _value: { subject: "physics" } });

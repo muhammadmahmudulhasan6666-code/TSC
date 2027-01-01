@@ -161,6 +161,13 @@ export const mcq: Record<string, (c: Ctx, a: any) => any> = {
       items: exams.slice(from, from + 20).map((s) => { const v = votes(c, s.test_id); return { ...result(c, s), likes: v.likes, my_like: v.my_like, my_rating: v.my_rating }; }), more: exams.length > from + 20,
     };
   },
+  /** Everything I got wrong last time I met it, with the right answer and why. Free for everyone; taking them again as an exam is Premium. */
+  mcq_mistakes(c, a) {
+    mustLogin(c);
+    const done = mySets(c), all = wrongIds(done), from = Math.max(0, int(a._from) ?? 0), seen = new Map<string, { day: string; picked: number | null }>();
+    for (const s of done) { const picked = JSON.parse(s.picked); s.paper.forEach((q: string, i: number) => !seen.has(q) && seen.set(q, { day: s.day, picked: picked[i] ?? null })); }
+    return { total: all.length, premium: premium(c), more: all.length > from + 20, items: questions(c, all.slice(from, from + 20)).map((q) => ({ id: q.id, subject: q.subject, topic: q.topic, year: q.year, q: q.q, options: JSON.parse(q.options), answer: q.answer, explain: q.explain, ...seen.get(q.id) })) };
+  },
   /** A like or stars (1 to 5) for an exam I have finished. */
   mcq_vote(c, a) {
     const me = mustLogin(c), D = c.db, test = str(a._test) ?? "", key = { test_id: test, user_id: me };

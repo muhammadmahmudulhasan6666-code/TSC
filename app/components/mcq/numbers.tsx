@@ -52,7 +52,7 @@ export function McqNumbers({ d, short }: { d: McqHome; short?: boolean }) {
             </Link></li>
           ))}
         </ul>
-        {me.total > 0 && <Button variant="ghost" className="justify-self-start" asChild><Link to={href("/dashboard/mcq")}>{x.all}<ArrowRight aria-hidden /></Link></Button>}
+        {me.total > 0 && <div className="flex flex-wrap gap-2"><Button variant="ghost" asChild><Link to={href("/dashboard/mcq")}>{x.all}<ArrowRight aria-hidden /></Link></Button>{me.wrong > 0 && <Button variant="ghost" asChild><Link to={href("/dashboard/mcq?tab=wrong")}><NotebookPen aria-hidden />{x.wrongSee} ({n(me.wrong)})</Link></Button>}</div>}
       </CardBody></Card>
       {!short && me.premium && (
         <>

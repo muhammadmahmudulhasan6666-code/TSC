@@ -24,6 +24,8 @@ export const buildExam = (v: { subject: string | null; level: string | null; n: 
 export const openExam = (id: string) => call<McqPaper>("mcq_set", { _id: id });
 export const submitExam = (id: string, picks: (number | null)[]) => call<McqPaper>("mcq_submit", { _id: id, _value: picks });
 export const getHistory = (from = 0) => call<McqHistory>("mcq_history", { _from: from });
+export interface McqMistakes { total: number; premium: boolean; more: boolean; items: { id: string; subject: string; topic: string | null; year: string | null; q: string; options: string[]; answer: number; explain: string | null; day: string; picked: number | null }[] }
+export const getMistakes = (from = 0) => call<McqMistakes>("mcq_mistakes", { _from: from });
 export const voteExam = (test: string, v: { like?: boolean; rating?: number }) => call<McqVotes>("mcq_vote", { _test: test, _like: v.like ?? null, _rating: v.rating ?? null });
 export const buyPremium = () => call<{ payment_request_id: string }>("mcq_buy");
 
