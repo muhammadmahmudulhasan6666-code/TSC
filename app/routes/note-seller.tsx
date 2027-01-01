@@ -1,6 +1,7 @@
 import { ArrowLeft, BookOpen, ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import { useLocale } from "~/i18n";
 import { publicRpc } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
@@ -33,6 +34,7 @@ export default function NoteSeller() {
     <div className="container-page grid grid-cols-1 gap-6 pb-24 pt-6 sm:pt-10 [&>*]:min-w-0">
       <Link to={href("/mynotes")} className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-text/5">
         <ArrowLeft className="size-4" aria-hidden />
+        <MyNotesLogo size={28} />
         {x.notesTitle}
       </Link>
       <Card tint="violet">

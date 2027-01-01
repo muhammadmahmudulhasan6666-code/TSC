@@ -71,7 +71,7 @@ export const reader: Record<string, (c: Ctx, a: any) => any> = {
     mustAdmin(c);
     const D = c.db, have = new Set(D.all("SELECT src FROM reader_docs").map((r) => r.src));
     return [
-      ...D.all("SELECT code, title, full_key AS src FROM notes WHERE full_key IS NOT NULL AND price_bdt > 0 AND status IN ('live', 'takedown') ORDER BY created_at DESC").map((n) => ({ doc: n.code, title: n.title, src: n.src })),
+      ...D.all("SELECT id, code, title, full_key AS src, preview_url FROM notes WHERE full_key IS NOT NULL AND price_bdt > 0 AND status IN ('live', 'takedown') ORDER BY created_at DESC").map((n) => ({ doc: n.code, title: n.title, src: n.src, ...(String(n.preview_url).includes("/v2-centered") && { preview: n.id }) })),
       ...Object.entries(BOOKS).filter(([, p]) => D.has("service_prices", { code: p, is_active: true })).map(([b]) => ({ doc: `B-${b}`, title: `Companion ${b}`, src: bookKey(b) })),
       ...D.all("SELECT id, title, file_key AS src FROM course_lessons WHERE kind = 'pdf' AND status = 'live' AND file_key IS NOT NULL").map((l) => ({ doc: `L-${l.id}`, title: l.title, src: l.src })),
     ].filter((x) => !have.has(x.src));

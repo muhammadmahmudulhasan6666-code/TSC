@@ -2,6 +2,7 @@ import { leagueText } from "~/content/league";
 import { ArrowRight, BookOpen, Calculator, FileText, Landmark, Megaphone, Search, Sparkles, UserPlus, Wallet, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import type { Route } from "./+types/home";
 import { useLocale } from "~/i18n";
 import { getHomeStats, searchTeachers, type HomeStats, type TeacherCard as TCard } from "~/lib/api";
@@ -184,9 +185,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           {explore.map(({ icon: Icon, tint, title, body, to }) => (
             <TiltCard key={title} tint={tint} className="h-full">
               <Link to={href(to)} className="flex h-full flex-col p-6">
-                <span className="grid size-12 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
+                {to === "/mynotes" ? <MyNotesLogo size={48} className="transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" /> : <span className="grid size-12 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
                   <Icon className="size-6" aria-hidden />
-                </span>
+                </span>}
                 <h3 className="mt-5 text-xl">{title}</h3>
                 <p className="mt-2 text-muted">{body}</p>
                 <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-bold text-[var(--accent)]">

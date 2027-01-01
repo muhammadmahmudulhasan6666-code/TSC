@@ -1,6 +1,7 @@
 import { Check, FileUp, Loader2, MessageSquare, Pencil, Plus, Send, Trash2, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import { fairPrice } from "../../workers/core/labels";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
@@ -141,7 +142,7 @@ export default function MySelling() {
   return (
     <div className="container-page grid max-w-3xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
       <Reveal from="blur">
-        <h1 className="text-3xl sm:text-4xl">{x.sellTitle}</h1>
+        <h1 className="flex items-center gap-3 text-3xl sm:text-4xl"><MyNotesLogo size={48} />{x.sellTitle}</h1>
         <p className="mt-2 text-muted">
           {x.sellSubtitle} <b className="text-text">{formatNumber(d.share_pct, locale)}%</b>
         </p>

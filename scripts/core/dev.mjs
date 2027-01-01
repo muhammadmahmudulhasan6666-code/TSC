@@ -49,7 +49,7 @@ const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "ap
 const PRIVATE = new Set(["document", "ask", "payment", "note", "question", "course", "pages"]);
 const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", ask: "documents", preview: "note-previews", payment: "payments", note: "notes", question: "mathsprint", pages: "reader", course: "courses" };
 
-http.createServer(async (q, r) => {
+http.createServer({ keepAliveTimeout: 120_000 }, async (q, r) => {
   const url = new URL(q.url, "http://localhost"), send = (d, status = 200, h = {}) => { r.writeHead(status, { "content-type": "application/json", ...h }); r.end(noEmoji(JSON.stringify(d ?? null))); };
   const chunks = []; for await (const c of q) chunks.push(c);
   const body = Buffer.concat(chunks), json = () => { try { return JSON.parse(body.toString() || "{}"); } catch { return {}; } };

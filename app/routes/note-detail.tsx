@@ -1,6 +1,7 @@
 import { ArrowLeft, BookOpen, CheckCircle2, Download, Eye, Heart, Loader2, ShieldCheck, ShoppingBag, Star, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { publicRpc } from "~/lib/api";
@@ -76,6 +77,7 @@ export default function NoteDetail() {
     <div className="container-page grid max-w-4xl grid-cols-1 gap-5 pb-28 pt-6 sm:pt-10 [&>*]:min-w-0">
       <Link to={href("/mynotes")} className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold text-muted hover:bg-text/5">
         <ArrowLeft className="size-4" aria-hidden />
+        <MyNotesLogo size={28} />
         {x.notesTitle}
       </Link>
       <Reveal from="blur">

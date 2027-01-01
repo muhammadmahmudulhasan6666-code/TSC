@@ -130,12 +130,14 @@ async function stamped(env: Env, key: string, d: { title?: string; code?: string
   const who = [ascii(d.tsc_id), ascii(d.email)].filter(Boolean).join(" · ");
   // A free note is there to be passed on: it carries TSC's address, not the reader's.
   const stamp = d.free ? `TSC ${from} ${ascii(d.code)} · tscmmh.bd` : `${who} · ${new Date().toISOString().slice(0, 10)} · TSC ${from} ${ascii(d.code)}`;
+  const note = from === "MyNotes", line = d.free ? `Free on tscmmh.bd/mynotes/${ascii(d.code)}` : `Licensed to ${who} — sharing is not allowed`;
   for (const page of pdf.getPages()) {
     const { width, height } = page.getSize();
     const size = Math.max(10, Math.min(width, height) / 32);
     page.drawText(stamp, { x: width * 0.12, y: height * 0.3, size, font, color: rgb(0.8, 0.1, 0.2), opacity: 0.12, rotate: degrees(35) });
-    page.drawText(d.free ? `Free on tscmmh.bd/mynotes/${ascii(d.code)}` : `Licensed to ${who} — sharing is not allowed`, { x: 24, y: 14, size: 7, font, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
+    if (!note) page.drawText(line, { x: 24, y: 14, size: 7, font, color: rgb(0.4, 0.4, 0.4), opacity: 0.8 });
   }
+  if (note) await (await import("../../workers/core/note-frame")).frameNote(pdf, line);
   pdf.setTitle(d.title ? ascii(d.title) || `TSC ${from}` : `TSC ${from}`);
   pdf.setAuthor("TSC — tscmmh.bd");
   pdf.setSubject(d.free ? "Free note" : `Licensed to ${who}`);

@@ -60,6 +60,11 @@ ok("the request is sent", await until(/অনুরোধ পেয়েছি/
 const wa = decodeURIComponent((await b.eval("window.__sent.join(' ')")) ?? "");
 ok("the same words go to TSC's WhatsApp", /^https:\/\/wa\.me\/880\d+\?text=/.test(wa) && /KT1/.test(wa) && /জৈব যৌগের নামকরণ/.test(wa) && /HSC 2027/.test(wa) && /রাজি/.test(wa), wa);
 await as("admin", { role: "super_admin" });
+// The real notes stay in Cloudflare; this PDF stands in for each of them, so the admin's browser has something to work through.
+for (const t of await api("admin", "reader_todo")) {
+  const f = `${process.env.TEMP}/tsc-dev-files/${t.src}`;
+  if (!fs.existsSync(f)) { fs.mkdirSync(f.slice(0, f.lastIndexOf("/")), { recursive: true }); fs.copyFileSync(pdf, f); }
+}
 await go("/admin");
 ok("the admin panel counts it", await until(/জ্ঞান পিপাসা/), "");
 await go("/admin/knowledge");
@@ -79,6 +84,8 @@ ok("the note stands in MyNotes", /^N\d+$/.test(code ?? "") && (await mine()).sta
 let left = 1;
 for (let i = 0; i < 90 && left; i++) { await b.wait(500); left = (await api("admin", "reader_todo")).filter((t) => t.doc === code).length; }
 ok("the admin's browser makes the protected pages", left === 0);
+left = 1; for (let i = 0; i < 90 && left; i++) { await b.wait(500); left = (await api("admin", "reader_todo")).length; }
+ok("previews from before the two logos are made again", (await api("admin", "admin_notes_overview")).notes.filter((n) => n.status === "live").every((n) => !/v2-centered/.test(n.preview_url)));
 await go("/admin/knowledge?tab=published");
 ok("the link can be sent on WhatsApp", await until(/WhatsApp-এ পাঠান/), await text());
 const say = decodeURIComponent(await b.eval("[...document.querySelectorAll('main a[href^=\"https://wa.me\"]')].map(a=>a.href).find(h=>h.includes('text='))"));

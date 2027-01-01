@@ -5,7 +5,7 @@ import { call } from "./backend";
 import { uploadFile } from "./upload";
 
 export interface Opened { title: string; back: string; ready: boolean; stamp: { id: string; mail: string }; lease?: string; cols: number; rows: number; pages: [number, number][] }
-export interface Todo { doc: string; title: string; src: string }
+export interface Todo { doc: string; title: string; src: string; preview?: string }
 const WIDTH = 1440; // six tiles of 240: a multiple of 16, so the picture's own blocks never straddle two tiles
 
 /** Cuts a picture into tiles and lays them in the order `at` (tile i of the page goes to place at[i]). */
@@ -18,13 +18,25 @@ function shuffle(from: CanvasImageSource, w: number, h: number, at: number[], ba
   return to;
 }
 
+/** A note gets the two logos and the QR. A file pdf-lib cannot rewrite is read as it is: a plain page beats none. */
+async function framed(raw: ArrayBuffer) {
+  try {
+    const [{ PDFDocument }, { frameNote }] = await Promise.all([import("pdf-lib"), import("../../workers/core/note-frame")]), doc = await PDFDocument.load(raw.slice(0));
+    await frameNote(doc);
+    return await doc.save();
+  } catch (e) {
+    console.warn("no logos on this file", e);
+    return raw;
+  }
+}
+
 /** Draws every page of a stored PDF, shuffles it and sends one bundle to private storage. */
 export async function makePages(t: Todo, tell: (done: number, all: number) => void) {
   const res = await fetch(`/api/file?key=${encodeURIComponent(t.src)}`);
   if (!res.ok || !(res.headers.get("content-type") ?? "").includes("pdf")) throw new Error(`file ${res.status}`);
   const lib = await import("pdfjs-dist/legacy/build/pdf.min.mjs");
   lib.GlobalWorkerOptions.workerSrc = workerUrl;
-  const pdf = await lib.getDocument({ data: await res.arrayBuffer(), isEvalSupported: false }).promise;
+  const raw = await res.arrayBuffer(), pdf = await lib.getDocument({ data: /^[BL]-/.test(t.doc) ? raw : await framed(raw), isEvalSupported: false }).promise;
   const seed = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join(""), parts: Blob[] = [], pages: number[][] = [], sheet = document.createElement("canvas");
   let at = 0;
   for (let n = 0; n < pdf.numPages; n++) {
@@ -44,6 +56,10 @@ export async function makePages(t: Todo, tell: (done: number, all: number) => vo
     tell(n + 1, pdf.numPages);
   }
   await pdf.destroy();
+  if (t.preview) { // an old preview, from before the two logos
+    const { makePreview, notePreview } = await import("./pdf-preview"), { key } = await makePreview(raw, notePreview);
+    await call("admin_note_step", { _id: t.preview, _do: "preview", _key: key });
+  }
   const { key } = await uploadFile("pages", new File(parts, "pages.bin", { type: "application/octet-stream" }));
   await call("reader_save", { _p: { doc: t.doc, src: t.src, key, seed, pages } });
 }

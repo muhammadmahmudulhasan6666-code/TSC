@@ -2,7 +2,7 @@ import { Check, ChevronDown, FileWarning, Loader2, MessageSquare, RotateCcw, Sta
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { fairPrice } from "../../workers/core/labels";
-import { makePreview } from "~/lib/pdf-preview";
+import { makePreview, notePreview } from "~/lib/pdf-preview";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
 import { formatDate, formatNumber, formatTaka } from "~/lib/format";
@@ -34,11 +34,11 @@ const READY: [string, string][] = [
   ["বিবরণ দিন", "নোটে কী কী আছে দুই-তিন লাইনে লিখে দিন, তাহলে কেনার আগে student বুঝতে পারবে।"],
 ];
 
-/** A third of a note, three pages at most, made from the private file. */
+/** The preview, made from the private file. */
 async function previewOf(key: string): Promise<string> {
   const res = await fetch(`/api/file?key=${encodeURIComponent(key)}`);
   if (!res.ok) throw new Error("The PDF did not open");
-  return (await makePreview(await res.arrayBuffer(), (n) => Math.min(3, Math.max(1, Math.floor(n / 3))))).key;
+  return (await makePreview(await res.arrayBuffer(), notePreview)).key;
 }
 
 function Pdf({ k }: { k: string | null }) {

@@ -1,5 +1,6 @@
-import { CheckCircle2, FileText, ShoppingBag, Star } from "lucide-react";
+import { CheckCircle2, ShoppingBag, Star } from "lucide-react";
 import { Link } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import { useLocale } from "~/i18n";
 import { formatNumber, formatTaka } from "~/lib/format";
 import { coverTint, type NoteCard as N } from "~/lib/notes";
@@ -13,7 +14,7 @@ export function NoteCover({ note, className }: { note: Pick<N, "cover_url" | "su
     <div className={cn("relative grid aspect-[4/3] w-full place-items-center overflow-hidden bg-linear-to-br text-white", coverTint(note.subject ?? note.code), className)}>
       <div aria-hidden className="absolute inset-0 opacity-20 [background-image:repeating-linear-gradient(0deg,transparent_0_22px,rgb(255_255_255/0.5)_22px_23px)]" />
       <div className="relative px-4 text-center">
-        <FileText className="mx-auto size-8 opacity-90" aria-hidden />
+        <MyNotesLogo size={44} className="mx-auto" />
         <p className="mt-2 text-xl font-bold leading-tight">{note.subject ?? "MyNotes"}</p>
         {note.class_level && <p className="mt-0.5 text-sm opacity-90">{note.class_level}</p>}
       </div>

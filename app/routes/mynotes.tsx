@@ -1,6 +1,7 @@
-import { BookOpen, Eye, Library, Search, ShieldCheck, Sparkles, Upload, Wallet, X } from "lucide-react";
+import { Eye, Library, Search, ShieldCheck, Sparkles, Upload, Wallet, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import type { Route } from "./+types/mynotes";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
@@ -99,7 +100,7 @@ export default function MyNotes({ loaderData }: Route.ComponentProps) {
             {x.storeKicker}
           </p>
           <h1 className="mt-4 flex items-start gap-3 text-4xl leading-tight sm:text-5xl">
-            <BookOpen className="mt-1 size-10 shrink-0 text-primary" aria-hidden />
+            <MyNotesLogo size={56} />
             {x.storeHeadline}
           </h1>
           <p className="mt-3 max-w-2xl text-lg text-muted">{x.notesSubtitle}</p>
@@ -189,7 +190,7 @@ export default function MyNotes({ loaderData }: Route.ComponentProps) {
           featured.length === 0 && (
             <Card>
               <CardBody className="grid justify-items-center gap-3 py-12 text-center">
-                <BookOpen className="size-10 text-muted" aria-hidden />
+                <MyNotesLogo size={56} />
                 <p className="text-muted">{x.noNotes}</p>
                 <Button asChild variant="secondary">
                   <Link to={me ? href("/dashboard/selling") : href("/register")}>{x.noNotesCta}</Link>

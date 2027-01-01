@@ -11,7 +11,7 @@ const rules = fs.readFileSync(path.join(ROOT, "_redirects"), "utf8").split(/\r?\
   return { re: new RegExp(`^${from.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "(?<splat>.*)").replace(/:(\w+)/g, "(?<$1>[^/]+)")}$`), to, code: Number(code ?? 302) };
 });
 const isFile = (f) => f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile();
-http.createServer((q, r) => {
+http.createServer({ keepAliveTimeout: 120_000 }, (q, r) => {
   const url = new URL(q.url, "http://x");
   if (url.pathname.startsWith("/api/")) {
     const up = http.request({ host: "127.0.0.1", port: api, path: q.url, method: q.method, headers: q.headers }, (a) => { r.writeHead(a.statusCode, a.headers); a.pipe(r); });

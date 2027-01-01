@@ -1,6 +1,7 @@
 import { BookOpen, CreditCard, Download, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { MyNotesLogo } from "~/components/site/brand";
 import { toast } from "sonner";
 import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
@@ -37,7 +38,7 @@ export default function MyLibrary() {
   return (
     <div className="container-page grid max-w-3xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
       <Reveal from="blur">
-        <h1 className="text-3xl sm:text-4xl">{x.library}</h1>
+        <h1 className="flex items-center gap-3 text-3xl sm:text-4xl"><MyNotesLogo size={48} />{x.library}</h1>
       </Reveal>
       {items === null ? (
         <Loader2 className="mx-auto size-8 animate-spin text-primary" aria-hidden />
