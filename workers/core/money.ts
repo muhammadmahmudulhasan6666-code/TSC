@@ -2,6 +2,7 @@
 import type { Row } from "./db.ts";
 import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
+import { proPaid } from "./pro.ts";
 import {
   BD_PHONE, type Ctx, DAY, H, RETRY, V, addMonths, ago, audit, card, code6, digits, fail, findContact, hasRole, isAdmin, later, left, mustAdmin, mustLogin, ne, notify, nt,
   phoneOf, reason, setting, str, verifiedTeacher,
@@ -96,6 +97,10 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
   }
   if (svc === "mcq_month" && reviewed) {
     mcqPaid(c, now, ok);
+    if (no) sorry(now.user_id, {});
+  }
+  if (svc === "pro_month" && reviewed) {
+    proPaid(c, now, ok);
     if (no) sorry(now.user_id, {});
   }
   // A rejected proof is cleared, so the same TrxID can be corrected and sent again.

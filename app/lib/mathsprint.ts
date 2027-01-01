@@ -90,3 +90,10 @@ export function deviceId() {
 }
 
 export const fmtMs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, "0")}`;
+
+export interface MsReviewDone {
+  published: true; /** false: an old paper, what the person chose was not saved */ kept: boolean; attempt: string; edition: string; label: string; name: string | null; school: string | null; score: number; total: number; total_ms: number; rank: number | null; flagged: boolean; players: number;
+  questions: { index: number; image_url: string | null; image_key: string | null; answer: string | null; selected: string | null; correct: boolean }[];
+}
+export type MsReview = { published: false } | MsReviewDone;
+export const msReview = (attempt: string) => call<MsReview>("ms_review", { _attempt: attempt });

@@ -9,6 +9,7 @@ import { formatNumber } from "~/lib/format";
 import { deviceId, fmtMs, msAnswer, msStart, msState, msStrike, type ExamState } from "~/lib/mathsprint";
 import { privateFileUrl } from "~/lib/upload";
 import { cn } from "~/lib/cn";
+import { MathSprintReview } from "~/components/mathsprint-review";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
@@ -130,7 +131,7 @@ export default function MathSprintExam() {
     );
   }
   if (!live) {
-    return (
+    return <MathSprintReview attempt={s.attempt_id} fallback={(
       <div className="container-page grid min-h-[60svh] max-w-lg place-items-center">
         <Card tint="mint" className="w-full">
           <CardBody className="grid justify-items-center gap-4 py-10 text-center">
@@ -149,7 +150,7 @@ export default function MathSprintExam() {
           </CardBody>
         </Card>
       </div>
-    );
+    )} />;
   }
 
   const secs = Math.ceil(left / 1000);

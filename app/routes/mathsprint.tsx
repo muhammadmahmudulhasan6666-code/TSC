@@ -1,4 +1,4 @@
-import { Award, BookOpen, Calculator, CheckCircle2, Clock, CreditCard, Download, Loader2, Play, ShieldCheck, Trophy, Users } from "lucide-react";
+import { GraduationCap, Award, BookOpen, Calculator, CheckCircle2, Clock, CreditCard, Download, Loader2, Play, ShieldCheck, Trophy, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Route } from "./+types/mathsprint";
@@ -341,6 +341,11 @@ export default function MathSprint({ loaderData }: Route.ComponentProps) {
                       </Button>
                       {m?.attempt && ["submitted", "auto_submitted"].includes(m.attempt.status) && (
                         <Button asChild size="sm">
+                          <Link to={href(`/mathsprint/exam/${e.code}`)}><GraduationCap aria-hidden />{locale === "bn" ? "ফল ও সঠিক উত্তর" : "Result and answers"}</Link>
+                        </Button>
+                      )}
+                      {m?.attempt && ["submitted", "auto_submitted"].includes(m.attempt.status) && (
+                        <Button asChild size="sm" variant="secondary">
                           <Link to={href(`/mathsprint/certificate/${m.attempt.id}`)}>
                             <Award aria-hidden />
                             {x.certificate}

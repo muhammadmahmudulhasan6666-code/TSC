@@ -183,6 +183,23 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     return { ...o, edition: label, total: paper.length, badge: bestBadge(c, user_id, edition) };
   },
 
+  /** Once results are out: my paper again, with what I chose and what was right. */
+  ms_review(c, a) {
+    const at = mine(c, a._attempt), D = c.db, e = editionOf(c, at.edition);
+    if (at.status === "in_progress") fail("still running", "TS409");
+    if (!e.results_published) return { published: false };
+    const said = new Map(D.find("ms_answers", { attempt_id: at.id }).map((x) => [x.q_index, x])), r = D.get("ms_registrations", { id: at.registration_id });
+    return {
+      // Papers from the old site came without what each person chose: then nobody is told they were wrong.
+      published: true, kept: said.size > 0 || at.score === 0, attempt: at.id, edition: e.code, label: e.label, name: r?.full_name ?? null, school: r?.institution_name ?? null, score: at.score, total: at.paper.length, total_ms: at.total_ms, rank: at.rank, flagged: !!at.flagged,
+      players: D.val(`SELECT count(*) FROM ms_attempts WHERE edition = ? AND tier = ? AND ${DONE_SQL} AND NOT flagged`, e.code, at.tier),
+      questions: at.paper.map((id: string, i: number) => {
+        const q = D.get("ms_questions", { id }), x = said.get(i);
+        return { index: i, image_url: q?.image_url ?? null, image_key: q?.image_key ?? null, answer: q?.correct_answer ?? null, selected: x?.selected ?? null, correct: !!x?.is_correct };
+      }),
+    };
+  },
+
   // ── Admin ──
   admin_ms_dashboard(c, a) {
     if (!isAdmin(c)) return null;
@@ -230,7 +247,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     D.update("ms_editions", { results_published: true, results_published_at: D.now }, { code: edition });
     awardTeams(c, edition, D.get("ms_editions", { code: edition })!.label);
     for (const x of D.find("ms_attempts", ["edition = ? AND status <> 'void'", edition]))
-      notify(c, x.user_id, "mathsprint", `${D.get("ms_editions", { code: edition })!.label}: ফলাফল প্রকাশিত`, `আপনার স্কোর ${x.score}/${x.paper.length}, rank আর certificate দেখুন।`, { edition });
+      notify(c, x.user_id, "mathsprint", `${D.get("ms_editions", { code: edition })!.label}: ফলাফল প্রকাশিত`, `আপনার স্কোর ${x.score}/${x.paper.length}, rank আর সঠিক উত্তরগুলো দেখে নিন।`, { edition, link: `/mathsprint/exam/${edition}` });
     audit(c, "ms_results_published", "ms_editions", null, { edition });
     return ranked.length;
   },

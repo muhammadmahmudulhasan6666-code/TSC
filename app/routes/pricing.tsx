@@ -44,6 +44,7 @@ export default function Pricing({ loaderData }: Route.ComponentProps) {
       rows: [
         [bn ? "Signup, verification, profile, hand raise" : "Sign-up, verification, profile, hand-raises", free],
         [bn ? "টিউশনির বেতনে commission" : "Commission on tuition fees", "০%"],
+        [bn ? "TSC Pro (প্রথম ৩০ দিন free, পরে ৩০ দিন)" : "TSC Pro (first 30 days free, then 30 days)", price("pro_month")],
         [bn ? "Profile Boost: ৭ দিন" : "Profile Boost: 7 days", price("boost_7d")],
         [bn ? "Profile Boost: ৩০ দিন" : "Profile Boost: 30 days", price("boost_30d")],
         [bn ? "Premium Portfolio (Founders, ১ বছর)" : "Premium Portfolio (founders, 1 year)", price("portfolio_founders")],

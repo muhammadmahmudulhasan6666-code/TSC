@@ -3,7 +3,7 @@ import type { Row } from "./db.ts";
 import { ownFile } from "./account.ts";
 import { newPayment } from "./money.ts";
 import { recount, talkDecide, talkIn } from "./talk.ts";
-import { alertTeachers } from "./tuition.ts";
+import { postOpened } from "./pro.ts";
 import { BD_PHONE, type Ctx, DAY, MEDIA, ago, audit, card, digits, fail, int, isAdmin, left, mustAdmin, mustLogin, ne, noContact, notify, nt, num, round, setting, str, tscIdOf, words } from "./util.ts";
 
 const sharePct = (c: Ctx) => Number(setting(c, "mynotes")?.seller_share_pct ?? 70);
@@ -198,7 +198,7 @@ export const content: Record<string, (c: Ctx, a: any) => any> = {
     if (a._post) {
       const ok = !!a._approve;
       const p = D.update("tuition_posts", { status: ok ? "open" : "rejected", moderation_reason: why ?? undefined }, { id: a._post, status: "pending_review" })[0] ?? fail("not awaiting review");
-      if (ok) alertTeachers(c, p);
+      if (ok) postOpened(c, p);
       notify(c, p.author_id, "tuition_post", ok ? "Tuition Post চালু হয়েছে" : "Tuition Post প্রকাশ করা যায়নি", ok ? `${p.code} এখন teacher-রা দেখতে পাচ্ছেন।` : why === null ? "নোটে যোগাযোগের তথ্য ছিল।" : `কারণ: ${why}`, { post_id: p.id });
       return audit(c, ok ? "post_approved" : "post_rejected", "tuition_posts", p.id, { reason: why });
     }

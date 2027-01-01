@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Clock, Flag, ImageDown, Loader2, Play, Send, Share2, Trophy, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Flag, Loader2, Play, Send, Share2, Trophy, XCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -13,7 +13,8 @@ import { buildExam, getMcq, openExam, startExam, submitExam, type McqHome, type 
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { McqVote } from "~/components/mcq/vote";
-import { shareCard } from "~/components/league/card";
+import { useLearn } from "~/components/league/learn";
+import { ShareCard } from "~/components/league/share-card";
 import { shareLink } from "~/components/league/share";
 import { Premium } from "./mcq";
 import { SUBJECT_LOOK } from "./league";
@@ -37,6 +38,7 @@ export default function McqPlay() {
   const [left, setLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const skew = useRef(0);
+  const learn = useLearn(s?.status === "done" ? s.questions.filter((q) => q.picked !== q.answer).length : 0, s?.questions.length ?? 0);
 
   const take = (r: McqPaper) => {
     skew.current = Date.parse(r.server_now) - Date.now();
@@ -141,7 +143,7 @@ export default function McqPlay() {
             <p className="flex flex-wrap justify-center gap-4 font-bold"><span className="text-brand">{n(s.correct!)} {x.right}</span><span className="text-danger">{n(s.wrong!)} {x.wrong}</span><span className="text-muted">{n(total - s.correct! - s.wrong!)} {x.left}</span><span className="tabular inline-flex items-center gap-1 text-muted"><Clock className="size-4" aria-hidden />{clock(s.ms!)}</span></p>
             <p className="max-w-md">{s.rank === 1 && s.players === 1 ? x.firstEver : s.late ? x.unranked : s.test && !s.first ? x.again : s.score! >= full * 0.8 ? x.great : s.score! >= full * 0.5 ? x.good : x.keep}</p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {s.test && <Button onClick={() => shareCard({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(s.score!), line: s.rank ? `${x.rank}: ${ordinal(s.rank, locale, n(s.rank))} (${x.among(n(s.players!))})` : `${n(s.correct!)}/${n(total)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" }, x.shareText(title, marks), path)}><ImageDown aria-hidden />{x.card}</Button>}
+              <ShareCard label={x.card} text={x.shareText(title, marks)} path={s.test ? path : href("/mcq")} card={() => ({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(s.score!), of: `/ ${n(full)}`, part: s.score! / full, facts: [[n(s.correct!), x.right, "good"], [n(s.wrong!), x.wrong, "bad"], [clock(s.ms!), locale === "bn" ? "সময়" : "time", "plain"]], line: s.rank ? `${x.rank}: ${ordinal(s.rank, locale, n(s.rank))} (${x.among(n(s.players!))})` : `${n(s.correct!)}/${n(total)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" })} />
               {s.test && <Button variant="secondary" onClick={() => shareLink(x.inviteText(title), path, x.copied)}><Share2 aria-hidden />{x.invite}</Button>}
               <Button variant="secondary" asChild><Link to={href(s.test ? `/mcq/s/${s.subject}` : "/mcq")}>{x.nextOne}</Link></Button>
             </div>
@@ -159,11 +161,11 @@ export default function McqPlay() {
               ))}</ol>
             </CardBody></Card>
           )}
-          <h2 className="mt-2 text-2xl">{x.review}</h2>
+          {learn.head}
         </>
       ) : <h1 className="text-3xl">{title}</h1>}
       <ol className="grid gap-4">
-        {s.questions.map((q, i) => (
+        {s.questions.map((q, i) => (done && learn.only && q.picked === q.answer ? null :
           <li key={q.id}>
             <Card tint={look?.tint}><CardBody className="grid gap-4">
               <div className="flex gap-3">

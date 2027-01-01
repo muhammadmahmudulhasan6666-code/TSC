@@ -207,6 +207,9 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
     if (key.startsWith("mathsprint/")) {
       const at = D.find("ms_attempts", { user_id: me, status: "in_progress" });
       if (at.some((x) => x.paper[x.current_index] && D.has("ms_questions", { id: x.paper[x.current_index], image_key: key }))) return true;
+      // After the results are out, a candidate may look at their own paper again.
+      const q = D.get("ms_questions", { image_key: key });
+      if (q && D.has("ms_editions", { code: q.edition, results_published: true }) && D.find("ms_attempts", ["user_id = ? AND edition = ? AND status <> 'in_progress'", me, q.edition]).some((x) => x.paper.includes(q.id))) return true;
       return D.all("SELECT e.companion_keys, r.tier FROM ms_registrations r JOIN ms_editions e ON e.code = r.edition WHERE r.user_id = ? AND r.companion_status = 'paid'", me).some((r) => r.companion_keys?.[r.tier] === key);
     }
     return D.has("media_files", { key, owner_id: me }) || key.includes(me);

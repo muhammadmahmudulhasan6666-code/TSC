@@ -11,6 +11,7 @@ import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { privateFileUrl, publicMediaUrl, uploadFile, type UploadKind } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { SchoolPicker } from "~/components/site/school-picker";
+import { LogOutButton } from "~/components/site/account-menu";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
@@ -622,7 +623,7 @@ function Boost({ boost, verified, prices }: { boost: Row | null; verified: boole
 function SettingsCard() {
   const { t } = useLocale();
   const x = t.account;
-  const { me, signOut } = useAuth();
+  const { me } = useAuth();
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   async function change() {
@@ -645,9 +646,7 @@ function SettingsCard() {
           {busy ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
           {x.changePassword}
         </Button>
-        <Button variant="ghost" onClick={signOut}>
-          {x.signOut}
-        </Button>
+        <LogOutButton className="w-auto" />
       </div>
     </Section>
   );

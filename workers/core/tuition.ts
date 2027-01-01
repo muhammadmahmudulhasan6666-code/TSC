@@ -1,6 +1,7 @@
 // Tuition posts, Smart Match, trial classes, "did it work out?" answers.
 import type { Row } from "./db.ts";
 import { createPayment, refund } from "./money.ts";
+import { postOpened } from "./pro.ts";
 import { recalcStats } from "./teachers.ts";
 import {
   type Ctx, DAY, H, ago, audit, bool, card, connected, dayMon, dayTime, fail, findContact, hasRole, int, isAdmin, later, left, list, mustAdmin, mustLogin, ne, noContact, notify, nt, phoneOf, reason, str,
@@ -15,16 +16,6 @@ const need = (p: Row) => ({
   district: ne(p.district), thana: ne(p.thana), days: list(p.days).every((d) => DAYS.has(d)) ? list(p.days) : fail("bad days"), time_slot: ne(p.time_slot), budget_min: int(p.budget_min), budget_max: int(p.budget_max),
   teacher_gender: ne(p.teacher_gender) ?? "any", preferred_institutions: list(p.preferred_institutions), min_experience: int(p.min_experience),
 });
-
-function alertTeachers(c: Ctx, p: Row) {
-  const t = c.db.all(
-    `SELECT t.user_id, t.subjects_offered, t.district, t.teaching_mode_offered FROM teacher_profiles t JOIN user_profiles u ON u.user_id = t.user_id AND u.user_status = 'active'
-     WHERE t.verification_status IN ('verified', 'active') AND t.notify_teacher_needed AND (?1 = 'any' OR t.gender = ?1)`, p.teacher_gender);
-  t.filter((x) => x.subjects_offered.some((s: string) => p.subjects.includes(s)) &&
-      (p.mode === "online" || (x.district !== null && x.district === p.district) || (p.mode === "both" && ["online", "both"].includes(x.teaching_mode_offered))))
-    .slice(0, 200)
-    .forEach((x) => notify(c, x.user_id, "tuition_post", `নতুন Tuition Post: ${p.code}`, `${p.subjects.slice(0, 3).join(", ")} · ${p.district ?? "Online"}, আগ্রহ থাকলে Hand Raise করুন।`, { post_id: p.id, code: p.code }));
-}
 
 /** Decides a trial once both sides have answered. */
 function settle(c: Ctx, b: Row): string {
@@ -58,7 +49,7 @@ export function createPost(c: Ctx, owner: string, p: any) {
   const row = c.db.insert("tuition_posts", {
     author_id: owner, ...need(p), days_per_week: int(p.days_per_week), negotiable: bool(p.negotiable) ?? false, note, status: hit ? "pending_review" : "open", moderation_reason: hit && `contact detector: ${hit}`,
   })!;
-  if (row.status === "open") alertTeachers(c, row);
+  if (row.status === "open") postOpened(c, row);
   return { id: row.id, code: row.code, status: row.status, flagged: hit };
 }
 
@@ -282,4 +273,3 @@ export const tuition: Record<string, (c: Ctx, a: any) => any> = {
     audit(c, "outcome_resolved", "match_outcomes", o.id, { final: a._final, note: str(a._note) });
   },
 };
-export { alertTeachers };

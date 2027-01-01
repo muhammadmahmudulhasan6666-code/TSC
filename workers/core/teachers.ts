@@ -2,6 +2,7 @@
 import { badgesOf } from "./badges.ts";
 import type { Row } from "./db.ts";
 import { createPayment } from "./money.ts";
+import { proTeachers } from "./pro.ts";
 import { type Trust, trustOf } from "./trust.ts";
 import {
   BD_PHONE, type Ctx, DAY, H, V, VSQL, ago, audit, addMonths, card, connected, digits, fail, findContact, int, isAdmin, left, list, mustAdmin, mustLogin, ne, noContact, notify, nt, num, round, setting,
@@ -24,11 +25,11 @@ let cache: { key: string; at: number; rows: Row[] } | null = null;
 export const dropCache = () => void (cache = null);
 /** Every visible teacher (verified, account active). Kept in memory until a related table changes or a minute passes. */
 export function publicTeachers(c: Ctx, one?: string): Row[] {
-  const D = c.db, key = ["teacher_profiles", "user_profiles", "profile_boosts", "institutions", "verification_documents", "trial_bookings"].map((t) => D.ver[t] ?? 0).join();
+  const D = c.db, key = ["teacher_profiles", "user_profiles", "profile_boosts", "institutions", "verification_documents", "trial_bookings", "teacher_pro"].map((t) => D.ver[t] ?? 0).join();
   if (!one && cache?.key === key && Date.now() - cache.at < 60_000) return cache.rows;
   const inst = D.find("institutions", {}, "ORDER BY sort_order").map((i) => ({ code: i.code, re: new RegExp(i.pattern.replace(/\\m|\\M/g, "\\b"), "i") }));
   const boosted = new Set(D.all("SELECT teacher_id FROM profile_boosts WHERE status = 'active' AND ends_at > ?", D.now).map((r) => r.teacher_id));
-  const trust = proof(c);
+  const trust = proof(c), pros = proTeachers(c);
   const rows = (one ? D.find("teacher_profiles", { user_id: one }) : D.all(`SELECT t.* FROM teacher_profiles t JOIN user_profiles u ON u.user_id = t.user_id AND u.user_status = 'active' WHERE t.${VSQL} ORDER BY t.tsc_id`)).map((t) => {
     const uni = nt(t.university_name), score: Trust = trust(t);
     return {
@@ -36,7 +37,7 @@ export function publicTeachers(c: Ctx, one?: string): Row[] {
       department: t.department, academic_year: t.academic_year, experience_years: t.experience_years, subjects: t.subjects_offered, teaching_level: t.teaching_level, district: t.district, thana: t.thana,
       mode: t.teaching_mode_offered, hourly_rate_online: t.hourly_rate_online, monthly_rate_inperson: t.monthly_rate_inperson, rate_negotiable: t.rate_negotiable, bio_summary: t.bio_summary,
       is_tsc_certified: t.is_tsc_certified, is_online_certified: t.is_online_certified, is_featured: t.is_featured, average_rating: t.average_rating, total_reviews: t.total_reviews,
-      total_students_taught: t.total_students_taught, trust_score: score.total, trust: score, completion: t.profile_completion_percentage, created_at: t.created_at, boosted: boosted.has(t.user_id),
+      total_students_taught: t.total_students_taught, trust_score: score.total, trust: score, completion: t.profile_completion_percentage, created_at: t.created_at, boosted: boosted.has(t.user_id), pro: pros.has(t.user_id),
     };
   });
   if (!one) cache = { key, at: Date.now(), rows };

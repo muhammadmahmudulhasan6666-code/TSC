@@ -62,7 +62,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refresh]);
 
   const signOut = useCallback(async () => {
-    await import("./push").then((p) => p.pushOff()).catch(() => {});
+    // Dropping this device's notifications must never hold up the log-out itself.
+    await Promise.race([import("./push").then((p) => p.pushOff()).catch(() => {}), new Promise((r) => setTimeout(r, 4e3))]);
     await auth.logout();
     setMe(null);
   }, []);

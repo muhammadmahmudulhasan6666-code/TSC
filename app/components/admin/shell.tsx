@@ -8,6 +8,7 @@ import { useLocale } from "~/i18n";
 import { formatNumber } from "~/lib/format";
 import { rpc } from "~/lib/backend";
 import { cn } from "~/lib/cn";
+import { LogOutButton } from "~/components/site/account-menu";
 import { Avatar } from "~/components/teachers/teacher-card";
 
 export type Kpis = Record<string, number> & { signups_by_day?: { day: string; n: number }[]; revenue_by_service?: { service: string; bdt: number }[] };
@@ -119,6 +120,7 @@ function NavList({ onPick }: { onPick?: () => void }) {
           </ul>
         </div>
       ))}
+      <LogOutButton className="rounded-xl px-3 text-sm" />
     </nav>
   );
 }

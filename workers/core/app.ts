@@ -12,6 +12,7 @@ import { sprint } from "./sprint.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
 import { mcq } from "./mcq.ts";
+import { pro, proTick } from "./pro.ts";
 import { review } from "./review.ts";
 import { suggest } from "./suggest.ts";
 import { teachers } from "./teachers.ts";
@@ -28,6 +29,7 @@ const reads: Record<string, Fn> = {
   push_on(c, a) {
     const url = URL.parse(str(a._endpoint) ?? "");
     if (url?.protocol !== "https:" || url.href.length > 1000 || !/(^|\.)(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/.test(url.hostname)) fail("unknown push service", "TS422");
+    if (c.db.has("push_subscriptions", { endpoint: url!.href, user_id: c.uid })) return; // told again on every visit
     c.db.del("push_subscriptions", { endpoint: url!.href });
     c.db.insert("push_subscriptions", { endpoint: url!.href, user_id: c.uid, p256dh: "", auth: "", created_at: c.db.now }); // keys unused: pushes carry no content
     c.db.del("push_subscriptions", ["user_id = ?1 AND endpoint NOT IN (SELECT endpoint FROM push_subscriptions WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 5)", c.uid]);
@@ -48,7 +50,7 @@ const reads: Record<string, Fn> = {
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, courses, guard, league, mathsprint, mcq, money, review, schools, sprint, suggest, teachers, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, content, control, courses, guard, league, mathsprint, mcq, money, pro, review, schools, sprint, suggest, teachers, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(
@@ -161,4 +163,5 @@ export const JOBS: [string, (c: Ctx) => unknown][] = [
   ["referrals", qualifyReferrals],
   ["league", leagueTick],
   ["schools", schoolTick],
+  ["pro", proTick],
 ];

@@ -86,4 +86,12 @@ export const MIGRATIONS: string[][] = [
     // The Sprint family: MathSprint, PhysicsSprint, ChemSprint, BioSprint.
     "ALTER TABLE ms_editions ADD COLUMN subject TEXT NOT NULL DEFAULT 'math'",
   ],
+  [
+    "CREATE TABLE teacher_pro (id TEXT PRIMARY KEY, teacher_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, status TEXT NOT NULL, payment_request_id TEXT, starts_at TEXT, ends_at TEXT, boost_used INTEGER NOT NULL, told INTEGER NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE INDEX teacher_pro_idx ON teacher_pro (teacher_id, status)",
+    // When the teachers without Pro hear of a post; NULL = everybody has been told.
+    "ALTER TABLE tuition_posts ADD COLUMN news_at TEXT",
+    // Mahmud, 1 January 2027: ৳200 a month, the first month free.
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('pro_month', 'teacher', 'TSC Pro (৩০ দিন)', 'TSC Pro (30 days)', 200, 30, 1, 35, '2027-01-01T00:00:00.000Z')",
+  ],
 ];

@@ -6,6 +6,7 @@ import { localizePath, stripLocale, useLocale } from "~/i18n";
 import { Button } from "~/components/ui/button";
 import { isAdminRole, useAuth } from "~/lib/auth";
 import { cn } from "~/lib/cn";
+import { AccountMenu, LogOutButton } from "./account-menu";
 import { BrandLink } from "./brand";
 import { NotificationBell } from "./notifications";
 import { Scrim, useOverlay } from "./overlay";
@@ -105,6 +106,7 @@ export function SiteHeader() {
               {account.label}
             </Link>
           </Button>
+          <AccountMenu />
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -145,6 +147,7 @@ export function SiteHeader() {
                 {account.label}
               </Link>
             </Button>
+            {me && <LogOutButton className="mt-1 justify-center" onDone={() => setOpen(false)} />}
           </motion.nav>
         )}
       </AnimatePresence>

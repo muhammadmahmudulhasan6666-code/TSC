@@ -449,10 +449,6 @@
 }
 
 /* The TSCI logo: dark metals on a light disc, bright metals on a dark one. */
-.tsci-mark { --tsci-disc: #fffdf8; --tsci-edge: #e6d9bd; --tsci-g1: #d99a1c; --tsci-g2: #8a5a06; --tsci-g3: #b97b10; --tsci-s1: #6b7280; --tsci-s2: #1f2937; --tsci-s3: #4b5563; }
-:root[data-theme="dark"] .tsci-mark { --tsci-disc: #0b0a0c; --tsci-edge: #3b3322; --tsci-g1: #ffe9a8; --tsci-g2: #f2b632; --tsci-g3: #ffd873; --tsci-s1: #ffffff; --tsci-s2: #b9c0cc; --tsci-s3: #eef1f6; }
-.tsci-ring { transform-origin: 50px 50px; animation: tsci-turn 7s linear infinite; }
-.tsci-light { animation: tsci-pass 4.5s ease-in-out infinite; }
-@keyframes tsci-turn { to { transform: rotate(360deg); } }
-@keyframes tsci-pass { 0%, 45% { transform: translateX(0); } 80%, 100% { transform: translateX(150px); } }
-@media (prefers-reduced-motion: reduce) { .tsci-ring, .tsci-light { animation: none; } }
+.tsci-mark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, transparent 42%, rgb(255 244 214 / 0.38) 50%, transparent 58%); transform: translateX(-100%); animation: tsci-pass 6s ease-in-out infinite; }
+@keyframes tsci-pass { 0%, 62% { transform: translateX(-100%); } 88%, 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .tsci-mark::after { animation: none; } }

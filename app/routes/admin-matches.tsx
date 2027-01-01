@@ -24,6 +24,9 @@ function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const [picks, setPicks] = useState<MatchPick[] | null>(null);
   const open = m.status === "searching" || m.status === "replacement_requested";
+  const bn = locale === "bn";
+  const show = useCallback(() => adminMatchSuggestions(m.id).then(setPicks).catch(() => setPicks([])), [m.id]);
+  useEffect(() => void (open && show()), [open, show]);
   const L = <T extends { code: string; bn: string; en: string }>(list: T[], codes: string[]) => codes.map((c) => label(list, c, locale)).join(", ");
 
   async function act(fn: () => Promise<void>) {
@@ -91,14 +94,11 @@ function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
 
         {open && (
           <div className="grid gap-2 border-t border-border pt-3">
-            <Button size="sm" variant="secondary" className="justify-self-start" onClick={() => adminMatchSuggestions(m.id).then(setPicks).catch(() => setPicks([]))}>
-              <Wand2 aria-hidden />
-              {locale === "bn" ? "মানানসই Teacher দেখাও" : "Suggest teachers"}
-            </Button>
+            <p className="flex items-center gap-2 font-bold"><Wand2 className="size-4 text-primary" aria-hidden />{bn ? "মানানসই teacher, এক চাপে পাঠান" : "Best fits, one tap to send"}{!picks && <Loader2 className="size-4 animate-spin text-muted" aria-hidden />}</p>
             {picks && (
               <ul className="grid gap-2">
                 {picks.map((p) => (
-                  <li key={p.tsc_id}>
+                  <li key={p.tsc_id} className="grid gap-1.5">
                     <button type="button" aria-pressed={tsc === p.tsc_id} onClick={() => setTsc(p.tsc_id)} className={cn("grid w-full gap-2 rounded-2xl border p-3 text-left text-sm", tsc === p.tsc_id ? "border-primary bg-primary/8" : "border-border-strong bg-surface/70")}>
                       <span className="flex items-center gap-3">
                         <Avatar name={p.full_name} url={p.photo_url} size={44} />
@@ -113,6 +113,9 @@ function MatchCard({ m, reload }: { m: AdminMatch; reload: () => void }) {
                         {p.check.map((w) => <span key={w} className="inline-flex items-center gap-1 text-muted"><CircleAlert className="size-3.5" aria-hidden />{w}</span>)}
                       </span>
                     </button>
+                    <Button size="sm" className="justify-self-end" disabled={busy} onClick={() => window.confirm(bn ? `${p.full_name || p.tsc_id}-কে এই student-এর কাছে পাঠাব? দুজনেই নম্বরসহ খবর পাবেন।` : `Send ${p.full_name || p.tsc_id} to this student? Both will be told, with phone numbers.`) && act(() => adminAssignMatch(m.id, p.tsc_id, note.trim()))}>
+                      <UserCheck aria-hidden />{bn ? "এই teacher-কে পাঠান" : "Send this teacher"}
+                    </Button>
                   </li>
                 ))}
                 {picks.length === 0 && <li className="text-sm text-muted">{locale === "bn" ? "এই চাহিদায় এখন কেউ মিলছে না।" : "Nobody fits this request yet."}</li>}

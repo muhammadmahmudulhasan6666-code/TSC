@@ -42,6 +42,8 @@ export interface TeacherCard {
   trust?: Trust;
   /** Paid Profile Boost is active — shown on the card so the placement is never mistaken for a ranking. */
   boosted?: boolean;
+  /** Takes TSC Pro. Says nothing about quality. */
+  pro?: boolean;
 }
 
 export interface TeacherProfile extends TeacherCard {

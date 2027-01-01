@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenCheck, Loader2, Share2 } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import { cn } from "~/lib/cn";
 import { formatDate, formatNumber } from "~/lib/format";
 import { type McqHistory, getHistory, voteExam } from "~/lib/mcq";
 import { Reveal } from "~/components/fx/reveal";
-import { shareCard } from "~/components/league/card";
+import { ShareCard } from "~/components/league/share-card";
 import { LikeButton } from "~/components/mcq/vote";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -50,7 +50,7 @@ export default function McqDiary() {
                 <span className="sm:text-right"><b className="tabular block text-2xl">{marks}</b>{r.rank && <span className="tabular text-sm font-bold text-primary">{x.rankOf(ordinal(r.rank, locale, n(r.rank)), n(r.players))}</span>}</span>
                 <span className="flex gap-2 max-sm:w-full">
                   <LikeButton on={r.my_like} likes={r.likes} label={`${x.like}: ${title}`} onClick={() => like(r.test, !r.my_like)} />
-                  <Button variant="secondary" className="max-sm:flex-1" onClick={() => shareCard({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(r.score), line: r.rank ? `${x.rank}: ${ordinal(r.rank, locale, n(r.rank))} (${x.among(n(r.players))})` : `${n(r.correct)}/${n(r.n)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" }, x.shareText(title, marks), href(`/mcq/play/${r.test}`))}><Share2 aria-hidden />{x.share}</Button>
+                  <ShareCard variant="secondary" className="max-sm:flex-1" label={x.share} text={x.shareText(title, marks)} path={href(`/mcq/play/${r.test}`)} card={() => ({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(r.score), of: `/ ${n(r.full)}`, part: r.score / r.full, facts: [[n(r.correct), x.right, "good"], [n(r.wrong), x.wrong, "bad"]], line: r.rank ? `${x.rank}: ${ordinal(r.rank, locale, n(r.rank))} (${x.among(n(r.players))})` : `${n(r.correct)}/${n(r.n)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" })} />
                 </span>
               </CardBody></Card></li>
             );

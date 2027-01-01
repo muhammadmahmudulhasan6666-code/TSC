@@ -1,4 +1,4 @@
-import { Check, CheckCircle2, Clock, Flag, Image, Loader2, Play, RotateCcw, SkipForward, Swords, Trophy, X } from "lucide-react";
+import { Check, CheckCircle2, Clock, Flag, Loader2, Play, RotateCcw, SkipForward, Swords, Trophy, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -9,7 +9,8 @@ import { call } from "~/lib/backend";
 import { cn } from "~/lib/cn";
 import { formatNumber } from "~/lib/format";
 import { answerQuestion, getChallenge, getLeague, nextQuestion, startChallenge, startRun, type Done, type Marked, type Playing, type Versus } from "~/lib/league";
-import { shareCard } from "~/components/league/card";
+import { useLearn } from "~/components/league/learn";
+import { ShareCard } from "~/components/league/share-card";
 import { shareLink } from "~/components/league/share";
 import { CountUp } from "~/components/fx/count-up";
 import { Button } from "~/components/ui/button";
@@ -27,6 +28,7 @@ export default function LeaguePlay() {
   const [vs, setVs] = useState<Versus | null>(null);
   const { me } = useRequireAuth();
   const [s, setS] = useState<Playing | Done | null>(null);
+  const learn = useLearn(s?.status === "done" ? s.review.filter((r) => !r.is_correct).length : 0, s?.status === "done" ? s.review.length : 0);
   const [mark, setMark] = useState<(Marked & { pick: number | null }) | null>(null);
   const [left, setLeft] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -168,21 +170,19 @@ export default function LeaguePlay() {
                 <Swords aria-hidden />
                 {x.challenge}
               </Button>
-              {s.score > 0 && <Button variant="secondary" onClick={() => shareCard({ title: name, name: me.fullName ?? x.private, school, score: n(s.score), line: x.cardLine(n(s.correct), n(s.total)), foot: x.cardFoot }, text, path)}>
-                <Image aria-hidden />
-                {x.card}
-              </Button>}
+              <ShareCard label={x.card} text={text} path={path} card={() => ({ title: `Quiz Vault · ${name}`, name: me.fullName ?? x.private, school, score: n(s.score), of: x.points, part: s.correct / s.total, line: x.cardLine(n(s.correct), n(s.total)), foot: x.cardFoot })} />
             </div>
           </CardBody>
         </Card>
-        <h2 className="text-2xl">{x.review}</h2>
+        {learn.head}
         <ol className="grid gap-3">
-          {s.review.map((r) => (
+          {s.review.map((r) => (learn.only && r.is_correct ? null :
             <li key={r.q_index} className="glass grid gap-2 rounded-2xl p-4">
               <p className="flex items-start gap-2 font-bold">
                 {r.is_correct ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /> : <X className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />}
                 <span className="min-w-0 whitespace-pre-line [overflow-wrap:anywhere]">{r.q}</span>
               </p>
+              {!r.is_correct && r.selected !== null && <p className="text-sm text-muted">{locale === "bn" ? "তুমি দিয়েছিলে" : "You chose"}: <span className="text-danger line-through">{r.options[r.selected]}</span></p>}
               <p className="text-sm">
                 {x.answerIs}: <b className="text-brand">{r.options[r.answer]}</b>
               </p>

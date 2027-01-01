@@ -72,6 +72,7 @@ const appPages: [path: string, file: string][] = [
   ["learn/:code", "routes/learn.tsx"],
   ["dashboard/courses", "routes/my-courses.tsx"],
   ["dashboard/teaching", "routes/teaching.tsx"],
+  ["dashboard/pro", "routes/pro.tsx"],
   ["admin/courses", "routes/admin-courses.tsx"],
   ["dashboard/mcq", "routes/mcq-diary.tsx"],
   ["mcq/s/:subject", "routes/mcq-subject.tsx"],

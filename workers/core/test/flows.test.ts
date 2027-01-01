@@ -330,6 +330,22 @@ describe("MathSprint", () => {
     rpc(admin, "admin_ms_publish", { _edition: "t1" });
     expect(rpc(null, "ms_leaderboard", { _edition: "t1", _tier: "junior" })).toHaveLength(0);
   });
+  it("shows the right answers only after publishing, only to the owner, and only the questions of their paper", () => {
+    setup();
+    const s = rpc(student, "ms_start", { _edition: "t1", _device: "d1" }), id = s.attempt_id;
+    expect(code(() => rpc(student, "ms_review", { _attempt: id }))).toBe("TS409");
+    ["A", "B", "A"].forEach((l, i) => rpc(student, "ms_answer", { _attempt: id, _index: i, _selected: l }));
+    expect(rpc(student, "ms_review", { _attempt: id })).toEqual({ published: false });
+    expect(rpc(student, "can_read_file", { _key: s.image_key })).toBe(false);
+    rpc(admin, "admin_ms_publish", { _edition: "t1" });
+    const r = rpc(student, "ms_review", { _attempt: id });
+    expect(r).toMatchObject({ published: true, kept: true, score: 2, total: 3, rank: 1, players: 1 });
+    expect(r.questions.map((q: Row) => [q.selected, q.answer, q.correct])).toEqual([["A", "A", true], ["B", "A", false], ["A", "A", true]]);
+    const mine = new Set(r.questions.map((q: Row) => q.image_key));
+    for (let i = 0; i < 5; i++) expect(rpc(student, "can_read_file", { _key: `mathsprint/x/${i}.webp` })).toBe(mine.has(`mathsprint/x/${i}.webp`));
+    expect(code(() => rpc(teacher, "ms_review", { _attempt: id }))).not.toBe("no error");
+    expect(rpc(teacher, "can_read_file", { _key: s.image_key })).toBe(false);
+  });
   it("sells the optional book and opens it only after payment", () => {
     setup();
     at -= DAY;
@@ -725,5 +741,61 @@ describe("Schools and Sprints", () => {
     expect(rpc(null, "sprint_schools", { _edition: "physics-1.0" })).toBeNull();
     expect(rpc(null, "champions").next).toEqual([]);
     expect(db.get("ms_editions", { code: "physics-1.0" })!.subject).toBe("physics");
+  });
+});
+
+describe("TSC Pro", () => {
+  const need = { curriculum: "bangla_version", level: "class_9", subjects: ["Physics"], mode: "online", days: [], teacher_gender: "any" };
+  const news = (u: string) => db.find("notifications", { user_id: u, type: "tuition_post" }).length;
+  const ready = (u: string) => db.update("teacher_profiles", { verification_status: "verified", subjects_offered: ["Physics"], notify_teacher_needed: true }, { user_id: u });
+  it("is free once for 30 days, then ৳200, and never renews by itself", () => {
+    ready(teacher);
+    expect(rpc(teacher, "my_pro")).toMatchObject({ trial: true, on: false, price: 200, stats: null });
+    rpc(teacher, "pro_start");
+    expect(rpc(teacher, "my_pro")).toMatchObject({ trial: false, on: true, boost_left: true });
+    expect(code(() => rpc(teacher, "pro_start"))).toBe("TS409");
+    at += 28 * DAY; jobs(); jobs();
+    expect(inbox(teacher).filter((t) => t.startsWith("TSC Pro শেষ"))).toHaveLength(1);
+    const p = rpc(teacher, "pro_buy");
+    expect(rpc(teacher, "pro_buy")).toEqual(p);
+    expect(db.get("payment_requests", { id: p.payment_request_id })!.amount_bdt).toBe(200);
+    pay(teacher, p.payment_request_id);
+    // Bought two days early: the days are added to the free ones.
+    expect(rpc(teacher, "my_pro").ends_at).toBe(new Date(Date.parse("2027-01-10T06:00:00Z") + 60 * DAY).toISOString());
+    at += 33 * DAY; jobs();
+    expect(rpc(teacher, "my_pro")).toMatchObject({ on: false, trial: false });
+    expect(db.count("payment_requests", { user_id: teacher })).toBe(1);
+  });
+  it("gives nothing when the payment is refused, and is only for verified teachers", () => {
+    expect(code(() => rpc(student, "pro_start"))).toBe("TS403");
+    ready(teacher); rpc(teacher, "pro_start"); at += 31 * DAY;
+    const p = rpc(teacher, "pro_buy");
+    pay(teacher, p.payment_request_id, false);
+    expect(rpc(teacher, "my_pro").on).toBe(false);
+    db.update("teacher_profiles", { verification_status: "pending" }, { user_id: teacher });
+    expect(code(() => rpc(teacher, "pro_buy"))).toBe("TS403");
+  });
+  it("tells Pro teachers of a post at once and the others an hour later, each of them once", () => {
+    const other = person("teacher", "habib");
+    ready(teacher); ready(other);
+    rpc(student, "create_tuition_post", { _p: need });
+    expect([news(teacher), news(other)]).toEqual([1, 1]); // nobody has Pro: nobody waits
+    rpc(teacher, "pro_start");
+    rpc(student, "create_tuition_post", { _p: need });
+    expect([news(teacher), news(other)]).toEqual([2, 1]);
+    expect(rpc(other, "list_tuition_posts", {}).total ?? 2).toBe(2); // the post itself is open to all
+    at += 30 * 6e4; jobs();
+    expect(news(other)).toBe(1);
+    at += 31 * 6e4; jobs(); jobs();
+    expect([news(teacher), news(other)]).toEqual([2, 2]);
+  });
+  it("has one 7-day Boost in each 30 days, added to a running one, and shows where views come from", () => {
+    ready(teacher); rpc(teacher, "pro_start");
+    const first = rpc(teacher, "pro_boost").ends_at;
+    expect(Date.parse(first) - at).toBe(7 * DAY);
+    expect(code(() => rpc(teacher, "pro_boost"))).toBe("TS409");
+    expect(rpc(null, "get_public_teacher", { _tsc_id: T })).toMatchObject({ pro: true });
+    rpc(student, "log_profile_view", { _tsc_id: T });
+    expect(rpc(teacher, "my_pro")).toMatchObject({ views: 1, stats: { people: 1, before: 0 } });
   });
 });

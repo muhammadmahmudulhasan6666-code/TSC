@@ -189,6 +189,7 @@ export default function TeacherProfilePage({ loaderData }: Route.ComponentProps)
                     {t.common.certified}
                   </span>
                 )}
+                {p.pro && <span className="rounded-full bg-gold-soft px-2.5 py-1 text-sm font-bold text-gold-text">TSC Pro</span>}
                 <span className="rounded-full bg-text/6 px-2.5 py-1 text-sm font-bold text-muted">
                   {t.common.tscId}: {p.tsc_id}
                 </span>
