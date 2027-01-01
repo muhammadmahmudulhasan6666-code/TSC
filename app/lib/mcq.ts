@@ -1,19 +1,21 @@
 // TSC MCQ: types and calls (server: workers/core/mcq.ts).
 import type { Plan } from "~/components/money/plans";
+import type { ModelAsk } from "../../workers/core/patterns";
 import { call } from "./backend";
 
-export type McqKind = "set" | "mmh" | "topic" | "past" | "wrong" | "build";
+export type McqKind = "set" | "mmh" | "topic" | "past" | "wrong" | "build" | "model";
 export interface McqRecent { id: string; test: string; subject: string; topic: string | null; no: number | null; score: number; full: number; correct: number; wrong: number; n: number; day: string; rank: number | null; players: number }
 export interface McqVotes { likes: number; rating: number | null; raters: number; my_like: boolean; my_rating: number | null }
 export interface McqHistory { total: number; active_days: number; streak: number; best: number; days: { day: string; n: number }[]; items: (McqRecent & { likes: number; my_like: boolean; my_rating: number | null })[]; more: boolean }
 export interface McqMe {
-  premium: boolean; premium_until: string | null; payment: string | null; used: number; total: number; today: number; days: { day: string; n: number }[];
+  premium: boolean; premium_until: string | null; model: boolean; model_until: string | null; payment: string | null; used: number; total: number; today: number; days: { day: string; n: number }[];
   right: number; answered: number; wrong: number; recent: McqRecent[]; topics: { topic: string; subject: string; right: number; n: number }[];
 }
-export interface McqHome { subjects: { code: string; tests: number; questions: number }[]; plans: Plan[]; free_per_day: number; now: string; next_day: string; me: McqMe | null }
+export interface McqHome { subjects: { code: string; tests: number; questions: number }[]; plans: Plan[]; model_plans: Plan[]; free_per_day: number; now: string; next_day: string; me: McqMe | null }
 export interface McqTopic { topic: string; kind: McqKind; tests: { id: string; no: number; n: number; minutes: number; main?: string; done: boolean; open: boolean; score: number | null; likes: number }[] }
 export interface McqPaper {
-  id: string; test: string | null; subject: string; kind: McqKind; topic: string | null; no: number | null; status: "open" | "done"; started_at: string; server_now: string; deadline: string; mark: number; neg: number;
+  id: string; test: string | null; subject: string; kind: McqKind; topic: string | null; no: number | null; status: "open" | "done"; started_at: string; server_now: string; deadline: string; mark: number; neg: number; full: number; shape: { pattern: string; parts: [subject: string, n: number, mark: number][] } | null;
+  sheet?: { subject: string; n: number; mark: number; right: number; wrong: number; score: number }[] | null;
   score?: number; correct?: number; wrong?: number; ms?: number; late?: boolean; first?: boolean; rank?: number | null; players?: number; votes?: McqVotes | null;
   board?: { rank: number; name: string | null; school: string | null; score: number; ms: number; me: boolean }[];
   questions: { id: string; subject: string; q: string; options: string[]; topic: string | null; year: string | null; answer?: number; explain?: string | null; picked?: number | null }[];
@@ -24,6 +26,9 @@ export interface McqIndex { subject: string; topic: string; kind: McqKind; tests
 export const getMcqIndex = () => call<McqIndex[]>("mcq_index");
 export const startExam = (test: string) => call<McqPaper>("mcq_start", { _test: test });
 export const buildExam = (v: { subject: string | null; level: string | null; n: number }) => call<McqPaper>("mcq_start", { _test: "build", _value: v });
+export interface McqModels { stock: Record<string, number>; may: boolean; plans: Plan[]; mine: { id: string; day: string; open: boolean; pattern: string; n: number; score: number | null; full: number; correct: number; wrong: number; ms: number | null }[] }
+export const getModels = () => call<McqModels>("mcq_models");
+export const startModel = (v: ModelAsk) => call<McqPaper>("mcq_start", { _test: "model", _value: v });
 export const openExam = (id: string) => call<McqPaper>("mcq_set", { _id: id });
 export const submitExam = (id: string, picks: (number | null)[]) => call<McqPaper>("mcq_submit", { _id: id, _value: picks });
 export const getHistory = (from = 0) => call<McqHistory>("mcq_history", { _from: from });

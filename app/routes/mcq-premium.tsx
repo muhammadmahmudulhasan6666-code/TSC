@@ -35,7 +35,7 @@ export default function McqPremium() {
           <thead><tr className="border-b border-border"><th className="p-4"><span className="sr-only">{x.what}</span></th><th className="p-4 text-center">Free</th><th className="bg-violet/10 p-4 text-center text-violet">Premium</th></tr></thead>
           <tbody>{x.compare(k).map(([what, a, b]) => <tr key={what} className="border-b border-border last:border-0"><th className="p-4 font-normal">{what}</th>{[a, b].map((v, i) => <td key={i} className={i ? "bg-violet/10 p-4 text-center font-bold" : "p-4 text-center text-muted"}>{v === "yes" ? <Check className="mx-auto size-5 text-brand" aria-label={x.yes} /> : v === "no" ? <X className="mx-auto size-5" aria-label={x.noWord} /> : v}</td>)}</tr>)}</tbody>
         </table></CardBody></Card>
-        {!!d.plans.length && <Premium plans={d.plans} me={d.me} />}
+        {!!d.plans.length && <Premium plans={d.plans} modelPlans={d.model_plans} me={d.me} />}
         <p className="flex items-center justify-center gap-2 text-center"><CalendarCheck className="size-5 shrink-0 text-brand" aria-hidden />{x.tomorrow(k)}</p>
         <Button variant="secondary" className="justify-self-center" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>
       </>}

@@ -20,6 +20,7 @@ const publicPages: [path: string, file: string][] = [
   ["champions", "routes/champions.tsx"],
   ["companions", "routes/companions.tsx"],
   ["mcq", "routes/mcq.tsx"],
+  ["mcq/model", "routes/mcq-model.tsx"],
   ["courses", "routes/courses.tsx"],
   ["mynotes", "routes/mynotes.tsx"],
   ["knowledge", "routes/knowledge.tsx"],

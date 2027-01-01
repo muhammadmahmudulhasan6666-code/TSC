@@ -1,9 +1,10 @@
-import { ArrowRight, BookOpenCheck, Check, CheckCircle2, GraduationCap, Loader2, Play, Trophy } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Check, CheckCircle2, ClipboardList, GraduationCap, Loader2, Play, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/mcq";
 import { leagueText } from "~/content/league";
+import { modelText } from "~/content/model";
 import { mcqText } from "~/content/mcq";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
@@ -24,10 +25,10 @@ export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({ path: location.pathname, bn: { title: mcqText("bn").metaTitle, description: mcqText("bn").metaDesc }, en: { title: mcqText("en").metaTitle, description: mcqText("en").metaDesc } });
 export const loader = () => getMcq().catch(() => null);
 
-export function Premium({ plans, me }: { plans: Plan[]; me: McqHome["me"] }) {
+export function Premium({ plans: plain, modelPlans = [], me }: { plans: Plan[]; modelPlans?: Plan[]; me: McqHome["me"] }) {
   const { locale, href } = useLocale();
   const x = mcqText(locale), go = useNavigate();
-  const [busy, setBusy] = useState(false), [plan, setPlan] = usePlan(plans), at = plans.find((p) => p.code === plan) ?? plans[0];
+  const [busy, setBusy] = useState(false), [model, setModel] = useState(!plain.length), m = modelText(locale), plans = model ? modelPlans : plain, [plan, setPlan] = usePlan(plans), at = plans.find((p) => p.code === plan) ?? plans[0];
   async function buy() {
     if (!me) return go(href(`/login?next=${encodeURIComponent(href("/mcq#premium"))}`));
     setBusy(true);
@@ -41,11 +42,12 @@ export function Premium({ plans, me }: { plans: Plan[]; me: McqHome["me"] }) {
   return (
     <Card tint="violet"><CardBody className="grid items-start gap-6 p-6 sm:p-8 lg:grid-cols-2 [&>*]:min-w-0">
       <div>
-        <h2 className="text-3xl">{x.premTitle}</h2>
-        <p className="mt-1 text-muted">{x.premBody}</p>
-        <ul className="mt-5 grid gap-3">{x.premList.map((r) => <li key={r} className="flex gap-3"><CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /><span>{r}</span></li>)}</ul>
+        <h2 className="text-3xl">{model ? m.plan : x.premTitle}</h2>
+        <p className="mt-1 text-muted">{model ? m.planBody : x.premBody}</p>
+        <ul className="mt-5 grid gap-3">{[...(model ? m.planList : []), ...x.premList].map((r) => <li key={r} className="flex gap-3"><CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden /><span>{r}</span></li>)}</ul>
       </div>
       <div className="grid gap-4">
+        {!!plain.length && !!modelPlans.length && <div role="radiogroup" className="grid grid-cols-2 gap-1 rounded-full bg-surface/90 p-1">{[false, true].map((v) => <button key={String(v)} type="button" role="radio" aria-checked={model === v} onClick={() => setModel(v)} className={cn("min-h-11 rounded-full px-3 font-bold", model === v && "bg-primary text-white")}>{v ? m.plan : m.plain}</button>)}</div>}
         <Plans plans={plans} value={at.code} onChange={setPlan} />
         <Button size="lg" onClick={buy} disabled={busy}>{busy && <Loader2 className="animate-spin" aria-hidden />}{x.buy(planName(at, locale === "bn"), formatTaka(at.price, locale))}</Button>
         {me?.payment && <Link to={href(`/pay/${me.payment}`)} className="text-center font-bold text-primary underline">{x.pay}</Link>}
@@ -77,7 +79,7 @@ function Builder({ d }: { d: McqHome }) {
 
 export default function TscMcq({ loaderData }: Route.ComponentProps) {
   const { locale, href } = useLocale();
-  const x = mcqText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale);
+  const x = mcqText(locale), mt = modelText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale);
   const { me } = useAuth();
   const [d, setD] = useState<McqHome | null>(loaderData);
   useEffect(() => {
@@ -124,6 +126,13 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
             })}
           </ul>
         </div>
+        <Link to={href("/mcq/model")} className="block">
+          <Card tint="violet" className="lift"><CardBody className="flex flex-wrap items-center gap-5 p-5 sm:p-7">
+            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)]"><ClipboardList className="size-8" aria-hidden /></span>
+            <span className="min-w-0 flex-1 basis-56"><b className="block text-2xl">{mt.title}</b><span className="text-muted">{mt.lead}</span></span>
+            <span className="inline-flex items-center gap-1 font-bold text-[var(--accent)]">Model Test<ArrowRight className="size-5" aria-hidden /></span>
+          </CardBody></Card>
+        </Link>
         {!!adm?.tests && (
           <Link to={href("/mcq/s/admission")} className="block">
             <Card tint="mint" className="lift"><CardBody className="flex flex-wrap items-center gap-5 p-5 sm:p-7">
@@ -155,7 +164,7 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
 
       {d && <Builder d={d} />}
 
-      {!!d?.plans?.length && <section id="premium" className="scroll-mt-24"><Premium plans={d.plans} me={d.me} /></section>}
+      {!!d?.plans?.length && <section id="premium" className="scroll-mt-24"><Premium plans={d.plans} modelPlans={d.model_plans} me={d.me} /></section>}
     </div>
   );
 }

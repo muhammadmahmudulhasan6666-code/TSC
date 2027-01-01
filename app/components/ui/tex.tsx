@@ -7,10 +7,11 @@ let draw: Draw | null = null, loading: Promise<Draw> | null = null;
 const load = () => (loading ??= import("~/lib/katex").then((m) => (draw = m.toHtml)));
 
 /** Text of a question with its formulas set in LaTeX. Until the typesetter is there, and for anything it cannot set, the plain text shows. */
-export function Tex({ children, subject }: { children: string | null | undefined; subject?: string | null }) {
+export function Tex({ children, subject, lines }: { children: string | null | undefined; subject?: string | null; /** Stretches drawn underlined (lib/underline). */ lines?: [number, number][] }) {
   const parts = mathParts(children ?? "", subject), need = parts.some((p) => "tex" in p);
   const [, again] = useState(0);
   useEffect(() => { if (need && !draw) void load().then(() => again((n) => n + 1), () => { loading = null; }); }, [need]);
+  if (lines?.length && children) return <>{lines.map(([a, b], i) => <Fragment key={a}>{children.slice(i ? lines[i - 1][1] : 0, a)}<u className="underline decoration-2 underline-offset-4">{children.slice(a, b)}</u></Fragment>)}{children.slice(lines.at(-1)![1])}</>;
   return (
     <>
       {parts.map((p, i) => {

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { toast } from "sonner";
 import { leagueText } from "~/content/league";
 import { mcqText, ordinal } from "~/content/mcq";
+import { modelText } from "~/content/model";
 import { useLocale } from "~/i18n";
 import { useAuth } from "~/lib/auth";
 import { call } from "~/lib/backend";
@@ -19,6 +20,8 @@ import { useLearn } from "~/components/league/learn";
 import { ShareCard } from "~/components/league/share-card";
 import { shareLink } from "~/components/league/share";
 import { Premium } from "./mcq";
+import { underlined } from "~/lib/underline";
+import { modelName } from "./mcq-model";
 import { SUBJECT_LOOK } from "./league";
 
 export const meta = () => [{ title: "TSC MCQ" }, { name: "robots", content: "noindex" }];
@@ -28,7 +31,7 @@ const KEEP = "tsc-mcq-";
 /** One exam: answer in any order, each answer final, hand in once; then marks, place, the board and every question explained. */
 export default function McqPlay() {
   const { locale, href } = useLocale();
-  const x = mcqText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale);
+  const x = mcqText(locale), m = modelText(locale), names = leagueText(locale).subjects, n = (v: number) => formatNumber(v, locale);
   const { test = "" } = useParams(), go = useNavigate(), where = useLocation();
   const [sp, setSp] = useSearchParams();
   const result = sp.get("r");
@@ -108,14 +111,14 @@ export default function McqPlay() {
     return () => clearInterval(id);
   }, [s?.id, s?.status, s?.deadline]);
 
-  const back = <Link to={href(s && s.test ? `/mcq/s/${s.subject}` : "/mcq")} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-bold text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden />{s?.test ? names[s.subject]?.[1] : x.back}</Link>;
+  const back = <Link to={href(test === "model" ? "/mcq/model" : s && s.test ? `/mcq/s/${s.subject}` : "/mcq")} className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-bold text-muted hover:text-text"><ArrowLeft className="size-4" aria-hidden />{s?.test ? names[s.subject]?.[1] : x.back}</Link>;
   if (!me) return ready ? <VeiledExam name={(where.state as { name?: string } | null)?.name} /> : <div className="min-h-[60svh]" aria-busy="true" />;
   if (bad !== null) {
     const stop = bad === "TS402";
     return (
       <div className="container-page grid min-h-[60svh] max-w-2xl grid-cols-1 content-center gap-6 py-10">
         <div className="text-center"><h1 className="text-3xl">{bad === "TS402" ? x.needPrem : test === "wrong" ? x.wrongNone : x.gone}</h1></div>
-        {stop && !!home?.plans.length && <Premium plans={home.plans} me={home.me} />}
+        {stop && !!home?.plans.length && <Premium plans={home.plans} modelPlans={home.model_plans} me={home.me} />}
         <div className="flex flex-wrap items-center justify-center gap-3">{back}{stop && <Button variant="secondary" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>}</div>
       </div>
     );
@@ -135,8 +138,8 @@ export default function McqPlay() {
       </div>
     );
   }
-  const title = `${s.topic && s.topic !== "মিশ্র" && s.topic !== "Model Test" ? topicName(s.topic, locale) : `${names[s.subject]?.[1] ?? ""}${s.topic ? ` ${s.topic}` : ""}`}${s.no ? ` ${n(s.no)}` : ""}`.trim() || x.wrongBook, look = SUBJECT_LOOK[s.subject];
-  const total = s.questions.length, given = picks.filter((p) => p !== null).length, done = s.status === "done", full = total * s.mark, marks = done ? `${n(s.score!)}/${n(full)}` : "";
+  const title = s.shape ? modelName(s.shape.pattern, locale === "bn") : `${s.topic && s.topic !== "মিশ্র" && s.topic !== "Model Test" ? topicName(s.topic, locale) : `${names[s.subject]?.[1] ?? ""}${s.topic ? ` ${s.topic}` : ""}`}${s.no ? ` ${n(s.no)}` : ""}`.trim() || x.wrongBook, look = SUBJECT_LOOK[s.subject];
+  const total = s.questions.length, given = picks.filter((p) => p !== null).length, done = s.status === "done", full = s.full, heads = new Map((s.shape?.parts ?? []).map(([sub, k], j, all) => [all.slice(0, j).reduce((a, [, c]) => a + c, 0), { sub, k }] as const)), marks = done ? `${n(s.score!)}/${n(full)}` : "";
   const path = href(`/mcq/play/${s.test}`), clock = (ms: number) => `${n(Math.floor(ms / 60000))}:${n(Math.floor((ms % 60000) / 10000))}${n(Math.floor((ms % 10000) / 1000))}`;
   return (
     <div className={cn("container-page grid max-w-3xl grid-cols-1 gap-5 pb-36 pt-6 [&>*]:min-w-0", !done && "select-none")} onCopy={done ? undefined : (e) => e.preventDefault()}>
@@ -152,12 +155,20 @@ export default function McqPlay() {
             <p className="flex flex-wrap justify-center gap-4 font-bold"><span className="text-brand">{n(s.correct!)} {x.right}</span><span className="text-danger">{n(s.wrong!)} {x.wrong}</span><span className="text-muted">{n(total - s.correct! - s.wrong!)} {x.left}</span><span className="tabular inline-flex items-center gap-1 text-muted"><Clock className="size-4" aria-hidden />{clock(s.ms!)}</span></p>
             <p className="max-w-md">{s.rank === 1 && s.players === 1 ? x.firstEver : s.late ? x.unranked : s.test && !s.first ? x.again : s.score! >= full * 0.8 ? x.great : s.score! >= full * 0.5 ? x.good : x.keep}</p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <ShareCard label={x.card} text={x.shareText(title, marks)} path={s.test ? path : href("/mcq")} card={() => ({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(s.score!), of: `/ ${n(full)}`, part: s.score! / full, facts: [[n(s.correct!), x.right, "good"], [n(s.wrong!), x.wrong, "bad"], [clock(s.ms!), locale === "bn" ? "সময়" : "time", "plain"]], line: s.rank ? `${x.rank}: ${ordinal(s.rank, locale, n(s.rank))} (${x.among(n(s.players!))})` : `${n(s.correct!)}/${n(total)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" })} />
+              <ShareCard label={x.card} text={x.shareText(title, marks)} path={s.test ? path : href(s.shape ? "/mcq/model" : "/mcq")} card={() => ({ title: "TSC MCQ", name: me.fullName ?? x.hidden, school: title, score: n(s.score!), of: `/ ${n(full)}`, part: s.score! / full, facts: [[n(s.correct!), x.right, "good"], [n(s.wrong!), x.wrong, "bad"], [clock(s.ms!), locale === "bn" ? "সময়" : "time", "plain"]], line: s.rank ? `${x.rank}: ${ordinal(s.rank, locale, n(s.rank))} (${x.among(n(s.players!))})` : `${n(s.correct!)}/${n(total)} ${x.right}`, foot: x.foot, url: "tscmmh.bd/mcq" })} />
               {s.test && <Button variant="secondary" onClick={() => shareLink(x.inviteText(title), path)}><Share2 aria-hidden />{x.invite}</Button>}
-              <Button variant="secondary" asChild><Link to={href(s.test ? `/mcq/s/${s.subject}` : "/mcq")}>{x.nextOne}</Link></Button>
+              <Button variant="secondary" asChild><Link to={href(s.shape ? "/mcq/model" : s.test ? `/mcq/s/${s.subject}` : "/mcq")}>{s.shape ? m.again : x.nextOne}</Link></Button>
             </div>
             {s.test && s.votes && <McqVote test={s.test} v={s.votes} />}
           </CardBody></Card>
+          {s.sheet && (
+            <Card><CardBody className="grid gap-4">
+              <h2 className="text-xl">{m.sheet}</h2>
+              <div className="overflow-x-auto"><table className="tabular w-full text-center"><thead><tr className="border-b border-border text-sm text-muted">{[m.subject, m.right, m.wrong, m.left, m.score].map((h, i) => <th key={h} className={cn("p-2", !i && "text-left")}>{h}</th>)}</tr></thead>
+                <tbody>{s.sheet.map((r) => <tr key={r.subject} className="border-b border-border last:border-0"><th className="p-2 text-left">{names[r.subject]?.[1] ?? r.subject}</th><td className="p-2 text-brand">{n(r.right)}</td><td className="p-2 text-danger">{n(r.wrong)}</td><td className="p-2 text-muted">{n(r.n - r.right - r.wrong)}</td><td className="p-2 font-bold">{n(r.score)}/{n(r.n * r.mark)}</td></tr>)}</tbody></table></div>
+              {s.sheet.length > 1 && s.score! < full && <p className="rounded-2xl bg-gold-soft p-3 font-bold">{m.weakest(((w) => names[w.subject]?.[1] ?? w.subject)([...s.sheet].sort((a, b) => b.n * b.mark - b.score - (a.n * a.mark - a.score))[0]))}</p>}
+            </CardBody></Card>
+          )}
           {!!s.board?.length && (
             <Card><CardBody className="grid gap-3">
               <h2 className="flex items-center gap-2 text-xl"><Trophy className="size-5 text-gold" aria-hidden />{x.board}</h2>
@@ -173,15 +184,17 @@ export default function McqPlay() {
           {learn.head}
         </>
       ) : <h1 className="text-3xl">{title}</h1>}
+      {heads.size > 1 && <nav aria-label={m.jump} className="flex gap-2 overflow-x-auto pb-1">{[...heads].map(([i, h]) => <a key={h.sub} href={`#s-${h.sub}`} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-4 font-bold hover:border-primary">{names[h.sub]?.[1] ?? h.sub}<span className="tabular text-sm text-muted">{done ? n(h.k) : `${n(picks.slice(i, i + h.k).filter((p) => p !== null).length)}/${n(h.k)}`}</span></a>)}</nav>}
       <ol className="grid gap-4">
         {s.questions.map((q, i) => (done && learn.only && q.picked === q.answer ? null :
           <li key={q.id}>
-            <Card tint={look?.tint}><CardBody className="grid gap-4">
+            {heads.has(i) && <h2 id={`s-${heads.get(i)!.sub}`} className="scroll-mt-28 pb-3 pt-4 text-2xl">{names[heads.get(i)!.sub]?.[1] ?? heads.get(i)!.sub}</h2>}
+            <Card tint={(look ?? SUBJECT_LOOK[q.subject])?.tint}><CardBody className="grid gap-4">
               <div className="flex gap-3">
                 <span className="tabular grid size-9 shrink-0 place-items-center rounded-full bg-[var(--chip)] font-bold text-[var(--accent)]">{n(i + 1)}</span>
                 <div className="min-w-0 flex-1">
                   {(q.topic || q.year) && <p className="mb-1 text-xs font-bold text-muted">{[q.topic, topicName(q.year, locale)].filter(Boolean).join(" · ")}</p>}
-                  <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]"><Tex subject={q.subject}>{q.q}</Tex></p>
+                  <p className="whitespace-pre-line text-lg font-bold leading-relaxed [overflow-wrap:anywhere]"><Tex subject={q.subject} lines={underlined(q.q, q.options)}>{q.q}</Tex></p>
                 </div>
               </div>
               <div role="radiogroup" aria-label={`${i + 1}`} className="grid gap-2 sm:grid-cols-2">

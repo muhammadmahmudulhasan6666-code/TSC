@@ -163,4 +163,11 @@ export const MIGRATIONS: string[][] = [
     "ALTER TABLE notes ADD COLUMN raw_key TEXT",
     "UPDATE platform_settings SET value = json_set(value, '$.digital_share_pct', 60) WHERE key = 'mynotes'",
   ],
+  [
+    // Full model tests: the shape of a paper (its exam, and the questions and marks of each subject), and the plan they come with.
+    "ALTER TABLE mcq_sets ADD COLUMN shape TEXT",
+    "ALTER TABLE mcq_plans ADD COLUMN model INTEGER NOT NULL DEFAULT 0",
+    // Not on sale until Mahmud has said yes to these prices: is_active is 0.
+    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('mcq_full_month', 'student', 'TSC MCQ Premium + Model Test (১ মাস)', 'TSC MCQ Premium + Model Test (1 month)', 130, 30, 0, 64, '2027-01-02T00:00:00.000Z'), ('mcq_full_3m', 'student', 'TSC MCQ Premium + Model Test (৩ মাস)', 'TSC MCQ Premium + Model Test (3 months)', 350, 90, 0, 65, '2027-01-02T00:00:00.000Z'), ('mcq_full_6m', 'student', 'TSC MCQ Premium + Model Test (৬ মাস)', 'TSC MCQ Premium + Model Test (6 months)', 640, 180, 0, 66, '2027-01-02T00:00:00.000Z'), ('mcq_full_12m', 'student', 'TSC MCQ Premium + Model Test (১২ মাস)', 'TSC MCQ Premium + Model Test (12 months)', 1150, 365, 0, 67, '2027-01-02T00:00:00.000Z')",
+  ],
 ];
