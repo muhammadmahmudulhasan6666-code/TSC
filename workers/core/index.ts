@@ -3,15 +3,17 @@
 // One object handles calls one after another, so a payment or an unlock can never run twice at the same time.
 import { DurableObject } from "cloudflare:workers";
 import { JOBS, blocked, call, mail, openSession, resetUser, sessionUser, setPassword, signUp, startReset, strike, throttle, userByMail, whoAmI, EMAIL_OK } from "./app.ts";
+import { access, deviceName, nameDevice, needsCode, setTwoStep, signOut, startCode, takeCode } from "./access.ts";
 import { Db, type Row } from "./db.ts";
 import { type Round, checkDone, checkPrompt, checkRead, checkSettle, checkState, checkTake } from "./check.ts";
-import { sendLetter, sendNews, sendPush, sendReset } from "./deliver.ts";
+import { sendCode, sendLetter, sendNews, sendPush, sendReset } from "./deliver.ts";
 import { doneLetter, takeLetter } from "./support.ts";
 import { flag, guardPrompt, guardRead, guardTake } from "./guard.ts";
 import { talkDone, talkPrompt, talkRead, talkTake } from "./talk.ts";
 import { doneMail, logMail, mailDue, takeMail } from "./outbox.ts";
 import { TABLES } from "./schema.ts";
 import type { TsciFacts } from "./tsci.ts";
+import { tellAdmins } from "./control.ts";
 import { Fail, audit, fail, hasRole, isAdmin, later, type Ctx } from "./util.ts";
 
 export interface Env {
@@ -26,16 +28,21 @@ export interface Env {
 export type Result<T = any> = { data: T; error: null } | { data: null; error: { code: string; message: string } };
 
 const EVERY = 15 * 6e4;
+/** Rows a day that Cloudflare's free plan lets the whole account read. */
+const READS = 5e6;
 // Compared against when the e-mail is unknown, so timing does not reveal which e-mails have accounts.
 const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 /** Kept out of dumps and backups. */
-const SECRET = new Set(["sessions", "password_resets", "login_failures"]);
+const SECRET = new Set(["sessions", "password_resets", "login_failures", "login_codes"]);
 /** Tables made by migrations.ts, on top of the generated schema. */
-const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts"];
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts", "two_step"];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 export const newToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+/** Six even digits from the secure generator. */
+const newCode = () => { const n = new Uint32Array(1); do crypto.getRandomValues(n); while (n[0] >= 4294000000); return String(n[0] % 1e6).padStart(6, "0"); };
+const digits = (v: unknown) => String(v ?? "").slice(0, 40).replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, "");
 const okPassword = (p: unknown): p is string => typeof p === "string" && p.length >= 8 && p.length <= 200;
 
 function toError(e: any) {
@@ -53,13 +60,17 @@ export class Core extends DurableObject<Env> {
   /** Rows read since this object woke up. */
   private read = 0;
   private checkedBy = { day: "", read: 0 };
+  /** Rows read today (the free plan allows READS a day for the whole account). Saved every quarter hour, so a restart loses little. */
+  private today: { day: string; read: number; told?: boolean } = { day: "", read: 0 };
   /** Today's TSCI questions. In memory: a restart only forgets the count, and the model has its own daily limit. */
   private asked = { day: "", all: 0, by: new Map<string, number>() };
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.db = new Db({ exec: (q, p) => { const cur = ctx.storage.sql.exec(q, ...(p as SqlStorageValue[])), rows = cur.toArray() as Row[]; this.read += cur.rowsRead; return rows; } });
+    this.db = new Db({ exec: (q, p) => { const cur = ctx.storage.sql.exec(q, ...(p as SqlStorageValue[])), rows = cur.toArray() as Row[]; this.read += cur.rowsRead; this.today.read += cur.rowsRead; return rows; } });
     ctx.blockConcurrencyWhile(async () => {
       this.db.now = new Date().toISOString();
+      const was = await ctx.storage.get<{ day: string; read: number; told?: boolean }>("reads").catch(() => undefined);
+      this.today = was?.day === this.db.now.slice(0, 10) ? was : { day: this.db.now.slice(0, 10), read: 0 };
       ctx.storage.transactionSync(() => this.db.migrate());
       try {
         if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(Date.now() + EVERY);
@@ -96,6 +107,12 @@ export class Core extends DurableObject<Env> {
     if (subs.length && this.env.VAPID_KEY)
       this.ctx.waitUntil(sendPush(this.env.VAPID_KEY, subs.map((s) => s.endpoint)).then((gone) => gone.forEach((endpoint) => this.db.del("push_subscriptions", { endpoint }))).catch((e) => console.error("push", e)));
   }
+  /** Share of the day's free reads already used. Past 70% the background work waits for tomorrow, so that visitors never do. */
+  private used() {
+    const day = new Date().toISOString().slice(0, 10);
+    if (this.today.day !== day) this.today = { day, read: 0 };
+    return this.today.read / READS;
+  }
   private async safe<T>(f: () => T | Promise<T>): Promise<Result<T>> {
     try {
       return { data: await f(), error: null };
@@ -122,7 +139,7 @@ export class Core extends DurableObject<Env> {
         return { ...out, state: this.db.has("talk_queue", { ref: out.id }) ? "check" : "wait" };
       }
       if (fn === "create_post") this.ctx.waitUntil(this.talk(25e3));
-      return fn === "admin_health" && out ? { ...out, live: this.live(), size: this.ctx.storage.sql.databaseSize, sockets: this.ctx.getWebSockets().length, backup: (await this.ctx.storage.get<string>("backup")) ?? null } : out;
+      return fn === "admin_health" && out ? { ...out, live: this.live(), size: this.ctx.storage.sql.databaseSize, sockets: this.ctx.getWebSockets().length, reads: Math.round(this.used() * 100), backup: (await this.ctx.storage.get<string>("backup")) ?? null } : out;
     });
   }
   /** One question to TSCI: counts it, and hands back only totals and public facts, never a person's data. */
@@ -148,7 +165,8 @@ export class Core extends DurableObject<Env> {
   me(session: string | null) {
     return this.safe(() => this.tx(null, (c) => whoAmI(this.who(c, session))));
   }
-  login(p: Row, ip: string, session: string) {
+  /** True when signed in; `{ code: true }` when an admin must first type the code from the mail. */
+  login(p: Row, ip: string, session: string, ua = "", origin = "https://tscmmh.bd") {
     return this.safe(async () => {
       const email = mail(p.email), keys = [`e:${email}`, `ip:${ip}`];
       if (typeof p.password !== "string" || !p.password || p.password.length > 200) fail("wrong e-mail or password", "invalid_credentials");
@@ -158,21 +176,89 @@ export class Core extends DurableObject<Env> {
         this.tx(null, (c) => strike(c, ...keys));
         fail("wrong e-mail or password", "invalid_credentials");
       }
-      this.tx(null, (c) => {
+      const device = deviceName(ua), code = newCode(), codeHash = await sha256(session + code);
+      const wait = this.tx(null, (c) => {
         if (blocked(c, u!)) fail("account suspended", "account_suspended");
         c.db.del("login_failures", { key: keys[0] });
+        if (needsCode(c, u!.id)) return startCode(c, session, u!.id, codeHash, device, "login"), true;
         openSession(c, session, u!.id);
+        nameDevice(c, session, u!.id, device);
+        return false;
       });
+      if (!wait) return true;
+      await this.mailCode(u!.id, u!.email, code, device, origin);
+      return { code: true };
+    });
+  }
+  private async mailCode(user: string, to: string, code: string, device: string, origin: string) {
+    const contact = this.db.get("platform_settings", { key: "contact" })?.value;
+    const log = (e: unknown) => this.tx(null, (c) => logMail(c, user, to, "login_code", "Login code", e ? String(e).slice(0, 300) : null));
+    try {
+      await sendCode(this.env.RESEND_API_KEY, to, code, device, origin, String(contact?.whatsapp ?? "8801861977995").replace(/\D/g, ""));
+    } catch (e) {
+      log(e);
+      fail("the code could not be mailed", "code_not_sent");
+    }
+    log(null);
+  }
+  /** The second step: the six digits from the mail open the session that the password prepared. */
+  loginCode(session: string | null, code: unknown) {
+    return this.safe(async () => {
+      if (!session) fail("code expired", "code_expired");
+      const h = await sha256(session + digits(code));
+      const ok = this.tx(null, (c) => {
+        const r = takeCode(c, session!, h, "login");
+        if (!r) return false;
+        const u = c.db.one("SELECT u.banned_until, p.user_status FROM auth_users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ? AND u.deleted_at IS NULL", r.user);
+        if (!u || blocked(c, u)) fail("account suspended", "account_suspended");
+        openSession(c, session!, r.user);
+        nameDevice(c, session!, r.user, r.device);
+        return true;
+      });
+      if (!ok) fail("wrong code", "wrong_code"); // outside the transaction, so the try stays counted
       return true;
     });
   }
-  signup(p: Row, ip: string, session: string) {
+  /** What the security card in the profile shows; `p.out` first signs out one device, or "all" others. */
+  access(session: string | null, p: Row) {
+    return this.safe(() => this.tx(null, (c0) => {
+      const c = this.who(c0, session);
+      if (!c.uid) fail("login required", "TS401");
+      if (typeof p.out === "string") signOut(c, session!, p.out === "all" ? null : p.out);
+      return access(c, session!);
+    }));
+  }
+  /** Turning the second step on or off: the first call mails a code, the second carries it. So it can never be on with a mailbox that does not work. */
+  twoStep(session: string | null, p: Row, ua: string, origin: string) {
+    return this.safe(async () => {
+      const me = this.tx(null, (c) => {
+        this.who(c, session);
+        if (!isAdmin(c)) fail("admins only", "TS403");
+        return c.db.get("auth_users", { id: c.uid })!;
+      });
+      if (!p.code) {
+        const code = newCode(), h = await sha256(session + code), device = deviceName(ua);
+        this.tx(null, (c) => startCode(c, session!, me.id, h, device, "on"));
+        await this.mailCode(me.id, me.email, code, device, origin);
+        return { code: true };
+      }
+      const h = await sha256(session + digits(p.code));
+      const ok = this.tx(null, (c) => (takeCode(this.who(c, session), session!, h, "on") ? (setTwoStep(c, p.on === true), true) : false));
+      if (!ok) fail("wrong code", "wrong_code");
+      return true;
+    });
+  }
+  signup(p: Row, ip: string, session: string, ua = "") {
     return this.safe(async () => {
       if (!EMAIL_OK.test(mail(p.email))) fail("invalid e-mail", "invalid_email");
       if (!okPassword(p.password)) fail("password should be 8 characters or more", "weak_password");
       this.tx(null, (c) => (throttle(c, `s:${ip}`), strike(c, `s:${ip}`)));
       const hash = await this.hasher().hash(p.password);
-      this.tx(null, (c) => openSession(c, session, signUp(c, { email: p.email, full_name: String(p.full_name ?? "").slice(0, 120), role: p.role }, hash)));
+      this.tx(null, (c) => {
+        const user = signUp(c, { email: p.email, full_name: String(p.full_name ?? "").slice(0, 120), role: p.role }, hash);
+        openSession(c, session, user);
+        nameDevice(c, session, user, deviceName(ua));
+      });
       return true;
     });
   }
@@ -222,7 +308,7 @@ export class Core extends DurableObject<Env> {
       return this.tx(null, (c) => resetUser(c, h) !== null);
     });
   }
-  resetSave(token: string, password: unknown, session: string) {
+  resetSave(token: string, password: unknown, session: string, ua = "") {
     return this.safe(async () => {
       if (!okPassword(password)) return fail("password should be 8 characters or more", "weak_password");
       const h = await sha256(String(token));
@@ -232,14 +318,24 @@ export class Core extends DurableObject<Env> {
         const user = resetUser(c, h) ?? fail("link expired", "link_expired");
         setPassword(c, user, hash, null);
         openSession(c, session, user);
+        nameDevice(c, session, user, deviceName(ua));
       });
       return true;
     });
   }
-  changePassword(session: string | null, password: unknown) {
+  /** Asks for the old password too, so a phone left open is not enough to take an account over. */
+  changePassword(session: string | null, password: unknown, old: unknown) {
     return this.safe(async () => {
       if (!okPassword(password)) return fail("password should be 8 characters or more", "weak_password");
-      if (!this.tx(null, (c) => sessionUser(c, session))) fail("login required", "TS401");
+      const u = this.tx(null, (c) => {
+        const uid = sessionUser(c, session) ?? fail("login required", "TS401");
+        throttle(c, `p:${uid}`);
+        return c.db.one("SELECT u.id, u.encrypted_password AS hash, p.needs_password_setup AS first FROM auth_users u JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ?", uid)!;
+      });
+      if (!u.first && u.hash && !(typeof old === "string" && old.length <= 200 && (await this.hasher().verify(old, u.hash)))) {
+        this.tx(null, (c) => strike(c, `p:${u.id}`));
+        fail("wrong old password", "wrong_old_password");
+      }
       const hash = await this.hasher().hash(password);
       this.tx(null, (c) => setPassword(c, sessionUser(c, session) ?? fail("login required", "TS401"), hash, session));
       return true;
@@ -265,6 +361,9 @@ export class Core extends DurableObject<Env> {
     // Waiting mail can wake us sooner; the other jobs keep their own pace.
     if (Date.now() - ((await this.ctx.storage.get<number>("jobs")) ?? 0) > EVERY - 6e4) {
       await this.ctx.storage.put("jobs", Date.now());
+      const used = this.used();
+      await this.ctx.storage.put("reads", this.today);
+      if (used > 0.7 && !this.today.told) try { this.today.told = true; this.tx(null, (c) => tellAdmins(c, "Database আজ বেশি পড়া হচ্ছে", "আজকের free সীমার বড় অংশ শেষ। TSCI-র পেছনের কাজ থামিয়ে রেখেছি, যাতে site চালু থাকে।", "/admin/health")); } catch (e) { console.error("reads", e); }
       for (const [name, job] of JOBS)
         try { this.tx(null, job); } catch (e) { console.error("job", name, e); }
       await this.talk(40e3);
@@ -304,7 +403,7 @@ export class Core extends DurableObject<Env> {
     // Checking may use a fifth of the day's free reads (5 million for the whole site); the visitors come first.
     const day = new Date().toISOString().slice(0, 10);
     if (this.checkedBy.day !== day) this.checkedBy = { day, read: 0 };
-    if (this.checkedBy.read > 1e6) return false;
+    if (this.checkedBy.read > 1e6 || this.used() > 0.7) return false;
     const r: Round | null = this.tx(null, checkTake);
     if (!r || !this.env.AI) return false;
     const picks = checkRead(await this.ask(checkPrompt(r.list), r.hard ? 100e3 : 50e3, r.hard), r.list);

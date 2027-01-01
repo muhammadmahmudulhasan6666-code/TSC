@@ -8,6 +8,7 @@ import { adminWhatsApp, usePublicSettings } from "~/lib/settings";
 import { Button } from "~/components/ui/button";
 import { AuthShell, FormError, PasswordField, TextField } from "~/components/auth/parts";
 import { auth } from "~/lib/backend";
+import { codeError, securityText } from "~/content/security";
 
 export const meta = () => [{ title: "Log in | TSC" }, { name: "robots", content: "noindex" }];
 
@@ -25,6 +26,9 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [failures, setFailures] = useState(0);
   const [resetState, setResetState] = useState<"idle" | "sending" | "sent">("idle");
+  const [step, setStep] = useState(false);
+  const [code, setCode] = useState("");
+  const s = securityText(locale);
   const hint = suggestEmail(email);
   const cleanEmail = email.trim().toLowerCase();
 
@@ -37,12 +41,30 @@ export default function Login() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await auth.login(cleanEmail, password);
+    const { data, error: err } = await auth.login(cleanEmail, password);
     if (err) {
       setBusy(false);
+      if (err.code === "code_not_sent") return setError(codeError(locale, err.code));
       const key = authErrorKey(err);
       if (key === "invalidCredentials") setFailures((f) => f + 1);
       return setError(a[key] ?? a.genericError);
+    }
+    if ((data as { code?: boolean } | null)?.code) {
+      setBusy(false);
+      setCode("");
+      return setStep(true);
+    }
+    await refresh();
+    setBusy(false);
+  }
+  async function onCode(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error: err } = await auth.loginCode(code);
+    if (err) {
+      setBusy(false);
+      return setError(codeError(locale, err.code));
     }
     await refresh();
     setBusy(false);
@@ -58,6 +80,21 @@ export default function Login() {
     }
     setResetState("sent");
   }
+
+  if (step)
+    return (
+      <AuthShell title={s.codeTitle} subtitle={s.sent}>
+        <form onSubmit={onCode} className="grid gap-4">
+          <TextField label={s.code} inputMode="numeric" autoComplete="one-time-code" maxLength={8} autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" block disabled={busy || code.trim().length < 6}>
+            <LogIn aria-hidden />
+            {s.enter}
+          </Button>
+          <Button type="button" variant="ghost" block onClick={() => (setStep(false), setError(null))}>{s.back}</Button>
+        </form>
+      </AuthShell>
+    );
 
   return (
     <AuthShell

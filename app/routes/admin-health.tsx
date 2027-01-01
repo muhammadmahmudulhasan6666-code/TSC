@@ -10,7 +10,7 @@ import { AdminPage, Spinner, Stats, rpc } from "~/components/admin/kit";
 
 export const meta = () => [{ title: "System health: TSC Admin" }, { name: "robots", content: "noindex" }];
 
-interface D { sessions: number; push: number; files: number; mail: { today: number; limit: number; failed: number }; checks: [string, number][]; live: boolean; size: number; sockets: number; backup: string | null }
+interface D { sessions: number; push: number; files: number; mail: { today: number; limit: number; failed: number }; checks: [string, number][]; live: boolean; size: number; sockets: number; reads?: number; backup: string | null }
 const CHECK: Record<string, [bn: string, en: string, to: string]> = {
   no_phone: ["Verified teacher, কিন্তু নিজের নম্বর দেননি", "Verified teachers without a phone number", "/admin/users"],
   late_payments: ["২৪ ঘণ্টার বেশি যাচাইয়ের অপেক্ষায় payment", "Payments waiting over 24 hours", "/admin/payments"],
@@ -36,7 +36,8 @@ export default function AdminHealth() {
           <Stats items={[
             [bn ? "Database" : "Database size", d.size ? `${n(Math.round(d.size / 104857.6) / 10)} MB` : "–"],
             [bn ? "শেষ backup" : "Last backup", d.backup ? formatDate(d.backup, locale, { dateStyle: "medium" }) : bn ? "আজ রাতে হবে" : "Tonight"],
-            [bn ? "এখন site-এ আছেন" : "Online now", n(d.sockets)],
+            [bn ? "আজকের database সীমা" : "Today's database allowance", d.reads === undefined ? "–" : `${n(d.reads)}%`, (d.reads ?? 0) > 60],
+            [bn ? "এখন site-এ আছেন" : "Online now", n(d.sockets ?? 0)],
             [bn ? "Login করা device" : "Signed-in devices", n(d.sessions)],
             [bn ? "Push চালু device" : "Devices with push", n(d.push)],
             [bn ? "২৪ ঘণ্টায় email" : "E-mail in 24 hours", `${n(d.mail.today)} / ${n(d.mail.limit)}`],

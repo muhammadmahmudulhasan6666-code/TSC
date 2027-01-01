@@ -56,7 +56,12 @@ export const auth = {
   resetLink: (user: string) => post("auth/reset-link", { user }),
   checkReset: (token: string) => post("auth/reset-check", { token }),
   saveReset: (token: string, password: string) => post("auth/reset-save", { token, password }),
-  changePassword: (password: string) => post("auth/password", { password }),
+  changePassword: (password: string, old: string) => post("auth/password", { password, old }),
+  /** The six digits from the mail, when login answered `{ code: true }`. */
+  loginCode: (code: string) => post("auth/code", { code }),
+  /** Signed-in devices; `out` signs one of them out, or "all" others. */
+  devices: (out?: string) => post("auth/devices", { out }),
+  twoStep: (on: boolean, code?: string) => post("auth/two-step", { on, code }),
 };
 
 // ── Live updates ── one socket per tab, shared by everything that listens.

@@ -61,7 +61,7 @@ export default function AdminEmails() {
                   </div>
                   <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", m.status === "sent" ? "bg-brand-soft text-brand" : m.status === "failed" ? "bg-danger/10 text-danger" : "bg-text/6")}>{LABEL[m.status][bn ? 0 : 1]}</span>
                   {m.status === "queued" && <Button size="sm" variant="ghost" onClick={() => act(() => rpc("admin_email_action", { _id: m.id, _do: "cancel" }), t.admin.done).then(load)}><X aria-hidden />{bn ? "পাঠাব না" : "Do not send"}</Button>}
-                  {["failed", "skipped"].includes(m.status) && m.kind !== "password_reset" && <Button size="sm" variant="ghost" onClick={() => act(() => rpc("admin_email_action", { _id: m.id, _do: "retry" }), t.admin.done).then(load)}><RotateCcw aria-hidden />{bn ? "আবার পাঠান" : "Send again"}</Button>}
+                  {["failed", "skipped"].includes(m.status) && !["password_reset", "login_code"].includes(m.kind) && <Button size="sm" variant="ghost" onClick={() => act(() => rpc("admin_email_action", { _id: m.id, _do: "retry" }), t.admin.done).then(load)}><RotateCcw aria-hidden />{bn ? "আবার পাঠান" : "Send again"}</Button>}
                 </li>
               ))}
             </ul>

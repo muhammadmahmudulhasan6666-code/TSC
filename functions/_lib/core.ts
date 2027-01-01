@@ -10,13 +10,13 @@ export interface Env {
 
 /** test.tscmmh.pages.dev works on its own copy of the data; every other address is the real one. */
 export const core = (env: Env, req: Request) =>
-  env.CORE.get(env.CORE.idFromName(new URL(req.url).hostname === "test.tscmmh.pages.dev" ? "test" : "main"), { locationHint: "apac" }) as unknown as Pick<Core, "rpc" | "me" | "login" | "signup" | "logout" | "resetMail" | "resetLink" | "resetCheck" | "resetSave" | "changePassword" | "mailOff" | "tsci"> & { fetch(r: Request): Promise<Response> };
+  env.CORE.get(env.CORE.idFromName(new URL(req.url).hostname === "test.tscmmh.pages.dev" ? "test" : "main"), { locationHint: "apac" }) as unknown as Pick<Core, "rpc" | "me" | "login" | "signup" | "logout" | "resetMail" | "resetLink" | "resetCheck" | "resetSave" | "changePassword" | "loginCode" | "access" | "twoStep" | "mailOff" | "tsci"> & { fetch(r: Request): Promise<Response> };
 
 const text = (body: string, headers: Record<string, string>) => new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
-const STATUS: Record<string, number> = { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS423: 423, TS429: 429, rate_limited: 429, invalid_credentials: 401, account_suspended: 403, user_already_exists: 409, server_error: 500, resting: 503, TS503: 503 };
+const STATUS: Record<string, number> = { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS423: 423, TS429: 429, rate_limited: 429, invalid_credentials: 401, wrong_code: 401, wrong_old_password: 403, account_suspended: 403, user_already_exists: 409, server_error: 500, resting: 503, TS503: 503 };
 export const reply = (r: Result, headers: Record<string, string> = {}) => (r.error ? json(r.error, STATUS[r.error.code] ?? 422) : text(noEmoji(JSON.stringify(r.data)), headers));
 
 /** What a visitor gets when the core itself cannot answer: over the host's daily limit, or a fault. */

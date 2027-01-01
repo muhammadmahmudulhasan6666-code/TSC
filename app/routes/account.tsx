@@ -11,7 +11,7 @@ import { formatDate, formatNumber, formatTaka } from "~/lib/format";
 import { privateFileUrl, publicMediaUrl, uploadFile, type UploadKind } from "~/lib/upload";
 import { cn } from "~/lib/cn";
 import { SchoolPicker } from "~/components/site/school-picker";
-import { LogOutButton } from "~/components/site/account-menu";
+import { Security } from "~/components/site/security";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Chips } from "~/components/ui/chips";
@@ -19,8 +19,9 @@ import { FormError, PasswordField, TextField } from "~/components/auth/parts";
 import { Field, selectCls, useOptions } from "~/components/posts/requirement-steps";
 import { NotificationSettings } from "~/components/site/notification-settings";
 import { Reveal } from "~/components/fx/reveal";
-import { auth, call as rpc } from "~/lib/backend";
+import { call as rpc } from "~/lib/backend";
 import { getPrices } from "~/lib/api";
+import { securityText } from "~/content/security";
 import { FIELD_LABEL } from "../../workers/core/labels";
 
 export const meta = () => [{ title: "My profile | TSC" }, { name: "robots", content: "noindex" }];
@@ -621,33 +622,10 @@ function Boost({ boost, verified, prices }: { boost: Row | null; verified: boole
 }
 
 function SettingsCard() {
-  const { t } = useLocale();
-  const x = t.account;
-  const { me } = useAuth();
-  const [pw, setPw] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function change() {
-    if (pw.length < 8) return toast.error(x.passwordHint);
-    setBusy(true);
-    const { error } = await auth.changePassword(pw);
-    setBusy(false);
-    if (error) toast.error(error.message);
-    else {
-      setPw("");
-      toast.success(x.passwordChanged);
-    }
-  }
+  const { locale } = useLocale();
   return (
-    <Section title={x.settings}>
-      <TextField label={x.email} value={me?.email ?? ""} readOnly disabled />
-      <PasswordField label={x.password} value={pw} onChange={(e) => setPw(e.target.value)} showMeter autoComplete="new-password" />
-      <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" onClick={change} disabled={busy || !pw}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
-          {x.changePassword}
-        </Button>
-        <LogOutButton className="w-auto" />
-      </div>
+    <Section title={securityText(locale).title}>
+      <Security />
     </Section>
   );
 }

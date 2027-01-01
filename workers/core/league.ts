@@ -127,7 +127,7 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
   league_overview(c, a) {
     const D = c.db, subject = SUBJECTS.includes(a._subject) ? (a._subject as string) : null, week = weekOf(D.now), hide = hiddenSet(c), kind = ["school", "college"].includes(a._kind) ? (a._kind as string) : null;
     const ppl = people(c, week, subject), sch = schools(c, week, subject, kind);
-    const count = Object.fromEntries(D.all("SELECT subject, count(*) AS n FROM quiz_questions WHERE is_active GROUP BY subject").map((r) => [r.subject, r.n]));
+    const count = D.keep("quiz_counts", "quiz_questions", "", () => Object.fromEntries(D.all("SELECT subject, count(*) AS n FROM quiz_questions WHERE is_active GROUP BY subject").map((r) => [r.subject, r.n])));
     const st = c.uid ? D.get("student_profiles", { user_id: c.uid }) : null, key = schoolOf(c, st)?.key;
     const at = ppl.findIndex((x) => x.user_id === c.uid), sat = sch.findIndex((x) => x.key === key);
     const today = dhakaDay(D.now);
@@ -153,7 +153,7 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
     }
     if (D.count("quiz_runs", { user_id: me, day }) >= 40) fail("enough for today", "TS429");
     const seen = new Map(D.all("SELECT a.question_id AS q, count(*) AS n FROM quiz_answers a JOIN quiz_runs r ON r.id = a.run_id WHERE r.user_id = ? AND r.subject = ? GROUP BY 1", me, subject).map((r) => [r.q, r.n as number]));
-    const all = D.all("SELECT id FROM quiz_questions WHERE subject = ? AND is_active", subject).map((r) => ({ id: r.id as string, k: (seen.get(r.id) ?? 0) + Math.random() * 0.99 }));
+    const all = D.keep(`quiz_ids_${subject}`, "quiz_questions", "", () => D.all("SELECT id FROM quiz_questions WHERE subject = ? AND is_active", subject).map((r) => r.id as string)).map((id) => ({ id, k: (seen.get(id) ?? 0) + Math.random() * 0.99 }));
     if (all.length < SIZE) fail("no questions yet", "TS404");
     const paper = all.sort((x, y) => x.k - y.k).slice(0, SIZE).map((x) => x.id);
     const counted = D.has("student_profiles", { user_id: me }) && D.count("quiz_runs", { user_id: me, subject, day, counted: 1 }) < DAILY;
@@ -276,10 +276,10 @@ export const league: Record<string, (c: Ctx, a: any) => any> = {
     mustAdmin(c);
     const D = c.db, subject = str(a._subject), q = `%${String(a._q ?? "").trim()}%`, week = weekOf(D.now);
     return {
-      counts: D.all("SELECT subject, sum(is_active) AS active, count(*) AS total, sum(reports > 0) AS reported, sum(review = 'pending' AND checked IS 'differs') AS pending, sum(review = 'pending' AND checked IS NOT 'differs') AS checking FROM quiz_questions GROUP BY subject"),
+      counts: D.keep("quiz_admin", "quiz_questions", "", () => D.all("SELECT subject, sum(is_active) AS active, count(*) AS total, sum(reports > 0) AS reported, sum(review = 'pending' AND checked IS 'differs') AS pending, sum(review = 'pending' AND checked IS NOT 'differs') AS checking FROM quiz_questions GROUP BY subject")),
       week: { runs: D.count("quiz_runs", { week, status: "done" }), players: people(c, week, null).length, schools: schools(c, week, null).slice(0, 5) },
       pending: D.all("SELECT * FROM quiz_questions WHERE review = 'pending' AND checked = 'differs' AND (?1 IS NULL OR subject = ?1) ORDER BY topic, id LIMIT 100", subject).map((x) => ({ ...x, options: JSON.parse(x.options) })),
-      questions: D.all("SELECT * FROM quiz_questions WHERE (?1 IS NULL OR subject = ?1) AND (q LIKE ?2 OR topic LIKE ?2) ORDER BY reports DESC, created_at DESC LIMIT 60", subject, q).map((x) => ({ ...x, options: JSON.parse(x.options) })),
+      questions: D.keep("quiz_list", "quiz_questions", `${subject}|${q}`, () => D.all("SELECT * FROM quiz_questions WHERE (?1 IS NULL OR subject = ?1) AND (q LIKE ?2 OR topic LIKE ?2) ORDER BY reports DESC, created_at DESC LIMIT 60", subject, q).map((x) => ({ ...x, options: JSON.parse(x.options) }))),
       schools: D.all("SELECT n.key, n.name, n.district, n.thana, (SELECT count(DISTINCT user_id) FROM quiz_runs r WHERE r.school_key = n.key) AS players FROM school_names n WHERE merged_into IS NULL ORDER BY n.key LIMIT 500"),
     };
   },

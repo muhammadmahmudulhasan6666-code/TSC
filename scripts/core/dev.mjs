@@ -10,6 +10,7 @@ import { DatabaseSync } from "node:sqlite";
 import { JOBS, call, openSession, sessionUser, whoAmI } from "../../workers/core/app.ts";
 import { Db } from "../../workers/core/db.ts";
 import { talkDone, talkTake } from "../../workers/core/talk.ts";
+import { access, setTwoStep, signOut } from "../../workers/core/access.ts";
 import { buildTests } from "../../workers/core/mcq.ts";
 import { COLS, readQuestions } from "./question-file.mjs";
 import { noEmoji } from "../../workers/core/plain.ts";
@@ -62,6 +63,9 @@ http.createServer(async (q, r) => {
     }
     if (p === "/api/dev/jobs") return JOBS.forEach(([, j]) => tx(null, j)), send(true);
     if (p === "/api/auth/me") return send(me ? as(whoAmI) : null);
+    if (p === "/api/auth/devices") return send(as((c) => { const b = json(); if (!c.uid) throw Object.assign(new Error("login required"), { code: "TS401" }); if (typeof b.out === "string") signOut(c, me, b.out === "all" ? null : b.out); return access(c, me); }));
+    if (p === "/api/auth/two-step") return json().code ? (as((c) => setTwoStep(c, json().on === true)), send(true)) : send({ code: true }); // no mail here: any code will do
+    if (p === "/api/auth/reset-check") return send(false);
     if (p === "/api/auth/logout") return send(true, 200, { "set-cookie": "tsc_session=; Path=/; Max-Age=0" });
     const fn = p.match(/^\/api\/rpc\/([a-z_]+)$/)?.[1];
     if (fn) {

@@ -50,7 +50,7 @@ export default function AdminAudit() {
                     <td className="p-3">{r.admin?.full_name || r.admin_email || "—"}</td>
                     <td className="p-3 font-bold">{r.action_type}</td>
                     <td className="max-w-md p-3 text-xs text-muted [overflow-wrap:anywhere]">
-                      {r.target_table} {r.action_details && Object.keys(r.action_details).length ? JSON.stringify(r.action_details) : ""}
+                      {[r.target_table, ...Object.entries(r.action_details ?? {}).filter(([, v]) => v !== null && v !== "").map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)].filter(Boolean).join(" · ")}
                     </td>
                   </tr>
                 ))}

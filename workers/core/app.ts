@@ -78,7 +78,7 @@ export function call(c: Ctx, fn: string, args: any): any {
 
 // ── Sign-in ── (password hashing happens outside, in the tsc-password worker)
 const WINDOW = 15 * 6e4;
-const LIMITS: Record<string, number> = { "e:": 8, "ip:": 40, "s:": 20, "r:": 4 }; // failed logins per e-mail / per address, sign-ups per address, reset mails per e-mail
+const LIMITS: Record<string, number> = { "e:": 8, "ip:": 40, "s:": 20, "r:": 4, "c:": 6, "p:": 8 }; // failed logins per e-mail / per address, sign-ups per address, reset mails per e-mail, login codes and wrong old passwords per person
 const SESSION = 30 * DAY;
 
 export function throttle(c: Ctx, ...keys: string[]) {

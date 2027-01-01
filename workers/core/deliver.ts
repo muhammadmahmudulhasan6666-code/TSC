@@ -70,6 +70,9 @@ async function send(key: string, body: object, once?: string) {
   });
   if (!r.ok) throw new Error(`resend ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
+/** The six digits an admin types after the password. */
+export const sendCode = (key: string, to: string, code: string, device: string, origin: string, whatsapp: string) =>
+  send(key, { to: [to], ...letterMail({ subject: `${code} আপনার TSC login code`, body: `আপনার login code: ${code}\n\nকোডটা ১০ মিনিট চলবে। Device: ${device}\n\nকোডটা কাউকে দেবেন না, TSC-র কেউ কখনো এটা চাইবে না। আপনি login করার চেষ্টা না করে থাকলে এখনই password বদলে ফেলুন।` }, origin, whatsapp) });
 export const sendReset = (key: string, m: ResetMail) => send(key, { to: [m.to], ...resetMail(m) });
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (x) => `&#${x.charCodeAt(0)};`);

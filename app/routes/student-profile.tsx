@@ -34,7 +34,7 @@ export default function StudentProfile() {
         {back[1]}
       </Link>
       {s === null ? (
-        <p className="py-16 text-center text-muted">{x.studentGone}</p>
+        <h1 className="py-16 text-center text-xl text-muted">{x.studentGone}</h1>
       ) : (
         <>
           <Card tint="own" style={hueStyle(s.tsc_id)}>

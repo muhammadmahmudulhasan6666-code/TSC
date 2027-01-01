@@ -138,4 +138,10 @@ export const MIGRATIONS: string[][] = [
     "CREATE INDEX quiz_pending ON quiz_questions (created_at, id) WHERE review = 'pending'",
     "CREATE INDEX quiz_checked ON quiz_questions (checked, subject) WHERE checked IS NOT NULL",
   ],
+  [
+    // Signed-in devices by name, and the second step of an admin's login.
+    "ALTER TABLE sessions ADD COLUMN device TEXT",
+    "CREATE TABLE two_step (user_id TEXT PRIMARY KEY REFERENCES auth_users (id) ON DELETE CASCADE, created_at TEXT NOT NULL)",
+    "CREATE TABLE login_codes (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, code_hash TEXT NOT NULL, purpose TEXT NOT NULL, device TEXT NOT NULL, tries INTEGER NOT NULL, expires_at TEXT NOT NULL)",
+  ],
 ];

@@ -90,7 +90,7 @@ export default function Support() {
             <TextField label={x.topic} value={p.subject} onChange={(e) => setP({ ...p, subject: e.target.value })} placeholder="HSC Physics: Vector" />
           )}
           <Field label={x.details}>
-            <textarea rows={3} maxLength={3000} value={p.message} onChange={(e) => setP({ ...p, message: e.target.value })} className="w-full rounded-[14px] border border-border-strong bg-surface/80 p-3" />
+            <textarea rows={3} maxLength={3000} aria-label={x.details} value={p.message} onChange={(e) => setP({ ...p, message: e.target.value })} className="w-full rounded-[14px] border border-border-strong bg-surface/80 p-3" />
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
             <TextField label={x.name} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} />

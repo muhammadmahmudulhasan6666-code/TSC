@@ -103,7 +103,7 @@ export const control: Record<string, (c: Ctx, a: any) => any> = {
     if (a._do === "cancel") c.db.update("email_outbox", { status: "skipped", error: "stopped by admin" }, { ...w, status: "queued" });
     else if (a._do === "retry") {
       // Password mails hold a one-time link that is not kept, so those cannot be sent again.
-      if (!c.db.update("email_outbox", { status: "queued", attempts: 0, error: null, mail_id: null, send_after: c.db.now }, ["id = ? AND status IN ('failed', 'skipped') AND kind <> 'password_reset'", w.id]).length) fail("cannot send this again");
+      if (!c.db.update("email_outbox", { status: "queued", attempts: 0, error: null, mail_id: null, send_after: c.db.now }, ["id = ? AND status IN ('failed', 'skipped') AND kind NOT IN ('password_reset', 'login_code')", w.id]).length) fail("cannot send this again");
       c.db.mailQueued = true;
     } else fail("unknown action");
     audit(c, `email_${a._do}`, "email_outbox", w.id);

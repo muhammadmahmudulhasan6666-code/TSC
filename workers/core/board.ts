@@ -12,7 +12,7 @@ export const board: Record<string, (c: Ctx, a: any) => any> = {
     if (!isAdmin(c)) return null;
     const D = c.db, out: Record<string, Part[]> = {};
     const by = (key: string, table: string, parts: [state: string, tone: Tone, where: string][]) => {
-      const r = D.one(`SELECT ${parts.map(([, , w], i) => `sum(CASE WHEN ${w} THEN 1 ELSE 0 END) AS n${i}`).join(", ")} FROM ${table}`)!;
+      const count = () => D.one(`SELECT ${parts.map(([, , w], i) => `sum(CASE WHEN ${w} THEN 1 ELSE 0 END) AS n${i}`).join(", ")} FROM ${table}`)!, r = key === "teachers" ? count() : D.keep(`board_${key}`, table, "", count); // teachers also depend on their documents
       out[key] = parts.map(([state, tone], i) => ({ state, tone, n: r[`n${i}`] ?? 0 }));
     };
     const is = (...s: string[]) => `status IN (${s.map((x) => `'${x}'`).join(", ")})`;

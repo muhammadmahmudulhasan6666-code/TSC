@@ -66,7 +66,7 @@ export default function AdminBroadcast() {
           </Field>
           <TextField label={x.msgTitle} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
           <Field label={x.msgBody}>
-            <textarea className={area} rows={4} value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} />
+            <textarea className={area} rows={4} value={body} maxLength={1000} aria-label={x.msgBody} onChange={(e) => setBody(e.target.value)} />
           </Field>
           <TextField label={x.link} value={link} onChange={(e) => setLink(e.target.value)} placeholder="/mathsprint" />
           <label className="flex items-start gap-3">

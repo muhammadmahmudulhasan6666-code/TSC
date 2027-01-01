@@ -184,6 +184,15 @@ export class Db {
     this.bump(table);
     return this.sql.exec(`DELETE FROM ${table} WHERE ${w} RETURNING 1 AS x`, p).length;
   }
+  private kept = new Map<string, { key: string; at: number; v: unknown }>();
+  /** Keeps an answer that reads a whole table until that table changes (ten minutes at most). The host counts every row read. One answer per name. */
+  keep<V>(name: string, table: string, args: string, f: () => V): V {
+    const key = `${this.ver[table] ?? 0}|${args}`, have = this.kept.get(name);
+    if (have?.key === key && Date.now() - have.at < 6e5) return have.v as V;
+    const v = f();
+    this.kept.set(name, { key, at: Date.now(), v });
+    return v;
+  }
   bump(table: string) {
     this.ver[table] = (this.ver[table] ?? 0) + 1;
   }
