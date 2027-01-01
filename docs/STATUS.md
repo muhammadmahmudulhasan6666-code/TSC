@@ -8,9 +8,11 @@ _Last updated: 2027-01-01_
 - **Alap-Salap**: every text is read before it opens (`workers/core/talk.ts`). A clean comment opens in seconds; private details, or no answer from the model, wait for an admin in TSCI guard. Posts always wait for an admin, with what TSCI found beside them. Chat rooms were dropped (Mahmud, 1 January 2027).
 - **Home**: free exams banner, benefits by role. **TSCI logo**: `app/components/site/tsci-mark.tsx`, drawn, animated, follows the theme.
 - **Login and blur**: every free feature needs a login; visitors get a blurred stand-in and the server sends them no file address (`veil.tsx`).
-- **Question ocean**: 21,901 questions in all, 2,849 exams, in sections by source. Files stay outside git; loader `scripts/core/ocean.mjs`.
+- **Question ocean**: 22,538 questions in all, 2,958 exams, in sections by source. 1,299 come from 48 printed SSC/HSC board papers; 208 from Mahmud's own kidney question bank (31 of its 239 were left out as wrong, outdated or unclear). Files stay outside git; loader `scripts/core/ocean.mjs`.
 - **Custom notes and the reader**: requests at `/knowledge`, reading only inside the site (`workers/core/reader.ts`).
-- **Tests**: `scripts/test/journeys*.mjs`, 201 checks each on phone and desktop, all pass; 174 unit tests.
+- **Tests**: `scripts/test/journeys*.mjs`, 201 checks each on phone and desktop, all pass; 178 unit tests.
+- **MyNotes logo**: TSC logo left, MyNotes logo right, QR to tscmmh.bd/mynotes at the foot of every note page (`workers/core/note-frame.ts`). Previews made before this are remade when an admin opens the panel.
+- **Open datasets**: BEnQA has no licence file and its paper is non-commercial; bangla-mmlu states no licence. Neither is used in TSC.
 - Deploy order: backup of main, core, test site, checks, live; then rebuild `mcq-import.json` on the fresh backup and send with `ops add`.
 - Not built yet: live courses.
 

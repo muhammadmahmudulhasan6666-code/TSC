@@ -36,20 +36,20 @@ function medical(seen) {
   return out;
 }
 /** SSC and HSC board papers, typed in from the printed papers; answers worked out again, solutions and tricks by TSC. Questions that need their figure or whose answer is in doubt were left out.
- *  A line "#SSC Dhaka 2019|physics|E" opens a paper; then topic|question|right|wrong|wrong|wrong|solution|trick. */
-function board(seen) {
-  const dir = "C:/TSC Local/question-bank/board", out = [], papers = {};
+ *  A line "#SSC Dhaka 2019|physics|E" opens a paper; then topic|question|right|wrong|wrong|wrong|solution|trick. "#own|biology|M" opens questions of our own, in C:/TSC Local/question-bank/own. */
+function board(seen, dir = "C:/TSC Local/question-bank/board") {
+  const out = [], papers = {};
   let year, subject, level;
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt")).sort()) for (const l of fs.readFileSync(`${dir}/${f}`, "utf8").trim().split(/\r?\n/)) {
     if (l[0] === "#") { [year, subject, level] = l.slice(1).split("|"); continue; }
     const p = l.split("|").map((v) => v.trim()), [topic, q, ...raw] = p, [explain, trick] = raw.splice(4);
-    if (p.length !== 8 || p.some((v) => !v) || new Set(raw).size !== 4 || !BANK.includes(subject) || !/^(SSC|HSC) [A-Z][a-z]+ \d{4}$/.test(year)) throw new Error(`board ${f}: ${l.slice(0, 120)}`);
+    if (p.length !== 8 || p.some((v) => !v) || new Set(raw).size !== 4 || !BANK.includes(subject) || !/^(own|(SSC|HSC) [A-Z][a-z]+ \d{4})$/.test(year)) throw new Error(`board ${f}: ${l.slice(0, 120)}`);
     for (const t of p) { if ((t.match(/\$/g)?.length ?? 0) % 2) throw new Error(`open formula: ${t}`); for (const m of t.matchAll(/\$([^$]+)\$/g)) katex.renderToString(m[1], { throwOnError: true, strict: "ignore" }); }
     const h = hash(`${year}|${subject}|${q}`), id = h.slice(0, 24), options = raw.map((o, n) => [hash(h + n), o]).sort().map((o) => o[1]);
     if (seen.has(id)) throw new Error(`twice: ${q}`);
     seen.add(id);
     papers[`${year} ${subject}`] = (papers[`${year} ${subject}`] ?? 0) + 1;
-    out.push([id, subject, topic, q, JSON.stringify(options), options.indexOf(raw[0]), `${explain} MMH Trick: ${trick}`, level, year, 1, 0, "ok", new Date(START - 2e6 + out.length).toISOString(), "ok"]);
+    out.push([id, subject, topic, q, JSON.stringify(options), options.indexOf(raw[0]), `${explain} MMH Trick: ${trick}`, level, year === "own" ? null : year, 1, 0, "ok", new Date(START - (year === "own" ? 3e6 : 2e6) + out.length).toISOString(), "ok"]);
   }
   console.log("board papers:", papers);
   return out;
@@ -82,7 +82,7 @@ export function rows() {
     for (const t of [x.q, x.explain, ...options]) for (const m of t.matchAll(/\$([^$]+)\$/g)) katex.renderToString(m[1], { throwOnError: true, strict: "ignore" });
     return [id, x.subject, x.topic, x.q, JSON.stringify(options), options.indexOf(x.options[0]), x.explain, LEVEL[x.level], null, 1, 0, "ok", new Date(START + n).toISOString(), "ok"];
   });
-  return [...board(seen), ...medical(seen), ...out];
+  return [...board(seen), ...board(seen, "C:/TSC Local/question-bank/own"), ...medical(seen), ...out];
 }
 const cols = [...COLS, "checked"], [to, a, b] = process.argv.slice(2), list = rows();
 if (to === "local") {
