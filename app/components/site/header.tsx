@@ -66,7 +66,6 @@ export function SiteHeader() {
   const more: [string, string][] = [
     ["/courses", "TSC Course"],
     ["/mcq", "TSC MCQ"],
-    ["/league", "Quiz Vault"],
     ["/champions", "Sprint Champions"],
     ["/companions", "Preparation Companion"],
     ["/smart-match", "Smart Match"],

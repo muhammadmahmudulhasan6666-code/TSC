@@ -10,7 +10,7 @@ const as = (uid: string | null, fn: string, args = {}) => core.tx(uid, (c: any) 
 const get = (uid: string | null) => as(uid, "get_course", { _code: code });
 const pay = (uid: string, trx: string) => {
   const r = as(uid, "course_buy", { _id: id }).payment_request_id;
-  as(uid, "submit_payment_proof", { _request: r, _trx: trx, _sender: "01700000000" });
+  as(uid, "submit_payment_proof", { _agree: true, _request: r, _trx: trx, _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: r, _approve: true, _note: null });
   return r;
 };

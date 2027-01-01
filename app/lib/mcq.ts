@@ -20,6 +20,9 @@ export interface McqPaper {
   board?: { rank: number; name: string | null; school: string | null; score: number; ms: number; me: boolean }[];
   questions: { id: string; subject: string; q: string; options: string[]; topic: string | null; year: string | null; answer?: number; explain?: string | null; picked?: number | null }[];
 }
+export interface McqStanding { ends_at: string; players: number; top: McqStander[]; me: (McqStander & { gap: number }) | null }
+interface McqStander { rank: number; name: string | null; school: string | null; points: number; exams: number; me: boolean }
+export const getStanding = () => call<McqStanding>("mcq_standing");
 export const getMcq = () => call<McqHome>("mcq_home");
 export const getMcqSubject = (subject: string) => call<{ subject: string; topics: McqTopic[] }>("mcq_subject", { _subject: subject });
 export interface McqIndex { subject: string; topic: string; kind: McqKind; tests: number; of?: Record<string, number> }

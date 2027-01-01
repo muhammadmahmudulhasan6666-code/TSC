@@ -30,7 +30,7 @@ it("needs a verified teacher with a paid plan of 240", () => {
   expect(core.raw.prepare("SELECT amount_bdt AS n FROM payment_requests WHERE id = ?").get(pay).n).toBe(240);
   expect(as(teacher, "exam_buy", { _plan: "exam_month" }).payment_request_id).toBe(pay);
   expect(code(() => make())).toBe("TS402");
-  as(teacher, "submit_payment_proof", { _request: pay, _trx: "CLASSX0001", _sender: "01700000000" });
+  as(teacher, "submit_payment_proof", { _agree: true, _request: pay, _trx: "CLASSX0001", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: pay, _approve: true, _note: null });
   const desk = as(teacher, "my_exam_desk");
   expect([desk.may, Math.round((Date.parse(desk.until) - Date.now()) / 864e5)]).toEqual([true, 30]);

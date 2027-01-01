@@ -64,6 +64,6 @@ export async function resultCard(d: CardData): Promise<Blob | null> {
     line(k, 1074, 28, "#d9c8cc", 400, x, step - 16);
   });
   line(d.foot, 1196, 44, "#7ee7bf");
-  line(d.url ?? "tscmmh.bd/league", 1264, 34, "#d9c8cc", 400);
+  line(d.url ?? "tscmmh.bd/mcq", 1264, 34, "#d9c8cc", 400);
   return new Promise((ok) => cv.toBlob(ok, "image/jpeg", 0.92));
 }

@@ -24,7 +24,7 @@ import { Premium } from "./mcq";
 import { BrandMark, examTime } from "~/components/mcq/exam-face";
 import { underlined } from "~/lib/underline";
 import { modelName } from "./mcq-model";
-import { SUBJECT_LOOK } from "./league";
+import { SUBJECT_LOOK } from "~/lib/subject-look";
 
 export const meta = () => [{ title: "TSC MCQ" }, { name: "robots", content: "noindex" }];
 
@@ -121,7 +121,7 @@ export default function McqPlay() {
       <div className="container-page grid min-h-[60svh] max-w-2xl grid-cols-1 content-center gap-6 py-10">
         <div className="text-center"><h1 className="text-3xl">{bad === "TS402" ? x.needPrem : test === "wrong" ? x.wrongNone : x.gone}</h1></div>
         {stop && !!home?.plans.length && <Premium plans={home.plans} modelPlans={home.model_plans} me={home.me} />}
-        <div className="flex flex-wrap items-center justify-center gap-3">{back}{stop && <Button variant="secondary" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>}</div>
+        <div className="flex flex-wrap items-center justify-center gap-3">{back}</div>
       </div>
     );
   }

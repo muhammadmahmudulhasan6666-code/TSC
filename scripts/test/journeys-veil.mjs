@@ -22,7 +22,7 @@ await go(`/mcq/play/${first}`);
 ok("an exam is shown blurred, not closed", await until(/Login করে খুলুন/) && /^\/mcq\/play/.test(await b.eval("location.pathname")), await text());
 ok("and only stand-ins lie under the blur", (await b.eval("document.querySelector('main [inert]').innerText.trim()")) === "");
 await calm("exam");
-await go("/league/play/math"); ok("so is the quiz", await until(/Login করে খুলুন/), await text());
+await go("/solve"); await b.eval("document.querySelector('main').scrollIntoView()"); ok("so is the solver", await until(/Login করে খুলুন/), await text());
 await go("/free-materials"); ok("free materials are listed, with a way in", await until(/Login করে পড়ুন/), await text());
 ok("without their address", !LEAK.test(await html()));
 await calm("materials");

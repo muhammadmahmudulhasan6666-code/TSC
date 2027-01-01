@@ -2,7 +2,7 @@
 // An exam is written twice only, when it starts and when it is handed in.
 import type { Db, Row } from "./db.ts";
 import { settingOr } from "./control.ts";
-import { shortName } from "./league.ts";
+import { shortName, weekOf } from "./league.ts";
 import { type Shape, marksOf, modelPaper, roomToday, shapeOf, stock } from "./model.ts";
 import { buyPlan, plansOf } from "./money.ts";
 import { OWN_SUBJECTS } from "./patterns.ts";
@@ -109,6 +109,20 @@ function showClass(c: Ctx, r: Row): Row {
 }
 const mine = (c: Ctx, id: unknown): Row => c.db.get("mcq_sets", { id: str(id), user_id: mustLogin(c) }) ?? fail("not yours", "TS404");
 
+/** How many exams of one day count: as many as everybody may sit free, so that Premium buys practice and never a place. */
+const DAILY = 3;
+/** The Saturday this exam week began, at 6 am like every exam day. */
+const examWeek = (c: Ctx) => weekOf(`${examDay(c.db.now)}T00:00:00Z`);
+/** A week's standing: marks out of 100 in first attempts handed in on time, the best three of each day, added up. */
+export function standing(c: Ctx): Row[] {
+  const from = examWeek(c);
+  return c.db.all(
+    `SELECT user_id, sum(pct) AS points, count(*) AS exams, sum(ms) AS ms FROM (
+       SELECT user_id, ms, max(0, round(100.0 * score / (json_array_length(paper) * mark))) AS pct, row_number() OVER (PARTITION BY user_id, day ORDER BY score / (json_array_length(paper) * mark) DESC, ms) AS k
+       FROM mcq_sets WHERE day >= ? AND status = 'done' AND ranked = 1 AND test_id IS NOT NULL
+     ) WHERE k <= ${DAILY} GROUP BY user_id ORDER BY points DESC, ms, user_id`, from);
+}
+
 export function mcqPaid(c: Ctx, p: Row, ok: boolean) {
   const D = c.db;
   if (!ok) return;
@@ -184,6 +198,15 @@ export function buildTracks(c: Ctx): number {
 }
 
 export const mcq: Record<string, (c: Ctx, a: any) => any> = {
+  /** Who stands where this week, Saturday to Friday. Short names only, and none of somebody who hides. */
+  mcq_standing(c) {
+    const all = standing(c), at = all.findIndex((x) => x.user_id === c.uid), from = examWeek(c);
+    const who = (x: Row, i: number) => {
+      const s = c.db.one("SELECT s.full_name, s.institution_name, coalesce(p.hidden, 0) AS hidden FROM student_profiles s LEFT JOIN student_privacy p ON p.user_id = s.user_id WHERE s.user_id = ?", x.user_id);
+      return { rank: i + 1, name: !s || s.hidden ? null : shortName(s.full_name), school: !s || s.hidden ? null : nt(s.institution_name), points: x.points, exams: x.exams, me: x.user_id === c.uid };
+    };
+    return { ends_at: new Date(Date.parse(from) + 7 * DAY).toISOString(), players: all.length, top: all.slice(0, 10).map(who), me: at < 0 ? null : { ...who(all[at], at), gap: at ? all[at - 1].points - all[at].points + 1 : 0 } };
+  },
   /** Visitors see what there is; a student also sees today's use, marks, places and weak topics. */
   mcq_home(c) {
     const D = c.db, all = tests(c).all, plans = plansOf(c, "mcq"), model_plans = plansOf(c, "mcq_full");

@@ -46,7 +46,7 @@ export default function AdminMathSprint() {
     rpc<string[] | null>("admin_ms_editions").then((d) => setCodes(d ?? []));
   }, []);
   const load = useCallback(() => rpc<D>("admin_ms_dashboard", { _edition: code }).then((r) => (setD(r), setE(r?.edition ?? {}))), [code]);
-  // A new Sprint starts hidden, with its own code ("physics-1.0"); nothing of the open edition changes.
+  // A new Sprint starts hidden, with its own code ("physics-3.0"); nothing of the open edition changes.
   const [fresh, setFresh] = useState(false);
   function create(subject: string) {
     const [pre, name] = ({ math: ["", "MathSprint"], physics: ["physics-", "PhysicsSprint"], chemistry: ["chem-", "ChemSprint"], biology: ["bio-", "BioSprint"] } as Record<string, [string, string]>)[subject];

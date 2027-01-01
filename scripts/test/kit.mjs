@@ -44,6 +44,7 @@ export async function begin(slot) {
     for (let i = 0; i < 40 && !(await b.eval("/\\/pay\\//.test(location.pathname)&&document.querySelectorAll('main form input').length>1")); i++) await b.wait(200);
     const id = await b.eval("location.pathname.split('/').pop()");
     await fill(0, "01711111111"); await fill(1, trx);
+    await b.eval("document.querySelectorAll('main form input[type=checkbox]:not(:checked)').forEach(e=>e.click())"); await b.wait(150);
     await b.eval("document.querySelector('main form').requestSubmit()");
     for (let i = 0; i < 20 && !(await api(who, "get_payment_request", { _id: id }))?.trx_id; i++) await b.wait(200);
     await as("admin", { role: "super_admin" });

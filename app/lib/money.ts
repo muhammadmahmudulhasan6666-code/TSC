@@ -104,7 +104,7 @@ export function moneyErrorKey(err: { code?: string; message?: string } | null) {
 export const requestContactUnlock = (tscId: string, voucher?: string) =>
   call<{ unlock_id: string; status: UnlockStatus; payment_request_id: string }>("request_contact_unlock", { _tsc_id: tscId, _voucher: voucher ?? null });
 export const getPaymentRequest = (id: string) => call<PaymentRequest | null>("get_payment_request", { _id: id });
-export const submitPaymentProof = (id: string, sender: string, trx: string) => call<void>("submit_payment_proof", { _request: id, _sender: sender, _trx: trx });
+export const submitPaymentProof = (id: string, sender: string, trx: string) => call<void>("submit_payment_proof", { _agree: true, _request: id, _sender: sender, _trx: trx });
 export const renewUnlockPayment = (unlockId: string) => call<string>("renew_unlock_payment", { _unlock: unlockId });
 export const myUnlocks = () => call<MyUnlock[]>("my_unlocks");
 export const incomingUnlockRequests = () => call<IncomingRequest[]>("incoming_unlock_requests");

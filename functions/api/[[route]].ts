@@ -19,6 +19,7 @@ const KINDS: Record<string, Kind> = {
   brand: { private: false, max: 3 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "brand" },
   document: { private: true, max: 10 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "documents" },
   ask: { private: true, max: 10 << 20, types: /^(application\/pdf|image\/(jpeg|png|webp))$/, folder: "documents" },
+  solve: { private: true, max: 3 << 20, types: /^image\/(jpeg|png)$/, folder: "solve" },
   payment: { private: true, max: 6 << 20, types: /^image\/(jpeg|png|webp)$/, folder: "payments" },
   note: { private: true, max: 40 << 20, types: /^application\/pdf$/, folder: "notes" },
   preview: { private: false, max: 30 << 20, types: /^application\/pdf$/, folder: "note-previews" },
@@ -227,7 +228,9 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const fn = url.pathname.match(/^\/api\/rpc\/([a-z_]{3,60})$/)?.[1];
     if (fn && request.method === "POST") {
       const args = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-      return reply(await core(env, request).rpc(await session(request), fn, args));
+      const done = await core(env, request).rpc(await session(request), fn, args);
+      if (fn === "solve_delete" && !done.error && done.data?.photo) await env.PRIVATE_BUCKET.delete(done.data.photo);
+      return reply(done);
     }
     if (url.pathname === "/api/live") {
       if (request.headers.get("upgrade") !== "websocket" || foreign(request)) return json({ code: "TS403", message: "forbidden" }, 403);

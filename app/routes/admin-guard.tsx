@@ -59,7 +59,7 @@ export default function AdminGuard() {
                         {tab === "open" ? (
                           <>
                             <Button size="sm" variant="secondary" onClick={() => decide(r.id, true)}><Check aria-hidden />{wall(r) ? say("Approve, live করুন", "Approve and publish") : say("ঠিক আছে, রাখুন", "It is fine")}</Button>
-                            <Button size="sm" onClick={() => decide(r.id, false)}><EyeOff aria-hidden />{r.source === "quiz_runs" ? say("League থেকে বাদ", "Remove from Quiz Vault") : wall(r) ? say("প্রকাশ করবেন না", "Do not publish") : say("ব্যবস্থা নিয়েছি", "Dealt with")}</Button>
+                            <Button size="sm" onClick={() => decide(r.id, false)}><EyeOff aria-hidden />{r.source === "quiz_runs" ? say("তালিকা থেকে বাদ", "Remove from Quiz Vault") : wall(r) ? say("প্রকাশ করবেন না", "Do not publish") : say("ব্যবস্থা নিয়েছি", "Dealt with")}</Button>
                           </>
                         ) : (
                           <span className="text-sm font-bold text-muted">{r.status === "fine" ? say("ঠিক ছিল", "Was fine") : say("ব্যবস্থা নেওয়া হয়েছে", "Acted on")}</span>

@@ -1,4 +1,4 @@
-import { Landmark, MapPin, Share2, Trophy, Users } from "lucide-react";
+import { Crown, Landmark, MapPin, Share2, Trophy, Users } from "lucide-react";
 import { champText } from "~/content/champions";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
@@ -16,7 +16,7 @@ export function Podium({ teams }: { teams: Team[] }) {
   const { locale } = useLocale();
   const x = champText(locale), n = (v: number) => formatNumber(v, locale), bn = locale === "bn";
   return (
-    <ol className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
+    <ol className={cn("grid grid-cols-1 items-end gap-3", teams.length > 2 ? "sm:grid-cols-3" : teams.length === 2 ? "sm:grid-cols-2" : "mx-auto w-full max-w-sm")}>
       {teams.map((t, i) => {
         const r = (t.rank ?? 1) - 1;
         return (
@@ -47,6 +47,7 @@ export function TeamList({ teams, results }: { teams: Team[]; results: boolean }
           <span className={cn("tabular grid size-10 shrink-0 place-items-center rounded-xl font-bold", t.rank && t.rank <= 3 ? cn("bg-gradient-to-br text-white", METAL[t.rank - 1]) : "bg-text/6 text-muted")}>{t.rank ? n(t.rank) : <Landmark className="size-5" aria-hidden />}</span>
           <span className="min-w-0 flex-1">
             <b className="block leading-snug [overflow-wrap:anywhere]">{t.name}</b>
+            {t.crown && <span title={x.crownNote(t.crown)} className="my-1 inline-flex items-center gap-1 rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-bold text-gold ring-1 ring-gold/40"><Crown className="size-3.5" aria-hidden />{x.crown}</span>}
             <span className="block text-sm text-muted">{placeLine(t, bn)}</span>
             {results && t.took > 0 && <span className="block text-xs text-muted">{x.average} {n(t.average)} · {n(t.took)} {x.took}{!t.rank && ` · ${x.unranked}`}</span>}
           </span>

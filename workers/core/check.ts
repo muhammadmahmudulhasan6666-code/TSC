@@ -1,4 +1,4 @@
-// Checking engine for Quiz Vault questions: a model solves each one without seeing our answer. Same answer: it goes live.
+// Checking engine for TSC MCQ questions: a model solves each one without seeing our answer. Same answer: it goes live.
 // A different answer gets a second, slower look; what still differs is held back with both answers next to it.
 import type { Row } from "./db.ts";
 import { buildTests, buildTracks } from "./mcq.ts";

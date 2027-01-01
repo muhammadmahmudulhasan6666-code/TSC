@@ -1,4 +1,4 @@
-// Quiz Vault, honours and student profiles: types and calls (server: workers/core/league.ts).
+// Honours and student profiles: types and calls (server: workers/core/league.ts).
 import { LEVELS } from "~/data/education";
 import type { Locale } from "~/i18n";
 import { publicRpc } from "./api";
@@ -34,12 +34,12 @@ export interface Honours { role: "student" | "teacher"; name: string | null; tsc
 export interface Participant { name: string; school: string | null; class: string | null; tier: string; medal: string | null; me: boolean; tsc_id: string | null }
 
 /** School against school in a Sprint (server: workers/core/sprint.ts). */
-export interface Team { key: string; name: string; district: string; thana: string; level: "school" | "college"; joined: number; took: number; average: number; score: number; rank: number | null; mine?: boolean }
+export interface Team { key: string; name: string; district: string; thana: string; level: "school" | "college"; joined: number; took: number; average: number; score: number; rank: number | null; mine?: boolean; /** The Sprint it took a place in last season. */ crown?: string }
 export interface SprintBoard { label: string; results: boolean; team: number; school: Team[]; college: Team[]; mine: Team | null }
 export interface Champions { team: number; editions: { code: string; label: string; day: string; school: Team[]; college: Team[] }[]; next: { code: string; label: string; subject: string; exam_at: string; reg_opens_at: string; reg_closes_at: string }[] }
 export const getChampions = () => publicRpc<Champions>("champions");
 export const getSprintSchools = (edition: string) => call<SprintBoard | null>("sprint_schools", { _edition: edition });
-/** "3.0" is MathSprint 3.0; the other Sprints carry their name in the code: "physics-1.0". */
+/** "3.0" is MathSprint 3.0; the other Sprints carry their name in the code: "physics-3.0". */
 export const sprintName = (code: string) => {
   const m = /^(physics|chem|bio)-(.+)$/.exec(code);
   return m ? `${{ physics: "PhysicsSprint", chem: "ChemSprint", bio: "BioSprint" }[m[1]]} ${m[2]}` : `MathSprint ${code}`;

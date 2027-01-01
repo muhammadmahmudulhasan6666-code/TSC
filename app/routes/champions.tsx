@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Calculator, Trophy } from "lucide-react";
+import { ArrowRight, Award, CalendarDays, Calculator, Trophy, Crown, Orbit } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/champions";
@@ -14,7 +14,7 @@ import { Podium } from "~/components/league/teams";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 
-const EMPTY: Champions = { team: 5, editions: [], next: [] };
+const EMPTY: Champions = { team: 3, editions: [], next: [] };
 export async function loader() {
   return { champions: await getChampions().catch(() => EMPTY) };
 }
@@ -30,7 +30,7 @@ function Calc({ team }: { team: number }) {
   const x = champText(locale), n = (v: number) => formatNumber(v, locale);
   const [people, setPeople] = useState(8);
   const [avg, setAvg] = useState(70);
-  const score = (p: number) => Math.round(((avg * p) / (p + team)) * 10) / 10;
+  const score = (p: number) => Math.round(((avg * p) / (p + 5)) * 10) / 10;
   return (
     <Card tint="violet">
       <CardBody className="grid gap-5 sm:p-8">
@@ -80,6 +80,7 @@ export default function ChampionsPage({ loaderData }: Route.ComponentProps) {
                 <span className="text-sm text-muted">{formatDate(`${e.day}T06:00:00Z`, locale, { dateStyle: "long" })}</span>
               </div>
               <Podium teams={e[level]} />
+              <div className="flex flex-wrap justify-center gap-2">{e[level].map((t) => <Button key={t.key} asChild variant="ghost" size="sm"><Link to={href(`/mathsprint/letter/${e.code}/${level}/${encodeURIComponent(t.key)}`)}><Award aria-hidden />{x.letter}: {t.name}</Link></Button>)}</div>
               <Button asChild variant="secondary" size="sm" className="justify-self-center"><Link to={href(`/mathsprint/leaderboard/${e.code}?view=schools`)}>{x.all}<ArrowRight aria-hidden /></Link></Button>
             </CardBody>
           </Card>
@@ -132,12 +133,18 @@ export default function ChampionsPage({ loaderData }: Route.ComponentProps) {
         </div>
       </section>
 
+      <section className="container-page grid max-w-4xl gap-4">
+        <h2 className="text-2xl sm:text-3xl">{x.futureTitle}</h2>
+        <ul className="grid gap-4 sm:grid-cols-2">{x.future.map(([a, b], i) => <li key={a}><Card tint={i ? "violet" : "gold"} className="h-full"><CardBody className="grid gap-2 sm:p-7"><b className="flex items-center gap-2 text-xl">{i ? <Orbit className="size-6 text-[var(--accent)]" aria-hidden /> : <Crown className="size-6 text-[var(--accent)]" aria-hidden />}{a}</b><p className="text-muted">{b}</p></CardBody></Card></li>)}</ul>
+        <Link to={href("/mathsprint/season/3.0")} className="justify-self-start font-bold text-primary">{x.mySeason}</Link>
+      </section>
+
       <section className="container-page max-w-4xl">
         <Card tint="mint">
           <CardBody className="grid gap-3 sm:p-8">
             <h2 className="text-2xl">{x.weekly}</h2>
             <p className="text-muted">{x.weeklyBody}</p>
-            <Button asChild variant="secondary" className="justify-self-start"><Link to={href("/league")}>{x.weeklyCta}</Link></Button>
+            <Button asChild variant="secondary" className="justify-self-start"><Link to={href("/mcq")}>{x.weeklyCta}</Link></Button>
           </CardBody>
         </Card>
       </section>

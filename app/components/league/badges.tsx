@@ -1,4 +1,4 @@
-import { Award, BadgeCheck, BookOpen, Flame, GraduationCap, Heart, Landmark, Medal, Rocket, ShieldCheck, Star, Target, Trophy } from "lucide-react";
+import { Award, BadgeCheck, BookOpen, Flame, GraduationCap, Heart, Landmark, Medal, Rocket, ShieldCheck, Star, Target, Trophy, Orbit } from "lucide-react";
 import { badgeText } from "~/content/league";
 import { useLocale } from "~/i18n";
 import { cn } from "~/lib/cn";
@@ -9,7 +9,7 @@ const GOLD = "from-[#ffe08a] via-[#e3a92b] to-[#a86d08]", SILVER = "from-[#f2f5f
 const RED = "from-[#ff8aa0] via-[#d0103a] to-[#8a0a28]", GREEN = "from-[#7fe3bd] via-[#0c9a6c] to-[#045c40]", VIOLET = "from-[#cdb8ff] via-[#7c4dff] to-[#4a22b8]", BLUE = "from-[#a6d8ff] via-[#2b86d9] to-[#124d8a]";
 const LOOK: Record<string, [typeof Award, string]> = {
   ms_gold: [Trophy, GOLD], ms_silver: [Medal, SILVER], ms_bronze: [Medal, BRONZE], ms_cracker: [Target, VIOLET], ms_player: [Award, RED],
-  league_gold: [Trophy, GOLD], league_silver: [Medal, SILVER], league_bronze: [Medal, BRONZE], school_win: [Landmark, GREEN], team_gold: [Landmark, GOLD], team_silver: [Landmark, SILVER], team_bronze: [Landmark, BRONZE], solver: [Target, BLUE], streak: [Flame, RED],
+  league_gold: [Trophy, GOLD], league_silver: [Medal, SILVER], league_bronze: [Medal, BRONZE], school_win: [Landmark, GREEN], all_rounder: [Orbit, GOLD], team_gold: [Landmark, GOLD], team_silver: [Landmark, SILVER], team_bronze: [Landmark, BRONZE], solver: [Target, BLUE], streak: [Flame, RED],
   author: [BookOpen, VIOLET], ambassador: [Rocket, VIOLET], pioneer: [Star, GREEN], taught: [GraduationCap, GOLD], double_id: [ShieldCheck, GREEN], trust: [BadgeCheck, BLUE], trials: [Star, VIOLET], loved: [Heart, RED], certified: [ShieldCheck, GOLD],
 };
 

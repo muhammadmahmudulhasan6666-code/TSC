@@ -56,12 +56,12 @@ export default function HonoursPage() {
           </dl>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
-              <Link to={href("/league")}>
+              <Link to={href("/mcq")}>
                 <Play aria-hidden />
                 {x.play}
               </Link>
             </Button>
-            <Button variant="secondary" onClick={() => shareLink(x.shareText(h.role === "student" ? h.school : null), href("/league"))}>
+            <Button variant="secondary" onClick={() => shareLink(x.shareText(h.role === "student" ? h.school : null), href("/mcq"))}>
               <Share2 aria-hidden />
               {x.invite}
             </Button>

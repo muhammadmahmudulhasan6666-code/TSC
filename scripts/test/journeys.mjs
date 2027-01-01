@@ -13,7 +13,7 @@ for (const [i, e] of exams.slice(0, 3).entries()) {
   ok(`exam ${i + 1} opens`, await press(/শুরু করো/), await text());
   ok(`exam ${i + 1} shows ten questions`, await until(/জমা দাও/) && (await b.eval("document.querySelectorAll('main [role=radiogroup]').length")) === 10, await text());
   await b.eval(`[...document.querySelectorAll('main [role=radiogroup]')].slice(0,${i ? 9 : 10}).forEach(g=>g.querySelector('[role=radio]').click())`);
-  await b.wait(300);
+  await b.wait(i ? 300 : 9000);
   await press(/^\s*জমা দাও/);
   await b.wait(700);
   ok(`exam ${i + 1} gives a result`, await until(/তোমার নম্বর[\s\S]*সঠিক/), await text());
@@ -29,18 +29,11 @@ ok("the diary lists them", (await api("student", "mcq_home")).me.total === 3);
 await go("/dashboard/mcq?tab=wrong");
 ok("the list of mistakes is filled", (await text()).length > 400);
 
-// ── A quiz in Quiz Vault ──
-await go("/league/play/physics");
-ok("quiz starts", await press(/শুরু করো/), await text());
-for (let i = 0; i < 10; i++) {
-  await b.wait(500);
-  await b.eval("[...document.querySelectorAll('main button')].filter(e=>!e.disabled&&e.getBoundingClientRect().width)[0]?.click()");
-  await until(/পরেরটা|ফল দেখো/, 4000);
-  await press(/পরেরটা|ফল দেখো/);
-}
-await b.wait(1200);
-ok("quiz ends with a result card", /Result card/.test(await text()) && /পয়েন্ট/.test(await text()), await text());
-await shot("quiz-result");
+// ── One name for quizzes: the old address leads to TSC MCQ, and the standing knows the student ──
+await go("/league/play/physics"); await b.wait(600);
+ok("old quiz links arrive at TSC MCQ", /\/mcq$/.test(await b.eval("location.pathname")), await b.eval("location.pathname"));
+ok("the week's standing shows my place", await until(/জনের মধ্যে তুমি/), await text());
+await b.eval("document.getElementById('standing')?.scrollIntoView()"); await b.wait(400); await shot("standing");
 
 // ── Unlock: request, pay, approve, accept, number ──
 await go(`/teachers/${T}`);
@@ -52,6 +45,10 @@ await b.eval("document.querySelector('main form').requestSubmit()");
 await b.wait(500);
 ok("a wrong bKash number is refused", !(await api("student", "get_payment_request", { _id: pay }))?.trx_id);
 await fill(0, "01711111111"); await fill(1, "AB12CD34EF");
+await b.eval("document.querySelector('main form').requestSubmit()"); await b.wait(500);
+ok("nothing is sent before the terms are accepted", !(await api("student", "get_payment_request", { _id: pay }))?.trx_id);
+await shot("pay-terms");
+await b.eval("document.querySelector('main form input[type=checkbox]').click()"); await b.wait(200);
 await b.eval("document.querySelector('main form').requestSubmit()");
 await b.wait(1200);
 ok("the payment waits for the admin", (await api("student", "get_payment_request", { _id: pay }))?.trx_id === "AB12CD34EF", await text());

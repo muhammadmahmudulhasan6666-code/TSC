@@ -63,17 +63,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     [stats.subjects, h.statSubjects, "text-violet"],
   ] as const;
 
-  const c = t.styleguide.cards;
-  const explore = [
-    { icon: Search, tint: "rose", title: c.findTitle, body: c.findBody, to: "/teachers" },
-    { icon: Zap, tint: "violet", title: c.matchTitle, body: c.matchBody, to: "/smart-match" },
-    { icon: Megaphone, tint: "mint", title: c.postTitle, body: c.postBody, to: "/tuition-posts" },
-    { icon: Calculator, tint: "gold", title: c.mathTitle, body: c.mathBody, to: "/mathsprint" },
-    { icon: Landmark, tint: "rose", title: leagueText(locale).title, body: leagueText(locale).lead, to: "/league" },
-    { icon: BookOpen, tint: "violet", title: c.notesTitle, body: c.notesBody, to: "/mynotes" },
-    { icon: FileText, tint: "mint", title: c.freeTitle, body: c.freeBody, to: "/free-materials" },
-  ] as const;
-
   return (
     <>
       <Hero />
@@ -172,32 +161,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </Reveal>
           ))}
         </ol>
-      </section>
-
-      {/* ── Ecosystem ────────────────────────────────────────────────── */}
-      <section className="container-page py-16 sm:py-24">
-        <Reveal from="blur" className="mb-10 max-w-2xl">
-          <p className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-primary">{t.meta.pillars}</p>
-          <h2 className="text-3xl sm:text-4xl">{h.exploreTitle}</h2>
-          <p className="mt-3 text-lg text-muted">{h.exploreBody}</p>
-        </Reveal>
-        <Stagger orbit step={0.1} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {explore.map(({ icon: Icon, tint, title, body, to }) => (
-            <TiltCard key={title} tint={tint} className="h-full">
-              <Link to={href(to)} className="flex h-full flex-col p-6">
-                {to === "/mynotes" ? <MyNotesLogo size={48} className="transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" /> : <span className="grid size-12 place-items-center rounded-2xl bg-[var(--chip)] text-[var(--accent)] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
-                  <Icon className="size-6" aria-hidden />
-                </span>}
-                <h3 className="mt-5 text-xl">{title}</h3>
-                <p className="mt-2 text-muted">{body}</p>
-                <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm font-bold text-[var(--accent)]">
-                  {c.open}
-                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
-                </span>
-              </Link>
-            </TiltCard>
-          ))}
-        </Stagger>
       </section>
 
       {/* ── For teachers ─────────────────────────────────────────────── */}

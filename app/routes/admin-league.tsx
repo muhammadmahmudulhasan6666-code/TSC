@@ -11,7 +11,7 @@ import { Button } from "~/components/ui/button";
 import { Solution, Tex } from "~/components/ui/tex";
 import { Card, CardBody } from "~/components/ui/card";
 
-export const meta = () => [{ title: "Quiz Vault: TSC Admin" }, { name: "robots", content: "noindex" }];
+export const meta = () => [{ title: "MCQ questions: TSC Admin" }, { name: "robots", content: "noindex" }];
 
 interface Q { id?: string; subject: string; topic: string | null; q: string; options: string[]; answer: number; explain: string | null; check_pick?: number | null; is_active: number | boolean; reports?: number }
 interface Data {
@@ -90,7 +90,7 @@ export default function AdminLeague() {
   };
 
   return (
-    <AdminPage title="Quiz Vault">
+    <AdminPage title={bn ? "MCQ প্রশ্ন" : "MCQ questions"}>
       {!d ? (
         <Spinner />
       ) : (
@@ -117,7 +117,7 @@ export default function AdminLeague() {
                   <p className="py-8 text-center text-muted">{bn ? "আপনার জন্য কিছু বাকি নেই।" : "Nothing is left for you."}</p>
                 ) : (
                   <div className="grid gap-4">
-                    <p className="text-sm text-muted">{bn ? `বাকি ${n(d.pending.length)}টা। হ্যাঁ দিলেই প্রশ্নটা Quiz Vault-এ চলে যাবে।` : `${n(d.pending.length)} left. Yes puts the question in the Quiz Vault.`}</p>
+                    <p className="text-sm text-muted">{bn ? `বাকি ${n(d.pending.length)}টা। হ্যাঁ দিলেই প্রশ্নটা TSC MCQ-এ চলে যাবে।` : `${n(d.pending.length)} left. Yes puts the question in the TSC MCQ.`}</p>
                     <div className="grid gap-3 rounded-3xl bg-surface/80 p-4 ring-1 ring-border sm:p-6">
                       <span className="text-xs font-bold text-muted">{d.pending[0].topic}</span>
                       <p className="whitespace-pre-line text-xl font-bold [overflow-wrap:anywhere]"><Tex subject={d.pending[0].subject}>{d.pending[0].q}</Tex></p>
@@ -140,7 +140,7 @@ export default function AdminLeague() {
             <Card>
               <CardBody className="grid gap-4">
                 <Tabs value={subject} onChange={setSubject} items={CODES.map((s) => [s, x.subjects[s][1], count(s)?.active] as [string, string, number])} />
-                <p className="text-sm text-muted">{bn ? "কোনো বিষয়ে ১০টা প্রশ্ন হলেই সেটা Quiz Vault-এ নিজে থেকে খুলে যায়।" : "A subject opens in the Quiz Vault by itself once it has 10 questions."}</p>
+                <p className="text-sm text-muted">{bn ? "কোনো বিষয়ে ১০টা প্রশ্ন হলেই সেটা TSC MCQ-এ নিজে থেকে খুলে যায়।" : "A subject opens in the TSC MCQ by itself once it has 10 questions."}</p>
                 <div className="flex flex-wrap gap-2">
                   <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-border-strong bg-surface/80 px-4">
                     <Search className="size-4 shrink-0 text-muted" aria-hidden />

@@ -13,6 +13,8 @@ import { talkDone, talkPrompt, talkRead, talkTake } from "./talk.ts";
 import { doneMail, logMail, mailDue, takeMail } from "./outbox.ts";
 import { TABLES } from "./schema.ts";
 import type { TsciFacts } from "./tsci.ts";
+import { moreBegin, moreEnd, solveBegin, solveEnd, solveLook } from "./solve.ts";
+import type { Outcome } from "./solver.ts";
 import { tellAdmins } from "./control.ts";
 import { Fail, audit, fail, hasRole, isAdmin, later, type Ctx } from "./util.ts";
 
@@ -35,7 +37,7 @@ const DUMMY = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 /** Kept out of dumps and backups. */
 const SECRET = new Set(["sessions", "password_resets", "login_failures", "login_codes"]);
 /** Tables made by migrations.ts, on top of the generated schema. */
-const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "exam_plans", "class_exams", "class_members", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts", "two_step", "note_requests", "reader_docs"];
+const EXTRA = ["_seq", "push_subscriptions", "notification_prefs", "email_outbox", "tutorials", "quiz_questions", "quiz_runs", "quiz_answers", "quiz_reports", "quiz_weeks", "school_names", "user_badges", "student_privacy", "guard_marks", "guard_flags", "profile_log", "mcq_tests", "mcq_sets", "mcq_plans", "mcq_votes", "talk_queue", "courses", "course_lessons", "course_buys", "course_seen", "course_reviews", "teacher_pro", "exam_plans", "class_exams", "class_members", "solve_plans", "solves", "companion_buys", "note_thread", "note_advice", "support_mails", "support_drafts", "two_step", "note_requests", "reader_docs"];
 
 const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -142,13 +144,19 @@ export class Core extends DurableObject<Env> {
       return fn === "admin_health" && out ? { ...out, live: this.live(), size: this.ctx.storage.sql.databaseSize, sockets: this.ctx.getWebSockets().length, reads: Math.round(this.used() * 100), backup: (await this.ctx.storage.get<string>("backup")) ?? null } : out;
     });
   }
+  // TSCI Solve (functions/api/solve.ts). Kept apart from rpc(), so that no browser can write an answer of its own.
+  solveBegin(session: string | null, a: Row) { return this.safe(() => this.tx(null, (c) => solveBegin(this.who(c, session), a))); }
+  solveLook(subject: string, question: string) { return this.safe(() => this.tx(null, (c) => solveLook(c, subject, question))); }
+  solveEnd(id: string, out: Outcome) { return this.safe(() => this.tx(null, (c) => solveEnd(c, id, out))); }
+  moreBegin(session: string | null, id: unknown, ask: unknown) { return this.safe(() => this.tx(null, (c) => moreBegin(this.who(c, session), id, ask))); }
+  moreEnd(session: string | null, id: string, ask: string, text: string) { return this.safe(() => this.tx(null, (c) => moreEnd(this.who(c, session), id, ask, text))); }
   /** One question to TSCI: counts it, and hands back only totals and public facts, never a person's data. */
   tsci(session: string | null, ip: string, wantAdmin: boolean, free: boolean): Promise<Result<{ ok: boolean; facts: TsciFacts }>> {
     return this.safe(() =>
       this.tx(null, (c0) => {
         const c = this.who(c0, session), admin = wantAdmin && isAdmin(c), day = c.db.now.slice(0, 10), key = c.uid ?? `ip:${ip}`;
         if (this.asked.day !== day) this.asked = { day, all: 0, by: new Map() };
-        const n = this.asked.by.get(key) ?? 0, ok = n < (admin ? 60 : 20) && this.asked.all < 250;
+        const n = this.asked.by.get(key) ?? 0, ok = n < (admin ? 40 : 15) && this.asked.all < 90;
         if (ok && !free) this.asked.all++, this.asked.by.set(key, n + 1);
         const home = call(c, "get_home_stats", {});
         return {

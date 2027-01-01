@@ -6,6 +6,7 @@ import { useLocale } from "~/i18n";
 import { useRequireAuth } from "~/lib/auth";
 import { formatTaka } from "~/lib/format";
 import { getPaymentRequest, moneyErrorKey, submitPaymentProof, type PaymentRequest } from "~/lib/money";
+import { refundLine } from "~/content/pages";
 import { cn } from "~/lib/cn";
 import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
@@ -46,6 +47,7 @@ export default function Pay() {
   const [req, setReq] = useState<PaymentRequest | null | undefined>(undefined);
   const [sender, setSender] = useState("");
   const [trx, setTrx] = useState("");
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +63,7 @@ export default function Pay() {
     const senderClean = sender.replace(/\D/g, "").replace(/^88/, "");
     if (!/^01[3-9]\d{8}$/.test(senderClean)) return setError(x.errInvalidSender);
     if (!/^[A-Z0-9]{8,12}$/.test(trxClean)) return setError(x.errInvalidTrx);
+    if (!agree) return setError(x.errAgree);
     setBusy(true);
     try {
       await submitPaymentProof(id, senderClean, trxClean);
@@ -140,7 +143,7 @@ export default function Pay() {
               <h2 className="text-2xl">{done[1]}</h2>
               {req.admin_note && <p className="text-muted">{req.admin_note}</p>}
               <Button asChild variant="secondary">
-                <Link to={href(req.service_code === "contact_unlock" ? "/dashboard/unlocks" : req.service_code === "smart_match" ? "/dashboard/matches" : req.service_code.startsWith("mcq_") ? "/mcq" : /^(mathsprint|companion)_/.test(req.service_code) ? "/companions" : req.service_code.startsWith("pro_") ? "/dashboard/pro" : "/dashboard")}>{t.dash.myDashboard}</Link>
+                <Link to={href(req.service_code === "contact_unlock" ? "/dashboard/unlocks" : req.service_code === "smart_match" ? "/dashboard/matches" : req.service_code.startsWith("mcq_") ? "/mcq" : req.service_code.startsWith("solve_") ? "/solve" : /^(mathsprint|companion)_/.test(req.service_code) ? "/companions" : req.service_code.startsWith("pro_") ? "/dashboard/pro" : "/dashboard")}>{t.dash.myDashboard}</Link>
               </Button>
             </CardBody>
           </Card>
@@ -183,6 +186,13 @@ export default function Pay() {
                   <div className="grid gap-1.5">
                     <TextField label={x.trx} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={x.trxPh} value={trx} onChange={(e) => setTrx(e.target.value.toUpperCase())} required className="tabular tracking-widest" />
                     <p className="text-xs text-muted">{x.trxHint}</p>
+                  </div>
+                  <div className="grid gap-3 rounded-2xl bg-surface/70 p-4">
+                    <p><b>{x.refundRule}</b> {refundLine(req.service_code, locale)}</p>
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-[var(--primary)]" />
+                      <span>{x.agree[0]}<Link to={href("/terms")} target="_blank" className="font-bold text-primary underline underline-offset-2">{x.agree[1]}</Link>{x.agree[2]}<Link to={href("/refund-policy")} target="_blank" className="font-bold text-primary underline underline-offset-2">{x.agree[3]}</Link>{x.agree[4]}</span>
+                    </label>
                   </div>
                   <FormError>{error}</FormError>
                   <Button type="submit" size="lg" block disabled={busy || !sender || !trx}>

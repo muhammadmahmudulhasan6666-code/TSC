@@ -109,7 +109,7 @@ await b.eval("document.querySelector('main [role=radio],main [aria-pressed]')?.c
 await b.eval("(()=>{const i=[...document.querySelectorAll('main input')],s=(e,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}))};s(i[0],'Journey Student');s(i.find(e=>e.inputMode==='tel'),'01799999999')})()");
 await b.wait(300); await shot("sprint-register");
 await b.eval("[...document.querySelectorAll('main button')].filter(e=>e.innerText.trim()&&!e.disabled).pop().click()"); await b.wait(1500);
-ok("registration is done", /leaderboard/.test(await at()), await text());
+ok("registration is done", await until(/তুমি এখন দলে!/), await text());
 await go("/mathsprint/exam/3.0");
 ok("the exam stays shut before its hour", !(await b.eval("!!document.querySelector('main img')")), await text());
 await jump("2027-02-06T04:01:00Z");

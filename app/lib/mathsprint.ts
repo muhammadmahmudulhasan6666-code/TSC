@@ -31,6 +31,8 @@ export interface MyReg {
   attempt: { id: string; status: string; score: number; total_ms: number; rank: number | null } | null;
 }
 export interface Overview {
+  /** The server's clock. */
+  now?: string;
   editions: Edition[];
   prices: Partial<Record<Tier, number>>;
   me: MyReg[] | null;

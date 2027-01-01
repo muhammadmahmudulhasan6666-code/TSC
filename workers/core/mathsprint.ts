@@ -3,7 +3,7 @@ import type { Row } from "./db.ts";
 import { type Ctx, BD_PHONE, audit, bool, digits, fail, int, isAdmin, left, mustAdmin, mustLogin, notify, nt, str, ts } from "./util.ts";
 import { schoolFrom } from "./account.ts";
 import { createPayment } from "./money.ts";
-import { TEAM, awardTeams } from "./sprint.ts";
+import { TEAM, awardRounders, awardTeams } from "./sprint.ts";
 
 const DONE_SQL = "status IN ('submitted', 'auto_submitted')";
 const TIERS = ["junior", "mid", "senior"];
@@ -60,6 +60,21 @@ function state(c: Ctx, id: string): Row {
 }
 const mine = (c: Ctx, id: any): Row => c.db.get("ms_attempts", { id: str(id), user_id: c.uid }) ?? fail("not yours", "TS403");
 
+/** The gift of a Sprint from 2027 on: a month of MCQ Premium for the best three of each group. Publishing again corrects it. */
+const GIFT = 30;
+function gifts(c: Ctx, e: Row, ranked: Row[]) {
+  if (e.exam_at < "2027") return;
+  const D = c.db, won = new Map(ranked.filter((x) => x.rk <= 3 && x.score > 0).map((x) => [`gift:${e.code}:${x.user_id}`, x.user_id as string]));
+  for (const p of D.all("SELECT id FROM mcq_plans WHERE id LIKE ? AND status = 'active'", `gift:${e.code}:%`)) if (!won.has(p.id)) D.update("mcq_plans", { status: "cancelled", ends_at: D.now }, { id: p.id });
+  for (const [id, user] of won) {
+    const old = D.get("mcq_plans", { id });
+    if (old?.status === "active") continue;
+    const last = D.val<string>("SELECT max(ends_at) FROM mcq_plans WHERE user_id = ? AND status = 'active'", user), from = last && last > D.now ? last : D.now, plan = { status: "active", starts_at: from, ends_at: plus(from, GIFT * 864e5) };
+    old ? D.update("mcq_plans", plan, { id }) : D.insert("mcq_plans", { id, user_id: user, payment_request_id: null, created_at: D.now, ...plan });
+    notify(c, user, "mcq", `${e.label}-এর সেরা তিনে তুমি!`, "উপহার হিসেবে ১ মাসের TSC MCQ Premium চালু হয়ে গেছে। কিছু করতে হবে না, এখনই পরীক্ষা দেওয়া শুরু করো।", { link: "/mcq" });
+  }
+}
+
 function shuffle<T>(xs: T[]): T[] {
   for (let i = xs.length - 1; i > 0; i--) {
     const j = Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) * (i + 1));
@@ -85,6 +100,7 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
       })),
       prices: Object.keys(prices).length ? prices : null,
       free_entry: true,
+      now: D.now,
       me: me.length ? me : null,
     };
   },
@@ -228,13 +244,15 @@ export const mathsprint: Record<string, (c: Ctx, a: any) => any> = {
     for (const x of D.find("ms_attempts", { edition, status: "in_progress" })) finish(c, x.id, "auto_submitted");
     D.update("ms_attempts", { rank: null }, { edition });
     D.del("ms_badges", { edition, badge: ["gold", "silver", "bronze", "competitor"] });
-    const ranked = D.all(`SELECT id, user_id, tier, rank() OVER (PARTITION BY tier ORDER BY score DESC, total_ms) AS rk FROM ms_attempts WHERE edition = ? AND ${DONE_SQL} AND NOT flagged`, edition);
+    const ranked = D.all(`SELECT id, user_id, tier, score, rank() OVER (PARTITION BY tier ORDER BY score DESC, total_ms) AS rk FROM ms_attempts WHERE edition = ? AND ${DONE_SQL} AND NOT flagged`, edition);
     for (const x of ranked) {
       D.update("ms_attempts", { rank: x.rk }, { id: x.id });
       for (const badge of ["competitor", ["gold", "silver", "bronze"][x.rk - 1]]) if (badge) D.insert("ms_badges", { user_id: x.user_id, edition, tier: x.tier, rank: x.rk, badge }, true);
     }
     D.update("ms_editions", { results_published: true, results_published_at: D.now }, { code: edition });
     awardTeams(c, edition, D.get("ms_editions", { code: edition })!.label);
+    awardRounders(c, edition);
+    gifts(c, editionOf(c, edition), ranked);
     for (const x of D.find("ms_attempts", ["edition = ? AND status <> 'void'", edition]))
       notify(c, x.user_id, "mathsprint", `${D.get("ms_editions", { code: edition })!.label}: ফলাফল প্রকাশিত`, `আপনার স্কোর ${x.score}/${x.paper.length}, rank আর সঠিক উত্তরগুলো দেখে নিন।`, { edition, link: `/mathsprint/exam/${edition}` });
     audit(c, "ms_results_published", "ms_editions", null, { edition });

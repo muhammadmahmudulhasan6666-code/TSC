@@ -1,4 +1,4 @@
-/** What the Quiz Vault plays. */
+/** The school subjects. */
 export const SUBJECTS = ["math", "physics", "chemistry", "biology", "ict", "bangla", "english", "gk"];
 /** Everything the question bank holds. */
 export const BANK = [...SUBJECTS, "accounting", "business", "finance", "economics", "history", "civics", "geography"];

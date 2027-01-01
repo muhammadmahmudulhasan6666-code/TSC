@@ -13,6 +13,8 @@ import { talkDone, talkTake } from "../../workers/core/talk.ts";
 import { access, needsCode, setTwoStep, signOut } from "../../workers/core/access.ts";
 import { buildTests } from "../../workers/core/mcq.ts";
 import { COLS, readQuestions } from "./question-file.mjs";
+import { moreBegin, moreEnd, solveBegin, solveEnd, solveLook } from "../../workers/core/solve.ts";
+import { more, solve } from "../../workers/core/solver.ts";
 import { noEmoji } from "../../workers/core/plain.ts";
 
 const ROOT = "C:/TSC Local/data-backup", FILES = path.join(os.tmpdir(), "tsc-dev-files");
@@ -51,8 +53,8 @@ const tx = (uid, f) => {
 for (const { subject } of raw.prepare("SELECT DISTINCT subject FROM quiz_questions WHERE is_active AND subject NOT IN (SELECT subject FROM mcq_tests)").all()) tx(null, (c) => buildTests(c, subject));
 const hash = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf", "video/mp4": "mp4", "video/webm": "webm" };
-const PRIVATE = new Set(["document", "ask", "payment", "note", "question", "course", "pages"]);
-const FOLDER = { avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", ask: "documents", preview: "note-previews", payment: "payments", note: "notes", question: "mathsprint", pages: "reader", course: "courses" };
+const PRIVATE = new Set(["solve", "document", "ask", "payment", "note", "question", "course", "pages"]);
+const FOLDER = { solve: "solve", avatar: "avatars", teaching: "teaching", video: "videos", community: "community", material: "materials", brand: "brand", document: "documents", ask: "documents", preview: "note-previews", payment: "payments", note: "notes", question: "mathsprint", pages: "reader", course: "courses" };
 
 http.createServer({ keepAliveTimeout: 120_000 }, async (q, r) => {
   const url = new URL(q.url, "http://localhost"), send = (d, status = 200, h = {}) => { r.writeHead(status, { "content-type": "application/json", ...h }); r.end(noEmoji(JSON.stringify(d ?? null))); };
@@ -115,6 +117,19 @@ http.createServer({ keepAliveTimeout: 120_000 }, async (q, r) => {
       fs.writeFileSync(path.join(FILES, key), body);
       return send({ key, url: PRIVATE.has(kind) ? null : `https://media.tscmmh.bd/${key}` });
     }
+    if (p === "/api/solve") {
+      // No model here: one worked example stands in, and "unreadable" in the question gives the other ending.
+      const b = json(), said = String(b.question ?? "");
+      const run = async (m, { think }) => {
+        await new Promise((k) => setTimeout(k, think ? 1200 : 300));
+        if (m[0].content.startsWith("You read")) return JSON.stringify({ state: /unreadable/.test(said) ? "unreadable" : "ok", question: b.photo ? "একটি বস্তু $20\\,\\text{m/s}$ বেগে খাড়া উপরে ছোড়া হলো। সর্বোচ্চ উচ্চতা কত?" : said, subject: "physics", search: "" });
+        if (!think) return "$v^2 = u^2 - 2gh$ সূত্রে সর্বোচ্চ বিন্দুতে $v = 0$, কারণ বস্তুটা ওই মুহূর্তে থেমে যায়।";
+        return "## মূল ধারণা\nসর্বোচ্চ বিন্দুতে বেগ শূন্য, তাই $v^2 = u^2 - 2gh$ সূত্রটা সরাসরি কাজ করে।\n## সমাধান\nদেওয়া আছে $u = 20\\,\\text{m/s}$ আর $g = 9.8\\,\\text{m/s}^2$।\n$$0 = u^2 - 2gh$$\n$$h = \\frac{u^2}{2g} = \\frac{400}{19.6} = 20.4\\,\\text{m}$$\n## উত্তর\n$h \\approx 20.4\\,\\text{m}$\n## মনে রাখো\n$g = 10$ ধরলে উচ্চতা হয় $\\frac{u^2}{20}$।\nCHECK: 20^2/(2*9.8) = 20.41\nPLOT: 20*x-4.9*x^2 ; 0 ; 4.08";
+      };
+      if (b.id) { const m = as((c) => moreBegin(c, b.id, b.ask)), t = await more(m.solved, m.turns, m.ask, m.lang, run); return send(as((c) => moreEnd(c, b.id, m.ask, t))); }
+      const a = as((c) => solveBegin(c, b)), out = await solve({ ...a, image: a.photo ? "data:," : null }, run, async (s, t) => tx(null, (c) => solveLook(c, s, t)), async () => []);
+      return send(tx(null, (c) => solveEnd(c, a.id, out)));
+    }
     if (p === "/api/video") {
       const v = (k) => url.searchParams.get(k), me2 = as((c) => c.uid);
       if (!v("key")) return as((c) => call(c, "course_upload_ok", { _size: Number(v("size")) })), send({ key: `courses/${me2}/${crypto.randomUUID()}.${EXT[v("type")] ?? "mp4"}`, id: "local", part: 16 << 20 });
@@ -147,6 +162,6 @@ http.createServer({ keepAliveTimeout: 120_000 }, async (q, r) => {
   } catch (e) {
     const known = e.constructor?.name === "Fail" || e.code === "invalid_credentials";
     if (!known) console.error(q.url, e.message, e.stack?.split("\n")[1]);
-    send({ code: e.code ?? "server_error", message: e.message }, { TS401: 401, TS403: 403, TS404: 404, TS409: 409, TS429: 429 }[e.code] ?? 422);
+    send({ code: e.code ?? "server_error", message: e.message }, { TS401: 401, TS402: 402, TS403: 403, TS404: 404, TS409: 409, TS429: 429 }[e.code] ?? 422);
   }
 }).listen(Number(process.env.PORT ?? 8799), "127.0.0.1", () => console.log("ready", path.basename(file)));

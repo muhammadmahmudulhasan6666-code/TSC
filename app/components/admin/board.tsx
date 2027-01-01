@@ -52,7 +52,7 @@ const FEATURES: { bn: string; en: string; items: Feature[] }[] = [
   { bn: "পড়াশোনা", en: "Learning", items: [
     { key: "notes", icon: BookOpen, bn: "MyNotes", en: "MyNotes", to: tab("/admin/mynotes") },
     { key: "payouts", icon: Wallet, bn: "লেখকের টাকা", en: "Writer payouts", to: () => "/admin/mynotes?tab=payouts" },
-    { key: "quiz", icon: Trophy, bn: "Quiz Vault", en: "Quiz Vault", to: (s) => `/admin/league?tab=${s === "live" || s === "off" ? "questions" : "review"}` },
+    { key: "quiz", icon: Trophy, bn: "MCQ প্রশ্ন", en: "MCQ questions", to: (s) => `/admin/league?tab=${s === "live" || s === "off" ? "questions" : "review"}` },
     { key: "sprint", icon: Calculator, bn: "Sprint", en: "Sprint", to: () => "/admin/mathsprint" },
     { key: "courses", icon: GraduationCap, bn: "Course", en: "Courses", to: (s) => `/admin/courses?tab=${s === "pending" ? "queue" : s}` },
     { key: "knowledge", icon: FileText, bn: "জ্ঞান পিপাসা", en: "Knowledge Thirst", to: tab("/admin/knowledge") },

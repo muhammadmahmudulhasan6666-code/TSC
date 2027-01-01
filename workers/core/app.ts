@@ -8,13 +8,14 @@ import { companions } from "./companions.ts";
 import { content } from "./content.ts";
 import { courses } from "./courses.ts";
 import { guard } from "./guard.ts";
-import { league, leagueTick } from "./league.ts";
+import { league } from "./league.ts";
 import { schoolTick, schools } from "./schools.ts";
-import { sprint } from "./sprint.ts";
+import { sprint, sprintTick } from "./sprint.ts";
 import { mathsprint } from "./mathsprint.ts";
 import { expireUnlocks, money } from "./money.ts";
 import { exams } from "./exams.ts";
 import { mcq } from "./mcq.ts";
+import { solves } from "./solve.ts";
 import { notes } from "./notes.ts";
 import { pro, proTick } from "./pro.ts";
 import { review } from "./review.ts";
@@ -47,18 +48,18 @@ const reads: Record<string, Fn> = {
   admin_prices: (c) => (isAdmin(c) ? c.db.all("SELECT code, name_bn, name_en, price_bdt, is_active FROM service_prices ORDER BY code") : null),
   admin_settings(c) {
     if (!isAdmin(c)) return null;
-    const rows = c.db.all("SELECT key, value, description FROM platform_settings WHERE key NOT IN ('registration', 'notifications', 'maintenance_mode', 'mcq') ORDER BY key");
+    const rows = c.db.all("SELECT key, value, description FROM platform_settings WHERE key NOT IN ('registration', 'notifications', 'maintenance_mode', 'mcq', 'solver') ORDER BY key");
     return [...rows, ...Object.keys(SETTING_DEFAULTS).map((key) => ({ key, value: settingOr(c, key), description: null }))];
   },
 };
 
-export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, board, companions, content, control, courses, exams, guard, league, mathsprint, mcq, money, notes, pro, reader, review, schools, sprint, suggest, support, teachers, thirst, tuition, reads);
+export const FNS: Record<string, Fn> = Object.assign(Object.create(null), account, admin, board, companions, content, control, courses, exams, guard, league, mathsprint, mcq, money, notes, pro, reader, review, schools, solves, sprint, suggest, support, teachers, thirst, tuition, reads);
 
 /** Callable without signing in. Everything else needs an account. */
 export const PUBLIC = new Set(
   ("service_prices list_portfolio_slugs portfolio_offer get_portfolio submit_portfolio_lead get_public_settings get_home_stats search_teachers get_teacher_filters list_public_teacher_ids get_public_teacher resolve_teacher_ref " +
     "resolve_portfolio_slug note_facets note_seller list_notes list_tuition_posts ms_overview get_teacher_reviews count_material_download get_teacher_extras submit_support_request log_profile_view ms_leaderboard ms_certificate " +
-    "list_free_materials get_note community_feed list_success_stories list_tutorials league_overview mcq_home mcq_models exam_door mcq_index mcq_subject list_courses get_course ms_schools sprint_schools champions school_total companions").split(" "),
+    "list_free_materials get_note community_feed list_success_stories list_tutorials mcq_home mcq_standing mcq_models exam_door mcq_index mcq_subject list_courses get_course ms_schools sprint_schools champions school_total companions solve_home solve_shared").split(" "),
 );
 
 /** Arguments that may hold a list or an object; all others must be plain values, so an id can never turn into a wider query. */
@@ -163,7 +164,7 @@ export const JOBS: [string, (c: Ctx) => unknown][] = [
   ["portfolios", (c) => c.db.has("teacher_portfolios", ["enabled AND expires_at < ?", c.db.now]) && c.db.update("teacher_portfolios", { enabled: false }, ["enabled AND expires_at < ?", c.db.now])],
   ["suspensions", autoUnsuspend],
   ["referrals", qualifyReferrals],
-  ["league", leagueTick],
   ["schools", schoolTick],
   ["pro", proTick],
+  ["sprint", sprintTick],
 ];

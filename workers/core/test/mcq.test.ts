@@ -71,14 +71,14 @@ it("free exams a day follow the admin's setting, Premium has no limit", () => {
   const { payment_request_id: id } = as(me, "mcq_buy");
   expect(as(me, "mcq_buy").payment_request_id).toBe(id);
   expect(as(me, "get_payment_request", { _id: id }).amount_bdt).toBe(90);
-  as(me, "submit_payment_proof", { _request: id, _trx: "QAMCQ12345", _sender: "01700000000" });
+  as(me, "submit_payment_proof", { _agree: true, _request: id, _trx: "QAMCQ12345", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: id, _approve: false, _note: "x" });
   expect(() => as(me, "mcq_start", { _test: set[3] })).toThrow(/used/);
   const long = as(me, "mcq_buy", { _plan: "mcq_12m" }).payment_request_id, next = as(me, "mcq_buy", { _plan: "mcq_3m" }).payment_request_id;
   expect(next).not.toBe(long);
   expect(as(me, "get_payment_request", { _id: next }).amount_bdt).toBe(240);
   expect(as(me, "mcq_home").plans.map((p: any) => [p.price, p.days])).toEqual([[90, 30], [240, 90], [440, 180], [790, 365]]);
-  as(me, "submit_payment_proof", { _request: next, _trx: "QAMCQ12345", _sender: "01700000000" });
+  as(me, "submit_payment_proof", { _agree: true, _request: next, _trx: "QAMCQ12345", _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: next, _approve: true, _note: null });
   play(me, set[3], []);
   const days = (Date.parse(as(me, "mcq_home").me.premium_until) - Date.now()) / 864e5;
@@ -166,7 +166,20 @@ it("a visitor is told what is free, never where it is", () => {
   expect(seen(null)).not.toMatch(/https:[^"]*\.pdf/);
   expect(seen(me)).toContain("secret.pdf");
   expect(as(null, "community_feed").length).toBeLessThanOrEqual(3);
-  for (const fn of ["mcq_start", "league_start", "can_read_file"]) expect(() => as(null, fn, { _test: "x", _subject: "math", _key: "companions/math-mid-free.pdf" })).toThrow();
+  for (const fn of ["mcq_start", "can_read_file"]) expect(() => as(null, fn, { _test: "x", _subject: "math", _key: "companions/math-mid-free.pdf" })).toThrow();
   expect(as(me, "can_read_file", { _key: "companions/math-mid-free.pdf" })).toBe(true);
   expect(as(me, "can_read_file", { _key: "companions/math-mid.pdf" })).toBe(false);
+});
+
+it("the week's standing counts the best three first attempts of a day, and hides who wants to be hidden", () => {
+  const D = core.raw, day = new Date().toISOString().slice(0, 10), add = (u: string, i: number, score: number, o: any = {}) => D.prepare("INSERT INTO mcq_sets (id, user_id, test_id, subject, day, paper, minutes, mark, neg, first, status, score, correct, wrong, ms, ranked, started_at) VALUES (?, ?, ?, 'x', ?, '[1,2,3,4,5,6,7,8,9,10]', 8, 1, 0.25, 1, 'done', ?, 0, 0, 60000, ?, ?)").run(`w${u}${i}`, u, `T${i}`, day, score, o.ranked ?? 1, new Date().toISOString());
+  D.exec("DELETE FROM mcq_sets");
+  [10, 9, 8, 7, 6].forEach((s, i) => add(me, i, s)); // five exams, as Premium allows: only three count
+  add(two, 0, 10); add(two, 1, 9.5); add(two, 2, 9); add(two, 3, 10, { ranked: 0 });
+  const s = as(me, "mcq_standing");
+  expect(s.top.map((x: any) => [x.rank, x.points, x.exams])).toEqual([[1, 285, 3], [2, 270, 3]]);
+  expect(s.me).toMatchObject({ rank: 2, gap: 16 });
+  expect(JSON.stringify(s)).not.toContain(two);
+  as(two, "student_hide", { _hidden: true });
+  expect(as(null, "mcq_standing").top[0]).toMatchObject({ name: null, school: null });
 });

@@ -2,6 +2,7 @@
 import type { Row } from "./db.ts";
 import { companionPaid } from "./companions.ts";
 import { examPaid } from "./exams.ts";
+import { solvePaid } from "./solve.ts";
 import { coursePaid } from "./courses.ts";
 import { mcqPaid } from "./mcq.ts";
 import { proPaid } from "./pro.ts";
@@ -29,11 +30,13 @@ export function createPayment(c: Ctx, service: string, refTable: string, refId: 
     service_code: service, ref_table: refTable, ref_id: refId, list_price_bdt: price.price_bdt, discount_bdt: discount, amount_bdt: price.price_bdt - discount, voucher_id: v?.id ?? null,
   });
 }
+/** The terms on the site now (app/content/pages.ts): kept with every payment. */
+export const TERMS = "2027-01-02";
 /** The plans of one service that are on sale: shortest first. */
-export const plansOf = (c: Ctx, like: "mcq" | "mcq_full" | "pro" | "exam") =>
+export const plansOf = (c: Ctx, like: "mcq" | "mcq_full" | "pro" | "exam" | "solve") =>
   c.db.all(`SELECT code, price_bdt AS price, duration_days AS days FROM service_prices WHERE code IN ('${like}_month', '${like}_3m', '${like}_6m', '${like}_12m') AND is_active ORDER BY duration_days`) as { code: string; price: number; days: number }[];
 /** Buying one of them. An unpaid request for the same plan is opened again; one for another plan makes way, unless its proof is already in. */
-export function buyPlan(c: Ctx, like: "mcq" | "mcq_full" | "pro" | "exam", want: unknown, table: "mcq_plans" | "teacher_pro" | "exam_plans", old: Row | null | undefined, fresh: () => Row, voucher: unknown) {
+export function buyPlan(c: Ctx, like: "mcq" | "mcq_full" | "pro" | "exam" | "solve", want: unknown, table: "mcq_plans" | "teacher_pro" | "exam_plans" | "solve_plans", old: Row | null | undefined, fresh: () => Row, voucher: unknown) {
   const code = plansOf(c, like).find((p) => p.code === (want ?? `${like}_month`))?.code ?? fail("no such plan", "TS404");
   const open = old?.payment_request_id ? c.db.get("payment_requests", { id: old.payment_request_id, status: "pending" }) : null;
   if (open && (open.trx_id !== null || open.service_code === code)) return { payment_request_id: open.id as string };
@@ -116,6 +119,10 @@ export function setPayment(c: Ctx, id: string, set: Row): Row {
     examPaid(c, now, ok);
     if (no) sorry(now.user_id, {});
   }
+  if (svc.startsWith("solve_") && reviewed) {
+    solvePaid(c, now, ok);
+    if (no) sorry(now.user_id, {});
+  }
   if (svc.startsWith("pro_") && reviewed) {
     proPaid(c, now, ok);
     if (no) sorry(now.user_id, {});
@@ -147,9 +154,10 @@ export const money: Record<string, (c: Ctx, a: any) => any> = {
     const trx = String(a._trx ?? "").replace(/\s/g, "").toUpperCase(), sender = digits(a._sender);
     if (!/^[A-Z0-9]{8,12}$/.test(trx)) fail("invalid trx id", "TS422");
     if (!BD_PHONE.test(sender)) fail("invalid sender number", "TS423");
+    if (a._agree !== true) fail("the terms must be agreed to", "TS428");
     if (c.db.has("payment_requests", ["trx_id = ? AND id <> ?", trx, a._request])) fail("trx id already used", "TS409");
     if (!c.db.has("payment_requests", { id: a._request, user_id: mustLogin(c), status: "pending" })) fail("request not found or not pending", "TS404");
-    setPayment(c, a._request, { sender_number: sender.slice(-11), trx_id: trx, screenshot_key: str(a._screenshot) });
+    setPayment(c, a._request, { sender_number: sender.slice(-11), trx_id: trx, screenshot_key: str(a._screenshot), terms_at: c.db.now, terms_version: TERMS });
   },
   my_payments: (c) => ({
     payments: c.db.all(`SELECT ${PAY} ${FROM} WHERE p.user_id = ? ORDER BY p.created_at DESC`, c.uid),

@@ -17,8 +17,8 @@ export function streaks(days: string[], today: string) {
   }
   return { best, now: prev && Date.parse(today) - Date.parse(prev) <= 864e5 ? run : 0 };
 }
-export const playDays = (c: Ctx, user: string) => c.db.all("SELECT DISTINCT day FROM quiz_runs WHERE user_id = ? AND status = 'done'", user).map((r) => r.day as string);
-export const solved = (c: Ctx, user: string) => c.db.val<number>("SELECT coalesce(sum(correct), 0) FROM quiz_runs WHERE user_id = ? AND status = 'done'", user)!;
+export const playDays = (c: Ctx, user: string) => c.db.all("SELECT day FROM quiz_runs WHERE user_id = ?1 AND status = 'done' UNION SELECT day FROM mcq_sets WHERE user_id = ?1 AND status = 'done'", user).map((r) => r.day as string);
+export const solved = (c: Ctx, user: string) => c.db.val<number>("SELECT (SELECT coalesce(sum(correct), 0) FROM quiz_runs WHERE user_id = ?1 AND status = 'done') + (SELECT coalesce(sum(correct), 0) FROM mcq_sets WHERE user_id = ?1 AND status = 'done' AND (first = 1 OR test_id IS NULL))", user)!;
 /** Students this teacher really started with through TSC, each counted once. */
 export const taught = (c: Ctx, user: string) => {
   const ids = new Set<string>();

@@ -37,7 +37,6 @@ export default function McqPremium() {
         </table></CardBody></Card>
         {!!d.plans.length && <Premium plans={d.plans} modelPlans={d.model_plans} me={d.me} />}
         <p className="flex items-center justify-center gap-2 text-center"><CalendarCheck className="size-5 shrink-0 text-brand" aria-hidden />{x.tomorrow(k)}</p>
-        <Button variant="secondary" className="justify-self-center" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>
       </>}
     </div>
   );

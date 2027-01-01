@@ -30,7 +30,7 @@ const bundle = (doc: string, src: string, key = "reader/a/1.bin", p = {}) => run
 /** Buys as anyone does: request, bKash proof, the admin's yes. */
 const buy = (uid: string, code: string) => {
   const r = run(uid, "buy_note", { _note: db.get("notes", { code })!.id });
-  run(uid, "submit_payment_proof", { _request: r.payment_request_id, _sender: "01711111111", _trx: `TRX${uid.slice(0, 7).toUpperCase()}` });
+  run(uid, "submit_payment_proof", { _agree: true, _request: r.payment_request_id, _sender: "01711111111", _trx: `TRX${uid.slice(0, 7).toUpperCase()}` });
   run(admin, "admin_review_payment", { _request: r.payment_request_id, _approve: true });
   return r;
 };

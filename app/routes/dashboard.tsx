@@ -12,6 +12,7 @@ import {
   BadgeCheck,
   Bell,
   CalendarCheck,
+  Camera,
   CreditCard,
   Eye,
   FileCheck2,
@@ -36,6 +37,7 @@ import {
   BookOpenCheck,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { NextSprint } from "~/components/sprint/next-sprint";
 import { Link, Navigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale } from "~/i18n";
@@ -202,10 +204,10 @@ export default function Dashboard() {
     { to: "/dashboard/payments", icon: CreditCard, label: x.payments, tint: "gold" as const },
     { to: "/dashboard/messages", icon: MessageCircle, label: x.messagesTitle, tint: "mint" as const },
     { to: "/dashboard/honours", icon: Award, label: lt.honours, tint: "gold" as const },
-    { to: "/league", icon: Trophy, label: "Quiz Vault", tint: "rose" as const },
     { to: "/dashboard/courses", icon: GraduationCap, label: courseText(locale).mine, tint: "mint" as const },
     isTeacher && { to: "/dashboard/pro", icon: Sparkles, label: locale === "bn" ? "TSC Pro: প্রথম মাস free" : "TSC Pro: first month free", tint: "violet" as const },
     isTeacher && { to: "/dashboard/teaching", icon: GraduationCap, label: teachText(locale).title, tint: "gold" as const },
+    { to: "/solve", icon: Camera, label: "TSCI Solve", tint: "rose" as const },
     { to: "/mcq", icon: BookOpenCheck, label: "TSC MCQ", tint: "violet" as const },
     isTeacher ? { to: "/dashboard/exams", icon: FileCheck2, label: classText(locale).title, tint: "rose" as const } : { to: "/dashboard/class", icon: FileCheck2, label: classText(locale).desk, tint: "rose" as const },
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },
@@ -248,6 +250,8 @@ export default function Dashboard() {
           </CardBody>
         </Card>
       </Reveal>
+
+      {!isTeacher && <NextSprint />}
 
       <AppSetup />
 

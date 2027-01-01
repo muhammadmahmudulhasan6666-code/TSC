@@ -13,7 +13,7 @@ const code = (f: () => unknown) => { try { f(); return "no error"; } catch (e) {
 const ask = (pattern: string, parts?: any, minutes?: number) => { const p = PATTERNS.find((x) => x.code === pattern); return { pattern, parts: parts ?? usual(p!), minutes: minutes ?? p!.minutes }; };
 const buy = (uid: string, plan: string, trx: string) => {
   const id = as(uid, "mcq_buy", { _plan: plan }).payment_request_id;
-  as(uid, "submit_payment_proof", { _request: id, _trx: trx, _sender: "01700000000" });
+  as(uid, "submit_payment_proof", { _agree: true, _request: id, _trx: trx, _sender: "01700000000" });
   as(admin, "admin_review_payment", { _request: id, _approve: true, _note: null });
 };
 const DAY = 864e5, inDays = (iso: string) => Math.round((Date.parse(iso) - Date.now()) / DAY);

@@ -1,6 +1,10 @@
+import { MyTeam } from "~/components/league/teams";
+import { Seal } from "~/components/league/badges";
+import { formatDate } from "~/lib/format";
+import { type SprintBoard, getSprintSchools, sprintName } from "~/lib/league";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { champText } from "~/content/champions";
 import { useLocale } from "~/i18n";
 import { LEVELS } from "~/data/education";
@@ -33,6 +37,7 @@ export default function MathSprintRegister() {
   const setSchool = (s: SchoolChoice) => (setChoice(s), setP((c) => ({ ...c, institution_name: s.institution_name })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false), [board, setBoard] = useState<SprintBoard | null>(null);
 
   useEffect(() => {
     if (!me) return;
@@ -61,7 +66,10 @@ export default function MathSprintRegister() {
     setError(null);
     try {
       const r = await msRegister(edition, { ...p, ...choice, district, tier });
-      navigate(href(r.payment_request_id ? `/pay/${r.payment_request_id}` : `/mathsprint/leaderboard/${edition}?view=schools`));
+      if (r.payment_request_id) return navigate(href(`/pay/${r.payment_request_id}`));
+      setBoard(await getSprintSchools(edition).catch(() => null));
+      setDone(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       const c = (err as { code?: string }).code;
       setError(c === "TS409" ? x.errPhoneUsed : c === "TS423" ? x.errClosed : c === "TS422" ? x.errPhone : t.auth.genericError);
@@ -73,6 +81,21 @@ export default function MathSprintRegister() {
     return (
       <div className="grid min-h-[60svh] place-items-center text-primary">
         <Loader2 className="size-8 animate-spin" aria-hidden />
+      </div>
+    );
+  }
+  if (done) {
+    const cx = champText(locale), name = e?.label ?? sprintName(edition);
+    return (
+      <div className="container-page grid max-w-2xl grid-cols-1 gap-5 pb-28 pt-8 sm:pt-12 [&>*]:min-w-0">
+        <Card tint="gold"><CardBody className="grid justify-items-center gap-4 py-8 text-center sm:px-10">
+          <Seal code="ms_player" size={92} />
+          <h1 className="text-3xl sm:text-4xl">{cx.inTitle}</h1>
+          <p className="text-lg text-muted">{cx.inBody(name)}</p>
+          {e && <p className="rounded-2xl bg-surface/80 px-5 py-3 font-bold">{formatDate(e.exam_at, locale, { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Dhaka" })}</p>}
+          <div className="flex flex-wrap justify-center gap-3"><Button asChild><Link to={href("/dashboard")}>{cx.inDash}</Link></Button><Button variant="secondary" asChild><Link to={href("/mcq/s/math")}>{cx.inPractice}</Link></Button></div>
+        </CardBody></Card>
+        {board && <MyTeam board={board} code={edition} />}
       </div>
     );
   }

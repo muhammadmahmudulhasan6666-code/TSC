@@ -19,7 +19,8 @@ import { Button } from "~/components/ui/button";
 import { Card, CardBody } from "~/components/ui/card";
 import { Reveal } from "~/components/fx/reveal";
 import { type Plan, Plans, planName, usePlan } from "~/components/money/plans";
-import { SUBJECT_LOOK } from "./league";
+import { Standing } from "~/components/mcq/standing";
+import { SUBJECT_LOOK } from "~/lib/subject-look";
 
 export const meta: Route.MetaFunction = ({ location }) =>
   pageMeta({ path: location.pathname, bn: { title: mcqText("bn").metaTitle, description: mcqText("bn").metaDesc }, en: { title: mcqText("en").metaTitle, description: mcqText("en").metaDesc } });
@@ -95,7 +96,7 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
           <p className="mt-4 max-w-xl text-lg text-muted">{x.lead(n(d?.free_per_day ?? 3))}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Button size="lg" onClick={() => document.getElementById("find")?.scrollIntoView({ behavior: "smooth" })}><Play aria-hidden />{x.start}</Button>
-            <Button size="lg" variant="secondary" asChild><Link to={href("/league")}><Trophy aria-hidden />{x.vault}</Link></Button>
+            <Button size="lg" variant="secondary" onClick={() => document.getElementById("standing")?.scrollIntoView({ behavior: "smooth" })}><Trophy aria-hidden />{x.stTitle}</Button>
           </div>
         </Reveal>
         <Reveal delay={0.1}>
@@ -110,6 +111,7 @@ export default function TscMcq({ loaderData }: Route.ComponentProps) {
       {d?.me && <section className="grid gap-4"><h2 className="text-2xl">{x.dash}</h2><McqNumbers d={d} /></section>}
 
       <Finder home={d} />
+      <Standing />
 
       <section id="subjects" className="grid scroll-mt-24 gap-8">
         <div className="grid gap-4">

@@ -1,0 +1,22 @@
+// TSCI Solve with the local stand-in for the model: ask, read, ask again, share, delete, the day's limit.
+import { begin } from "./kit.mjs";
+const { b, ok, api, as, text, until, go, press, fill, area, shot, pick, end } = await begin(180);
+await go("/solve"); await until(/TSCI/); await shot("solve-visitor"); ok("a visitor is asked to sign in", /login/i.test(await text()), await text());
+await as("o", { tsc_id: "S157" }); await as("s", { tsc_id: "S158" });
+await go("/solve"); await until(/সমাধান/); await shot("solve");
+await area(0, "একটা বস্তু 20 m/s বেগে খাড়া উপরে ছোড়া হলো। সর্বোচ্চ উচ্চতা কত?"); await pick(`${process.cwd()}/public/brand/icon-512.png`, "main input[type=file]"); await b.wait(600); await shot("solve-photo");
+await b.eval("document.querySelector('main form').requestSubmit()");
+ok("the solution opens by itself", await (async () => { for (let i = 0; i < 60; i++) { if (/\/solve\/.+/.test(await b.eval("location.pathname"))) return true; await b.wait(250); } return false; })(), await text());
+await until(/উত্তর/); await b.wait(600); await shot("solve-answer"); const id = await b.eval("location.pathname.split('/').pop()"), one = await api("s", "solve_one", { _id: id });
+ok("formulas are drawn", await b.eval("document.querySelectorAll('main .katex').length>0"));
+ok("nothing sticks out", (await b.eval("document.documentElement.scrollWidth-innerWidth")) <= 1);
+ok("another student cannot open it", !!(await api("o", "solve_one", { _id: id })).code);
+await fill(0, "দ্বিতীয় ধাপটা আবার বলো"); await press(/^\s*পাঠাও/); ok("a step can be asked again", await until(/আরও ২বার/), await text()); await shot("solve-more");
+const sh = await api("s", "solve_share", { _id: id, _on: true }); const c = sh?.code && sh.code.length > 6 ? sh.code : (await api("s", "solve_one", { _id: id })).code;
+if (c) { await go(`/solve/s/${c}`); await until(/উত্তর/); ok("a shared solution shows no photo and no name", !/S158/.test(await text()) && !(await b.eval("!!document.querySelector('main img[src*=solve]')")), await text()); await shot("solve-shared"); } else ok("sharing gives an address", false, JSON.stringify(sh));
+await go("/solve"); ok("it waits among my solutions", await until(/আমার সমাধান/), await text()); await shot("solve-cards");
+ok("today's free one is used", (await api("s", "solve_home")).left === 0);
+await go(`/solve/${id}`); await until(/উত্তর/); await press(/মুছে/); await b.wait(400); await press(/মুছে|হ্যাঁ/, 1500); await b.wait(800);
+ok("it can be deleted", !!(await api("s", "solve_one", { _id: id })).code, JSON.stringify(one).slice(0, 80));
+ok("deleting gives no free turn back", (await api("s", "solve_home")).left === 0);
+end();
