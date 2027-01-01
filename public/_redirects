@@ -30,6 +30,10 @@
 /en/mynotes/ /en/mynotes 301
 /league/ /league 301
 /en/league/ /en/league 301
+/mcq/ /mcq 301
+/en/mcq/ /en/mcq 301
+/courses/ /courses 301
+/en/courses/ /en/courses 301
 /mynotes/marketplace               /mynotes                      301
 /en/mynotes/marketplace            /en/mynotes                   301
 /mynotes/my-purchases              /dashboard/library            301
@@ -168,6 +172,12 @@
 /mathsprint/*                      /__spa-fallback               200
 /league/*                          /__spa-fallback               200
 /en/league/*                       /__spa-fallback               200
+/mcq/*                             /__spa-fallback               200
+/en/mcq/*                          /__spa-fallback               200
+/courses/*                         /__spa-fallback               200
+/en/courses/*                      /__spa-fallback               200
+/learn/*                           /__spa-fallback               200
+/en/learn/*                        /__spa-fallback               200
 /mynotes/*                         /__spa-fallback               200
 /en/mynotes/*                      /__spa-fallback               200
 /r/*                               /__spa-fallback               200
