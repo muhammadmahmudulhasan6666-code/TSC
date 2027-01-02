@@ -203,7 +203,6 @@ export const account: Record<string, (c: Ctx, a: any) => any> = {
   can_read_file(c, a) {
     const me = c.uid, D = c.db, key = String(a._key ?? "");
     if (!me) return false;
-    if (key.startsWith("solve/")) return key.split("/")[1] === me; // a question's photo: for its own student alone
     if (isAdmin(c)) return true;
     if (/^companions\/[a-z-]+-free\.pdf$/.test(key)) return true; // the free part of a book: for everyone who is logged in
     if (/^(companions|reader)\//.test(key)) return false; // sold pages open only in the reader

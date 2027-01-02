@@ -27,7 +27,6 @@ await go("/dashboard"); await until(/MathSprint 3\.0/); ok("at ten the door open
 await go(`/mathsprint/exam/${ED}`); await until(/A[\s\S]*B[\s\S]*C/); await b.wait(500); await shot("sprint-exam");
 const first = await api("p0", "ms_state", { _attempt: null }).catch(() => null);
 ok("no answer travels with a question", !JSON.stringify(first ?? {}).includes("correct_answer"));
-ok("TSCI Solve is shut during the exam", (await api("p0", "solve_home")).exam === true);
 // All three hand in; the answers are known to this copy only.
 const sit = async (who, right) => {
   let s = await api(who, "ms_start", { _edition: ED, _device: who }); if (s.code) return s;

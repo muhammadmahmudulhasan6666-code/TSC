@@ -44,7 +44,6 @@ export const SETTING_DEFAULTS: Record<string, any> = {
   notifications: { email: true, daily_limit: 80 },
   maintenance_mode: { on: false, message: "" },
   mcq: { free_per_day: 3 },
-  solver: { free_per_day: 1, paid_per_day: 10, site_per_day: 40, seats: 4 },
 };
 export const settingOr = (c: Ctx, key: string) => {
   const v = c.db.get("platform_settings", { key })?.value;

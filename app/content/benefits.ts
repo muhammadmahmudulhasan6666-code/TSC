@@ -2,7 +2,7 @@
 import type { Locale } from "~/i18n";
 
 /** Names of the drawings in components/home/benefits.tsx. */
-export type Art = "solve" | "exam" | "model" | "quiz" | "sprint" | "book" | "note" | "ask" | "free" | "course" | "talk" | "teacher" | "trial" | "post" | "match" | "report" | "help" | "profile" | "money" | "make" | "sell" | "boost" | "page" | "gift" | "paper";
+export type Art = "exam" | "model" | "quiz" | "sprint" | "book" | "note" | "ask" | "free" | "course" | "talk" | "teacher" | "trial" | "post" | "match" | "report" | "help" | "profile" | "money" | "make" | "sell" | "boost" | "page" | "gift" | "paper";
 type Item = [title: string, body: string, to: string, free: boolean, art: Art];
 export type RoleKey = "student" | "guardian" | "teacher";
 interface Text { title: string; body: string; free: string; paid: string; roles: Record<RoleKey, { tab: string; cta: string; to: string; items: Item[] }> }
@@ -10,7 +10,6 @@ const bn: Text = {
   title: "TSC-তে তোমার জন্য যা আছে", body: "বেশির ভাগই free। যেটা দরকার সেটায় চাপ দাও, সোজা সেখানেই পৌঁছে যাবে।", free: "Free", paid: "Premium",
   roles: {
     student: { tab: "Student", cta: "Free account খোলো", to: "/register", items: [
-      ["TSCI Solve", "প্রশ্নের ছবি দাও, ধাপে ধাপে সমাধান নাও। কোন ধাপ কেন, সেটাও বুঝিয়ে দেবে।", "/solve", true, "solve"],
       ["TSC MCQ", "বিষয় আর topic বেছে ১০ প্রশ্নের পরীক্ষা। সাথে সাথে rank আর ব্যাখ্যা। প্রতিদিন ৩টা free।", "/mcq", true, "exam"],
       ["Model Test", "আসল ভর্তি পরীক্ষার মতো পুরো প্রশ্নপত্র আর সময়। পরীক্ষার হলে গিয়ে আর নতুন কিছু লাগবে না।", "/mcq/model", false, "model"],
       ["MathSprint", "সারা দেশের সাথে ১০ মিনিটের লড়াই। সবার জন্য certificate আর rank।", "/mathsprint", true, "sprint"],
@@ -46,7 +45,6 @@ const en: Text = {
   title: "What TSC has for you", body: "Most of it is free. Tap what you need and you are there.", free: "Free", paid: "Premium",
   roles: {
     student: { tab: "Student", cta: "Open a free account", to: "/register", items: [
-      ["TSCI Solve", "Send a photo of a question and get it solved step by step, with the reason for each step.", "/solve", true, "solve"],
       ["TSC MCQ", "Pick a subject and topic, sit 10 questions, see your rank and explanations at once. Three free a day.", "/mcq", true, "exam"],
       ["Model Test", "A full paper with the real admission exam's time, so the exam hall holds no surprises.", "/mcq/model", false, "model"],
       ["MathSprint", "Ten minutes against the whole country, with a certificate and rank for everyone.", "/mathsprint", true, "sprint"],

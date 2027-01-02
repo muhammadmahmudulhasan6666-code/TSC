@@ -8,7 +8,7 @@ import { cn } from "~/lib/cn";
 import { Reveal } from "~/components/fx/reveal";
 import { Button } from "~/components/ui/button";
 
-const ART: Record<Art, typeof Camera> = { solve: Camera, exam: ClipboardCheck, model: Timer, quiz: Trophy, sprint: Award, book: BookOpen, note: FileText, ask: Sparkles, free: Gift, course: PlaySquare, talk: MessagesSquare, teacher: ShieldCheck, trial: CalendarCheck, post: Megaphone, match: Zap, report: LineChart, help: Headset, profile: UserRound, money: Wallet, make: GraduationCap, sell: PencilLine, boost: Rocket, page: PanelsTopLeft, gift: Target, paper: FilePen };
+const ART: Record<Art, typeof Camera> = { exam: ClipboardCheck, model: Timer, quiz: Trophy, sprint: Award, book: BookOpen, note: FileText, ask: Sparkles, free: Gift, course: PlaySquare, talk: MessagesSquare, teacher: ShieldCheck, trial: CalendarCheck, post: Megaphone, match: Zap, report: LineChart, help: Headset, profile: UserRound, money: Wallet, make: GraduationCap, sell: PencilLine, boost: Rocket, page: PanelsTopLeft, gift: Target, paper: FilePen };
 const TINT = ["tint-rose", "tint-violet", "tint-mint", "tint-gold"];
 
 /** Everything TSC has, by who is asking. A tap opens the thing itself; someone who is not signed in does that first and then lands there. */

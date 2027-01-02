@@ -71,7 +71,6 @@ export function useAdminNav() {
     ] },
     { group: bn ? "প্রোগ্রাম ও কনটেন্ট" : "Programs & content", items: [
       { to: "/admin/mathsprint", label: x.mathsprint, icon: Calculator },
-      { to: "/admin/solve", label: "TSCI Solve", icon: Camera },
       { to: "/admin/league", label: bn ? "MCQ প্রশ্ন" : "MCQ questions", icon: Trophy, count: (k) => k.quiz_pending ?? 0 },
       { to: "/admin/courses", label: bn ? "Course" : "Courses", icon: GraduationCap, count: (k) => k.courses_pending ?? 0 },
       { to: "/admin/mynotes", label: x.mynotes, icon: BookOpen, count: (k) => (k.notes_pending ?? 0) + (k.payouts_pending ?? 0) },

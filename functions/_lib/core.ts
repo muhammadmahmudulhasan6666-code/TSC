@@ -10,7 +10,7 @@ export interface Env {
 
 /** test.tscmmh.pages.dev works on its own copy of the data; every other address is the real one. */
 export const core = (env: Env, req: Request) =>
-  env.CORE.get(env.CORE.idFromName(new URL(req.url).hostname === "test.tscmmh.pages.dev" ? "test" : "main"), { locationHint: "apac" }) as unknown as Pick<Core, "rpc" | "me" | "login" | "signup" | "logout" | "resetMail" | "resetLink" | "resetCheck" | "resetSave" | "changePassword" | "loginCode" | "access" | "twoStep" | "mailOff" | "tsci" | "solveBegin" | "solveLook" | "solveEnd" | "moreBegin" | "moreEnd"> & { fetch(r: Request): Promise<Response> };
+  env.CORE.get(env.CORE.idFromName(new URL(req.url).hostname === "test.tscmmh.pages.dev" ? "test" : "main"), { locationHint: "apac" }) as unknown as Pick<Core, "rpc" | "me" | "login" | "signup" | "logout" | "resetMail" | "resetLink" | "resetCheck" | "resetSave" | "changePassword" | "loginCode" | "access" | "twoStep" | "mailOff" | "tsci"> & { fetch(r: Request): Promise<Response> };
 
 const text = (body: string, headers: Record<string, string>) => new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

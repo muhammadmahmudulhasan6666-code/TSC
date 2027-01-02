@@ -37,7 +37,6 @@ test("private matters are refused, ordinary questions are not", () => {
   for (const q of ["Smart Match-এর দাম কত?", "আমি teacher হিসেবে কত আয় করতে পারব?", "payment-এর টাকা ফেরত পাব?", "MathSprint কবে?", "support-এর নম্বর কই?"]) expect(PRIVATE.test(q), q).toBe(false);
 });
 test("an answer ends with the page of what was asked, but not when somebody is in trouble", () => {
-  expect(about("একটা অঙ্কের ছবি তুলে সমাধান চাই")[0]?.page).toBe("/solve");
   expect(withNext("হ্যাঁ, পারবেন।", "MathSprint কবে?", "bn")).toContain("](/mathsprint)");
   expect(withNext("হ্যাঁ", "MathSprint-এর payment ফেরত পাব?", "bn")).toBe("হ্যাঁ");
   expect(withNext("দেখুন [MCQ](/mcq)", "MathSprint কবে?", "bn")).toBe("দেখুন [MCQ](/mcq)");

@@ -207,7 +207,6 @@ export default function Dashboard() {
     { to: "/dashboard/courses", icon: GraduationCap, label: courseText(locale).mine, tint: "mint" as const },
     isTeacher && { to: "/dashboard/pro", icon: Sparkles, label: locale === "bn" ? "TSC Pro: প্রথম মাস free" : "TSC Pro: first month free", tint: "violet" as const },
     isTeacher && { to: "/dashboard/teaching", icon: GraduationCap, label: teachText(locale).title, tint: "gold" as const },
-    { to: "/solve", icon: Camera, label: "TSCI Solve", tint: "rose" as const },
     { to: "/mcq", icon: BookOpenCheck, label: "TSC MCQ", tint: "violet" as const },
     isTeacher ? { to: "/dashboard/exams", icon: FileCheck2, label: classText(locale).title, tint: "rose" as const } : { to: "/dashboard/class", icon: FileCheck2, label: classText(locale).desk, tint: "rose" as const },
     (isTeacher || isAdmin) && { to: "/dashboard/students", icon: Users, label: lt.students, tint: "mint" as const },

@@ -26,7 +26,7 @@ const SERVICE: Record<string, [string, string]> = {
   pro_month: ["TSC Pro", "TSC Pro"], pro_6m: ["TSC Pro ৬ মাস", "TSC Pro 6 months"], pro_12m: ["TSC Pro ১২ মাস", "TSC Pro 12 months"],
   mcq_month: ["MCQ Premium ১ মাস", "MCQ Premium 1 month"], mcq_3m: ["MCQ Premium ৩ মাস", "MCQ Premium 3 months"], mcq_6m: ["MCQ Premium ৬ মাস", "MCQ Premium 6 months"], mcq_12m: ["MCQ Premium ১২ মাস", "MCQ Premium 12 months"], boost_7d: ["Boost ৭ দিন", "Boost 7 days"], boost_30d: ["Boost ৩০ দিন", "Boost 30 days"],
   mcq_full_month: ["Model Test Premium ১ মাস", "Model Test Premium 1 month"], mcq_full_3m: ["Model Test Premium ৩ মাস", "Model Test Premium 3 months"], mcq_full_6m: ["Model Test Premium ৬ মাস", "Model Test Premium 6 months"], mcq_full_12m: ["Model Test Premium ১২ মাস", "Model Test Premium 12 months"],
-  solve_month: ["TSCI Solve ১ মাস", "TSCI Solve 1 month"], solve_3m: ["TSCI Solve ৩ মাস", "TSCI Solve 3 months"], solve_6m: ["TSCI Solve ৬ মাস", "TSCI Solve 6 months"], solve_12m: ["TSCI Solve ১২ মাস", "TSCI Solve 12 months"], exam_month: ["নিজের নামে পরীক্ষা", "Teacher exams"],
+  exam_month: ["নিজের নামে পরীক্ষা", "Teacher exams"],
   companion_physics_ssc: ["Companion: Physics SSC", "Companion: Physics SSC"], companion_physics_hsc: ["Companion: Physics HSC", "Companion: Physics HSC"],
   companion_chem_ssc: ["Companion: Chemistry SSC", "Companion: Chemistry SSC"], companion_chem_hsc: ["Companion: Chemistry HSC", "Companion: Chemistry HSC"], companion_bio_ssc: ["Companion: Biology SSC", "Companion: Biology SSC"], companion_bio_hsc: ["Companion: Biology HSC", "Companion: Biology HSC"],
   portfolio_founders: ["Portfolio (Founders)", "Portfolio (founders)"], portfolio_year: ["Portfolio (১ বছর)", "Portfolio (1 year)"],

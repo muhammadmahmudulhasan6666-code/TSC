@@ -185,14 +185,6 @@ export const MIGRATIONS: string[][] = [
   [
     // Mahmud's yes of 2 Jan 2027 to 130, 350, 640 and 1,150 for Premium with Model Tests.
     "UPDATE service_prices SET is_active = 1 WHERE code IN ('mcq_full_month', 'mcq_full_3m', 'mcq_full_6m', 'mcq_full_12m')",
-    // TSCI Solve: questions solved for a student, and its plan. Not on sale until he has said yes to these prices too.
-    "CREATE TABLE solve_plans (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, payment_request_id TEXT, status TEXT NOT NULL, starts_at TEXT, ends_at TEXT, created_at TEXT NOT NULL)",
-    "CREATE INDEX solve_plans_user_idx ON solve_plans (user_id, status)",
-    "CREATE TABLE solves (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES auth_users (id) ON DELETE CASCADE, day TEXT NOT NULL, lang TEXT NOT NULL, subject TEXT NOT NULL, question TEXT NOT NULL, photo_key TEXT, answer TEXT, more TEXT NOT NULL, status TEXT NOT NULL, code TEXT, bad INTEGER NOT NULL DEFAULT 0, started_at TEXT NOT NULL, finished_at TEXT)",
-    "CREATE INDEX solves_user_idx ON solves (user_id, started_at)",
-    "CREATE INDEX solves_day_idx ON solves (day, status)",
-    "CREATE UNIQUE INDEX solves_code_idx ON solves (code) WHERE code IS NOT NULL",
-    "INSERT OR IGNORE INTO service_prices (code, audience, name_bn, name_en, price_bdt, duration_days, is_active, sort_order, updated_at) VALUES ('solve_month', 'student', 'TSCI Solve Premium (১ মাস)', 'TSCI Solve Premium (1 month)', 120, 30, 0, 70, '2027-01-02T00:00:00.000Z'), ('solve_3m', 'student', 'TSCI Solve Premium (৩ মাস)', 'TSCI Solve Premium (3 months)', 330, 90, 0, 71, '2027-01-02T00:00:00.000Z'), ('solve_6m', 'student', 'TSCI Solve Premium (৬ মাস)', 'TSCI Solve Premium (6 months)', 600, 180, 0, 72, '2027-01-02T00:00:00.000Z'), ('solve_12m', 'student', 'TSCI Solve Premium (১২ মাস)', 'TSCI Solve Premium (12 months)', 1080, 365, 0, 73, '2027-01-02T00:00:00.000Z')",
     // Which terms a buyer agreed to, and when.
     "ALTER TABLE payment_requests ADD COLUMN terms_at TEXT",
     "ALTER TABLE payment_requests ADD COLUMN terms_version TEXT",

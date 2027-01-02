@@ -212,7 +212,7 @@ export const PAGES: Record<string, Bi> = {
           "Course বানান teacher, TSC দেখে প্রকাশ করে। ক্লাসের বিষয়বস্তুর সত্যতা আর স্বত্বের দায় teacher-এর।",
           "Recorded course একবার নিলে TSC চালু থাকা পর্যন্ত দেখা যায়। কেনার আগে free ক্লাসগুলো দেখে নিন, কারণ মন বদলালে ফেরত নেই।",
         ] },
-        { h: "১১. TSCI, আমাদের AI", p: "TSCI একটা AI। এটা ভুল করতে পারে, তাই গুরুত্বপূর্ণ উত্তর বই বা teacher-এর সাথে মিলিয়ে নিন। TSCI-এর উত্তর চিকিৎসা, আইন বা টাকাপয়সার পরামর্শ নয়। পরীক্ষা চলার সময় TSCI দিয়ে সমাধান নেওয়া নিষেধ। ছবিতে নিজের বা অন্যের মুখ, phone নম্বর বা গোপন তথ্য দেবেন না।" },
+        { h: "১১. TSCI, আমাদের AI", p: "TSCI একটা AI। এটা ভুল করতে পারে, তাই গুরুত্বপূর্ণ উত্তর বই বা teacher-এর সাথে মিলিয়ে নিন। TSCI-এর উত্তর চিকিৎসা, আইন বা টাকাপয়সার পরামর্শ নয়। TSCI-কে লেখার সময় phone নম্বর, password বা গোপন তথ্য দেবেন না।" },
         { h: "১২. ১৮ বছরের কম হলে", p: "অভিভাবকের অনুমতি নিয়ে account খুলবে, আর যেকোনো কিছু কেনার আগে তাঁকে জানাবে। অভিভাবক চাইলে আমাদের জানিয়ে সন্তানের account দেখতে, ঠিক করতে বা বন্ধ করাতে পারেন। Tuition শুরুর আগে অভিভাবক নিজে teacher-এর সাথে কথা বলবেন, প্রথম দিকে পাশে থাকবেন।" },
         { h: "১৩. দায়ের সীমা", list: [
           "আমরা সৎভাবে আর যত্ন নিয়ে সেবা দিই। তবে পরীক্ষার ফল, ভর্তি, tuition পাওয়া বা আয়ের কোনো নিশ্চয়তা দিই না।",
@@ -265,7 +265,7 @@ export const PAGES: Record<string, Bi> = {
           "Courses are made by teachers and published after TSC has looked at them. The teacher is responsible for the content and the rights to it.",
           "A recorded course stays open to you for as long as TSC runs. Watch the free lessons first, because a change of mind is not refunded.",
         ] },
-        { h: "11. TSCI, our AI", p: "TSCI is an AI and can be wrong, so compare important answers with your book or teacher. Its answers are not medical, legal or financial advice. Using TSCI to solve questions during an exam is forbidden. Do not put faces, phone numbers or private information in a photo." },
+        { h: "11. TSCI, our AI", p: "TSCI is an AI and can be wrong, so compare important answers with your book or teacher. Its answers are not medical, legal or financial advice. Do not write phone numbers, passwords or private information to TSCI." },
         { h: "12. Under 18", p: "Open an account with your guardian's permission and tell them before buying anything. A guardian can ask us to see, correct or close a child's account. Before tuition starts, the guardian should talk to the teacher and stay near at first." },
         { h: "13. Limits of our responsibility", list: [
           "We serve you honestly and with care, but we do not promise exam results, admission, tuition work or income.",
@@ -313,7 +313,7 @@ export const PAGES: Record<string, Bi> = {
       blocks: [
         { h: "যা সংগ্রহ করি", list: ["নাম, email, মোবাইল, এলাকা, পড়াশোনা/পড়ানোর তথ্য", "Teacher-দের পরিচয়পত্র (শুধু admin দেখেন, আলাদা সুরক্ষিত storage-এ)", "Payment-এর sender নম্বর আর TrxID", "Site ব্যবহারের সাধারণ পরিসংখ্যান"] },
         { h: "কীভাবে ব্যবহার করি", p: "Match, যাচাই, payment যাচাই, notification আর নিরাপত্তার জন্য। খারাপ আচরণ আর গোপন তথ্য ফাঁস ঠেকাতে TSCI নতুন post, মন্তব্য আর বার্তা দেখে সন্দেহজনকগুলো admin-কে জানায়। আপনার তথ্য কখনো বিক্রি করা হয় না।" },
-        { h: "TSCI-কে দেওয়া প্রশ্ন আর ছবি", p: "তোমার প্রশ্ন আর ছবি পড়ে একটা খোলা AI model, যা Cloudflare-এর server-এ চলে। ছবিটা শুধু তুমি দেখতে পাও, admin-ও না। উত্তর ভুল বলে জানালে শুধু প্রশ্ন আর সমাধানের লেখাটা admin দেখেন। কোনো তত্ত্ব মেলাতে Wikipedia-য় শুধু বিষয়ের নামটা খোঁজা হয়, তোমার কোনো তথ্য যায় না। সমাধান মুছে দিলে ছবিও মুছে যায়।" },
+        { h: "TSCI-কে করা প্রশ্ন", p: "আপনার প্রশ্ন পড়ে একটা খোলা AI model, যা Cloudflare-এর server-এ চলে। TSC-র খোলা তথ্য দেখেই সে উত্তর দেয়, কারও ব্যক্তিগত তথ্য তার কাছে যায় না।" },
         { h: "কাদের সাহায্য নিই", p: "Site আর data থাকে Cloudflare-এ, email যায় Resend দিয়ে। তারা শুধু আমাদের হয়ে কাজ করে।" },
         { h: "কারা দেখে", p: "আপনার মোবাইল নম্বর শুধু তখনই অন্য পক্ষ দেখে যখন Unlock accept হয় বা Smart Match হয়। Public profile-এ নম্বর, ঠিকানা বা পরিচয়পত্র থাকে না।" },
         { h: "আপনার অধিকার", p: "Profile পাতা থেকে তথ্য বদলাতে পারেন। Account মুছতে চাইলে admin-কে জানান।" },
@@ -328,7 +328,7 @@ export const PAGES: Record<string, Bi> = {
       blocks: [
         { h: "What we collect", list: ["Name, email, mobile, area, study/teaching details", "Teachers' ID documents (admins only, in separate protected storage)", "Payment sender number and TrxID", "General site-usage statistics"] },
         { h: "How we use it", p: "For matching, verification, payment checks, notifications and safety. To stop abuse and leaks of private details, TSCI looks at new posts, comments and messages and tells an admin about suspicious ones. We never sell your data." },
-        { h: "Questions and photos for TSCI", p: "Your question and photo are read by an open AI model running on Cloudflare's servers. Only you can see the photo, not even an admin. If you report an answer as wrong, an admin sees the text of the question and solution only. To check a theory we look up just the topic's name on Wikipedia, with nothing about you. Deleting a solution deletes its photo." },
+        { h: "Your questions to TSCI", p: "Your question is read by an open AI model running on Cloudflare's servers. It answers from TSC's public facts; nobody's personal data is given to it." },
         { h: "Who helps us", p: "The site and its data are kept on Cloudflare and e-mail is sent through Resend. They work only on our behalf." },
         { h: "Who sees what", p: "Your mobile number is shown to the other side only after an unlock is accepted or a Smart Match is made. Public profiles never show numbers, addresses or ID documents." },
         { h: "Your rights", p: "Edit your details on your profile page. To delete your account, ask an admin." },
@@ -348,7 +348,7 @@ export const PAGES: Record<string, Bi> = {
         { h: "MathSprint", p: "পরীক্ষা free। ঐচ্ছিক বই Preparation Companion খুলে যাওয়ার পর ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয়।" },
         { h: "জ্ঞান পিপাসা", p: "নোটের preview আর চূড়ান্ত দাম আগে দেখানো হয়, তার আগে কোনো টাকা নেওয়া হয় না। কেনার পর ফাইল না খুললে বা নোটে ভুল থাকলে বিনা খরচে ঠিক করে দিই, ঠিক করতে না পারলে পুরো টাকা ফেরত।" },
         { h: "Recorded course, MyNotes, Boost, Portfolio", p: "Digital পণ্য বা চালু হওয়া সেবা ফেরতযোগ্য নয়, যদি না ফাইল নষ্ট বা ভুল হয়। তখন ঠিক করে দেওয়া বা ফেরত।" },
-        { h: "MCQ Premium, Model Test, TSCI Solve, TSC Pro আর নিজের নামে পরীক্ষা", p: "চালু হওয়ার পর মন বদলালে ফেরতযোগ্য নয়। তবে TSC নিজে সেবাটা বন্ধ করে দিলে বাকি দিনগুলোর টাকা হিসাব করে ফেরত দেয়। নিজে থেকে কখনো নবায়ন হয় না।" },
+        { h: "MCQ Premium, Model Test, TSC Pro আর নিজের নামে পরীক্ষা", p: "চালু হওয়ার পর মন বদলালে ফেরতযোগ্য নয়। তবে TSC নিজে সেবাটা বন্ধ করে দিলে বাকি দিনগুলোর টাকা হিসাব করে ফেরত দেয়। নিজে থেকে কখনো নবায়ন হয় না।" },
         { h: "কীভাবে ফেরত পাবেন", p: "যে bKash নম্বর থেকে পাঠিয়েছিলেন সেখানেই ফেরত পাঠানো হয়, সাধারণত ৩ কার্যদিবসের মধ্যে।" },
       ],
     },
@@ -364,7 +364,7 @@ export const PAGES: Record<string, Bi> = {
         { h: "MathSprint", p: "The exam is free. The optional Preparation Companion isn't refundable once it has opened for you, unless the file is broken or wrong." },
         { h: "Knowledge Thirst", p: "You see a preview and the final price before paying anything. If the file does not open or the note has a mistake we correct it free, and refund you in full if we cannot." },
         { h: "Recorded courses, MyNotes, Boost, Portfolio", p: "Digital goods and started services aren't refundable unless the file is broken or wrong, then we fix it or refund you." },
-        { h: "MCQ Premium, Model Tests, TSCI Solve, TSC Pro and your own exams", p: "Not refundable for a change of mind once started. If TSC itself stops the service, the days that are left are refunded. It never renews by itself." },
+        { h: "MCQ Premium, Model Tests, TSC Pro and your own exams", p: "Not refundable for a change of mind once started. If TSC itself stops the service, the days that are left are refunded. It never renews by itself." },
         { h: "How refunds are paid", p: "To the same bKash number you paid from, usually within 3 working days." },
       ],
     },
@@ -378,6 +378,6 @@ export function refundLine(code: string, l: "bn" | "en"): string {
   const pick = (bn: string, en: string) => (l === "bn" ? bn : en);
   if (code === "contact_unlock") return pick("Teacher রাজি না হলে, ৭২ ঘণ্টায় উত্তর না দিলে বা নম্বর ভুল হলে পুরো টাকা ফেরত।", "In full if the teacher declines, does not answer in 72 hours, or the number is wrong.");
   if (code === "smart_match") return pick("মানানসই teacher দিতে না পারলে পুরো টাকা ফেরত।", "In full if we cannot find a fitting teacher.");
-  if (/^(mcq|solve|pro|exam)_/.test(code)) return pick("চালু হওয়ার পর মন বদলালে ফেরত নেই। TSC সেবাটা বন্ধ করলে বাকি দিনের টাকা ফেরত। নিজে থেকে নবায়ন হয় না।", "Not for a change of mind once it has started. If TSC stops the service, the days left are refunded. It never renews by itself.");
+  if (/^(mcq|pro|exam)_/.test(code)) return pick("চালু হওয়ার পর মন বদলালে ফেরত নেই। TSC সেবাটা বন্ধ করলে বাকি দিনের টাকা ফেরত। নিজে থেকে নবায়ন হয় না।", "Not for a change of mind once it has started. If TSC stops the service, the days left are refunded. It never renews by itself.");
   return pick("খুলে যাওয়ার পর মন বদলালে ফেরত নেই। খুলতে সমস্যা বা ভুল থাকলে ঠিক করে দিই, না পারলে পুরো টাকা ফেরত।", "Not for a change of mind once it has opened. If it is broken or wrong we fix it, or refund you in full.");
 }
