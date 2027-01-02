@@ -139,11 +139,22 @@ export function mcqPaid(c: Ctx, p: Row, ok: boolean) {
   notify(c, p.user_id, "mcq", "TSC MCQ Premium চালু হয়েছে", model ? "এখন আসল ভর্তি পরীক্ষার ধাঁচে পুরো Model Test দাও। যত খুশি পরীক্ষা আর ভুলের খাতাও খোলা।" : "এখন যত খুশি পরীক্ষা দাও। সব বিষয়, নিজের Test আর ভুলের খাতা খোলা।", { link: model ? "/mcq/model" : "/mcq" });
 }
 
+/** What the exams already hold, read once. Reading it again for every subject and every new exam cost 2.5 million rows on 2 Jan 2027. */
+interface Held { used: Set<string>; byTopic: Set<string>; last: Map<string, number>; tracks: Map<string, string[][]> }
+export function held(c: Ctx): Held {
+  const h: Held = { used: new Set(), byTopic: new Set(), last: new Map(), tracks: new Map() };
+  for (const t of c.db.all("SELECT subject, topic, kind, no, paper FROM mcq_tests")) {
+    const list = ids(t.paper), at = `${t.subject}|${t.topic}|${t.kind}`;
+    for (const q of list) { h.used.add(q); if (t.kind !== "past") h.byTopic.add(q); }
+    h.last.set(at, Math.max(h.last.get(at) ?? 0, t.no));
+    if (t.subject in TRACKS) h.tracks.set(t.subject, [...(h.tracks.get(t.subject) ?? []), list]);
+  }
+  return h;
+}
 /** Approved questions that are in no exam yet become new exams, ten at a time: by topic where a topic has ten, mixed otherwise.
  *  past: one real paper. mmh: questions written by MMH for TSC. topic: real past questions of one topic. set: the rest. */
-export function buildTests(c: Ctx, subject: string): number {
-  const D = c.db, used = new Set<string>(), byTopic = new Set<string>();
-  for (const r of D.all("SELECT t.kind, j.value AS q FROM mcq_tests t, json_each(t.paper) j")) { used.add(r.q); if (r.kind !== "past") byTopic.add(r.q); }
+export function buildTests(c: Ctx, subject: string, h = held(c)): number {
+  const D = c.db, { used, byTopic, last } = h;
   const every = D.all("SELECT id, topic, year, year IS NULL AND instr(explain, 'MMH Trick:') > 0 AS ours FROM quiz_questions WHERE subject = ? AND is_active AND review = 'ok' ORDER BY created_at, id", subject), free = every.filter((q) => !used.has(q.id));
   // Questions of one real paper stay together: a university's under "admission", a board's under their subject.
   const papers = new Map<string, string[]>();
@@ -154,7 +165,8 @@ export function buildTests(c: Ctx, subject: string): number {
   else if (!real.has(q.id)) by.set(q.topic ?? "", [...(by.get(q.topic ?? "") ?? []), q.id]);
   let made = 0;
   const add = (topic: string, paper: string[], kind = "set", under = subject) => {
-    const no = (D.val<number>("SELECT max(no) FROM mcq_tests WHERE subject = ? AND topic = ? AND kind = ?", under, topic, kind) ?? 0) + 1;
+    const at = `${under}|${topic}|${kind}`, no = (last.get(at) ?? 0) + 1;
+    last.set(at, no);
     D.insert("mcq_tests", { id: crypto.randomUUID().slice(0, 13), subject: under, topic, kind, no, paper, minutes: MINUTES, mark: 1, neg: NEG, active: 1, created_at: D.now });
     made++;
   };
@@ -184,12 +196,14 @@ export function buildTests(c: Ctx, subject: string): number {
 const mix = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
 const TRACK_MAX = 40;
 /** Exams for one goal (engineering, medical, a university unit), mixed from approved questions. No question comes twice in the same goal. */
-export function buildTracks(c: Ctx): number {
+export function buildTracks(c: Ctx, h = held(c)): number {
   const D = c.db, bank = new Map<string, string[]>();
   const of = (s: string) => bank.get(s) ?? bank.set(s, D.all("SELECT id FROM quiz_questions WHERE subject = ? AND review = 'ok'", s).map((q) => q.id as string)).get(s)!;
   let made = 0;
   for (const [track, recipe] of Object.entries(TRACKS)) {
-    const old = D.all("SELECT paper FROM mcq_tests WHERE subject = ?", track).map((t) => ids(t.paper)), used = new Set(old.flat());
+    const old = h.tracks.get(track) ?? [];
+    if (old.length >= TRACK_MAX) continue;
+    const used = new Set(old.flat());
     const left = new Map(recipe.map(([s]) => [s, of(s).filter((q) => !used.has(q)).sort((x, y) => mix(track + x) - mix(track + y))]));
     for (let no = old.length + 1; no <= TRACK_MAX && recipe.every(([s, n]) => left.get(s)!.length >= n); no++, made++)
       D.insert("mcq_tests", { id: crypto.randomUUID().slice(0, 13), subject: track, topic: "Model Test", kind: "set", no, paper: recipe.flatMap(([s, n]) => left.get(s)!.splice(0, n)), minutes: MINUTES, mark: 1, neg: NEG, active: 1, created_at: D.now });

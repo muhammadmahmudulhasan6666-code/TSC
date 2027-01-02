@@ -1,7 +1,7 @@
 // Checking engine for TSC MCQ questions: a model solves each one without seeing our answer. Same answer: it goes live.
 // A different answer gets a second, slower look; what still differs is held back with both answers next to it.
 import type { Row } from "./db.ts";
-import { buildTests, buildTracks } from "./mcq.ts";
+import { buildTests, buildTracks, held } from "./mcq.ts";
 import type { Ctx } from "./util.ts";
 
 // Every row read counts towards a daily limit for the whole site (1 January 2027: this engine used it up and TSC stood still).
@@ -39,8 +39,9 @@ function publish(c: Ctx) {
   if (!c.db.has("quiz_questions", ["review = 'pending' AND (checked IS NULL OR checked = 'again')"])) buildExams(c);
 }
 export function buildExams(c: Ctx) {
-  for (const { subject } of c.db.all("SELECT DISTINCT subject FROM quiz_questions WHERE checked = 'ok'")) buildTests(c, subject);
-  buildTracks(c);
+  const h = held(c);
+  for (const { subject } of c.db.all("SELECT DISTINCT subject FROM quiz_questions WHERE checked = 'ok'")) buildTests(c, subject, h);
+  buildTracks(c, h);
 }
 /** Publishes what agrees. Questions the model left out stay for the next round. */
 export function checkDone(c: Ctx, { hard, list }: Round, picks: Map<string, number>) {
