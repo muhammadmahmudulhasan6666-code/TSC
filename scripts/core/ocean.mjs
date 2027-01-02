@@ -43,7 +43,7 @@ function board(seen, dir = "C:/TSC Local/question-bank/board") {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".txt")).sort()) for (const l of fs.readFileSync(`${dir}/${f}`, "utf8").trim().split(/\r?\n/)) {
     if (l[0] === "#") { [year, subject, level] = l.slice(1).split("|"); continue; }
     const p = l.split("|").map((v) => v.trim()), [topic, q, ...raw] = p, [explain, trick] = raw.splice(4);
-    if (p.length !== 8 || p.some((v) => !v) || new Set(raw).size !== 4 || !BANK.includes(subject) || !/^(own|(SSC|HSC) [A-Z][a-z]+ \d{4})$/.test(year)) throw new Error(`board ${f}: ${l.slice(0, 120)}`);
+    if (p.length !== 8 || p.some((v) => !v) || new Set(raw).size !== 4 || !BANK.includes(subject) || !/^(own|(SSC|HSC) [A-Z][a-z]+ \d{4}|([A-Za-z]+-[A-Z]|Agri) \d\d-\d\d)$/.test(year)) throw new Error(`board ${f}: ${l.slice(0, 120)}`);
     for (const t of p) { if ((t.match(/\$/g)?.length ?? 0) % 2) throw new Error(`open formula: ${t}`); for (const m of t.matchAll(/\$([^$]+)\$/g)) katex.renderToString(m[1], { throwOnError: true, strict: "ignore" }); }
     const h = hash(`${year}|${subject}|${q}`), id = h.slice(0, 24), options = raw.map((o, n) => [hash(h + n), o]).sort().map((o) => o[1]);
     if (seen.has(id)) throw new Error(`twice: ${q}`);

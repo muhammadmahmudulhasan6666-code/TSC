@@ -53,11 +53,11 @@ export const TRACKS: { code: string; bn: string; en: string }[] = [
   { code: "unit_cha", bn: "সাধারণ জ্ঞান, বাংলা, English (আঁকা ছাড়া)", en: "GK, Bangla, English (drawing not included)" },
 ];
 const UNI: Record<string, [string, string]> = { JnU: ["জগন্নাথ বিশ্ববিদ্যালয়", "Jagannath University"], CoU: ["কুমিল্লা বিশ্ববিদ্যালয়", "Comilla University"], GST: ["GST গুচ্ছ", "GST cluster"], DU: ["ঢাকা বিশ্ববিদ্যালয়", "University of Dhaka"], RU: ["রাজশাহী বিশ্ববিদ্যালয়", "University of Rajshahi"], CU: ["চট্টগ্রাম বিশ্ববিদ্যালয়", "University of Chittagong"], JU: ["জাহাঙ্গীরনগর বিশ্ববিদ্যালয়", "Jahangirnagar University"], KU: ["খুলনা বিশ্ববিদ্যালয়", "Khulna University"] };
-/** Medical, dental and armed forces admission papers have no unit. */
-const MED: Record<string, [string, string]> = { MAT: ["Medical ভর্তি (MBBS)", "Medical admission (MBBS)"], DAT: ["Dental ভর্তি (BDS)", "Dental admission (BDS)"], AFMC: ["AFMC ভর্তি", "AFMC admission"] };
+/** Medical, dental, armed forces and agriculture cluster papers have no unit. */
+const MED: Record<string, [string, string]> = { MAT: ["Medical ভর্তি (MBBS)", "Medical admission (MBBS)"], DAT: ["Dental ভর্তি (BDS)", "Dental admission (BDS)"], AFMC: ["AFMC ভর্তি", "AFMC admission"], Agri: ["কৃষি গুচ্ছ", "Agriculture cluster"] };
 /** "JnU-B 05-06" → the university, its unit and the session. Null for an ordinary topic. */
 export function pastOf(topic: string | null | undefined, l: "bn" | "en") {
-  const m = /^(?:([A-Za-z]+)-([A-Z])|(MAT|DAT|AFMC)()) (\d\d)-(\d\d)$/.exec(topic ?? "");
+  const m = /^(?:([A-Za-z]+)-([A-Z])|(MAT|DAT|AFMC|Agri)()) (\d\d)-(\d\d)$/.exec(topic ?? "");
   if (!m) return null;
   const code = m[1] ?? m[3], from = (+m[5] > 60 ? 1900 : 2000) + +m[5], year = `${from}-${m[6]}`, i = l === "bn" ? 0 : 1;
   return { code, uni: (MED[code] ?? UNI[code])?.[i] ?? code, unit: m[2] ?? "", year: l === "bn" ? year.replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]) : year, sort: from };
