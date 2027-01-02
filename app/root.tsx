@@ -55,7 +55,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   useEffect(() => {
-    const say = () => toast.info(localeFromPath(location.pathname) === "bn" ? "TSC একটু বিশ্রামে আছে। সকাল ৬টার পর আবার সব চলবে, আপনার কোনো তথ্য হারায়নি।" : "TSC is resting. Everything works again after 6 am, and nothing you saved is lost.", { id: "rest", duration: Infinity });
+    const say = () => toast.info(localeFromPath(location.pathname) === "bn" ? `আজ server-এর দৈনিক সীমা শেষ, তাই Log in সাময়িক বন্ধ। ${new Date().getUTCHours() >= 18 ? "আজ" : "আগামীকাল"} সকাল ৬টার পর আবার সব চলবে, আপনার কোনো তথ্য হারায়নি।` : `The server has reached its limit for today, so logging in is paused. Everything works again after 6 am ${new Date().getUTCHours() >= 18 ? "today" : "tomorrow"} (Bangladesh time), and nothing you saved is lost.`, { id: "rest", duration: Infinity });
     addEventListener("tsc-rest", say);
     return () => removeEventListener("tsc-rest", say);
   }, []);

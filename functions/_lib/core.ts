@@ -19,10 +19,12 @@ export const json = (body: unknown, status = 200, headers: Record<string, string
 const STATUS: Record<string, number> = { TS401: 401, TS402: 402, TS403: 403, TS404: 404, TS409: 409, TS423: 423, TS429: 429, rate_limited: 429, invalid_credentials: 401, wrong_code: 401, wrong_old_password: 403, account_suspended: 403, user_already_exists: 409, server_error: 500, resting: 503, TS503: 503 };
 export const reply = (r: Result, headers: Record<string, string> = {}) => (r.error ? json(r.error, STATUS[r.error.code] ?? 422) : text(noEmoji(JSON.stringify(r.data)), headers));
 
+/** The limit is counted afresh at 6 am in Dhaka (00:00 UTC). */
+export const nextSix = () => (new Date().getUTCHours() >= 18 ? "আজ সকাল ৬টার" : "আগামীকাল সকাল ৬টার");
 /** What a visitor gets when the core itself cannot answer: over the host's daily limit, or a fault. */
 export const oops = (e: unknown) =>
   /Exceeded allowed|free tier/i.test(String(e))
-    ? json({ code: "resting", message: "TSC-র server আজকের সীমায় পৌঁছে গেছে। সকাল ৬টার পর আবার সব চলবে, কোনো তথ্য হারায়নি।" }, 503)
+    ? json({ code: "resting", message: `TSC-র server আজকের সীমায় পৌঁছে গেছে। ${nextSix()} পর আবার সব চলবে, কোনো তথ্য হারায়নি।` }, 503)
     : json({ code: "server_error", message: "server error" }, 500);
 
 const COOKIE = "tsc_session";

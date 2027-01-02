@@ -48,7 +48,7 @@ const okPassword = (p: unknown): p is string => typeof p === "string" && p.lengt
 function toError(e: any) {
   if (e instanceof Fail) return { code: e.code, message: e.message };
   const m = String(e?.message ?? e);
-  if (/Exceeded allowed rows/.test(m)) return { code: "resting", message: "TSC-র server আজকের সীমায় পৌঁছে গেছে। সকাল ৬টার পর আবার সব চলবে, কোনো তথ্য হারায়নি।" };
+  if (/Exceeded allowed rows/.test(m)) return { code: "resting", message: "TSC-র server আজকের সীমায় পৌঁছে গেছে। এরপরের সকাল ৬টার পর আবার সব চলবে, কোনো তথ্য হারায়নি।" };
   const code = /CHECK constraint/.test(m) ? "23514" : /UNIQUE constraint/.test(m) ? "23505" : /NOT NULL constraint/.test(m) ? "23502" : /FOREIGN KEY constraint/.test(m) ? "23503" : "server_error";
   console.error("core", m, e?.stack);
   return { code, message: code === "server_error" ? "server error" : "invalid value" };
@@ -419,13 +419,22 @@ export class Core extends DurableObject<Env> {
     try { for (let i = 0; i < Math.min(p.rounds ?? 0, 4); i++) if (!(await this.solve())) break; } catch (e) { error = String(e); }
     return { ...this.tx(null, checkState), error, read: this.checkedBy.read };
   }
+  /** Work started by hand never takes what visitors need: each kind stops at its own share of the day's reads, and what it read is saved at once, so a restart cannot forget it. */
+  async byHand<T>(share: number, f: () => T | Promise<T>): Promise<T> {
+    if (this.used() > share) throw new Error(`${this.today.read} rows read today: do this tomorrow`);
+    try { return await f(); } finally { await this.ctx.storage.put("reads", this.today).catch(() => {}); }
+  }
+  async opDump() { return this.byHand(0.6, () => this.dump()); }
+  async opQuiz(data: Parameters<Core["quiz"]>[0]) { return this.byHand(0.3, () => this.quiz(data)); }
+  async opLoad(data: Parameters<Core["load"]>[0], mode: "fresh" | "add") { return this.byHand(0.3, () => this.load(data, mode)); }
   /** After questions were added by hand (scripts/core/ocean.mjs): exams out of them, and what it read. */
   async exams() {
-    if (this.used() > 0.3) throw new Error(`${this.today.read} rows read today: make the exams tomorrow`);
+    return this.byHand(0.3, () => this.makeExams());
+  }
+  private async makeExams() {
     const was = this.read, n = () => this.db.val<number>("SELECT count(*) FROM mcq_tests")!, before = n();
     this.tx(null, buildExams);
-    await this.ctx.storage.put("reads", this.today);
-    return { version: 2, before, now: n(), read: this.read - was };
+    return { version: 3, before, now: n(), read: this.read - was };
   }
   private async wakeForMail() {
     const due = this.tx(null, mailDue);
@@ -530,11 +539,11 @@ export default {
     const core = env.CORE.get(env.CORE.idFromName(name), { locationHint: "apac" });
     try {
       if (op === "stats") return Response.json(await core.stats());
-      if (op === "dump") return Response.json(await core.dump());
-      if (op === "quiz") return Response.json(await core.quiz(await req.json()));
+      if (op === "dump") return Response.json(await core.opDump());
+      if (op === "quiz") return Response.json(await core.opQuiz(await req.json()));
       if (op === "exams") return Response.json(await core.exams());
       if (op === "live") return Response.json({ live: await core.goLive() });
-      return Response.json(await core.load(await req.json(), op === "add" ? "add" : "fresh"));
+      return Response.json(await core.opLoad(await req.json(), op === "add" ? "add" : "fresh"));
     } catch (e) {
       return Response.json({ error: String(e) }, { status: 500 });
     }
