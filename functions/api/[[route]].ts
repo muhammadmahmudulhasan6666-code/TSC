@@ -7,7 +7,7 @@
 //   GET  /api/page?doc=&n=&lease=  one shuffled page of a sold document, for whoever may read it
 //   POST /api/video?size=&type=    opens a course video upload; PUT ?key=&id=&part= sends a part; POST ?key=&id=&done=1 closes it
 //   GET  /api/lesson?id=<lesson>   plays a course lesson for whoever may open it
-import { type Env, core, foreign, json, oops, reply, session } from "../_lib/core";
+import { type Env, core, foreign, json, oops, reply, session, sha256 } from "../_lib/core";
 
 type Kind = { private: boolean; max: number; types: RegExp; folder: string };
 const KINDS: Record<string, Kind> = {
@@ -211,7 +211,25 @@ async function lesson(req: Request, env: Env, url: URL) {
   return new Response(obj.body, { status: 206, headers: h });
 }
 
-export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+/** Plain public lists. A visitor without a session may get an answer two minutes old, and the last one known when the server is over its daily limit. */
+const GUEST = new Set("service_prices list_portfolio_slugs portfolio_offer get_portfolio get_public_settings get_home_stats search_teachers get_teacher_filters list_public_teacher_ids get_public_teacher resolve_portfolio_slug resolve_teacher_ref note_facets note_seller list_notes get_note list_tuition_posts ms_overview ms_leaderboard ms_schools sprint_schools champions school_total get_teacher_reviews get_teacher_extras list_free_materials community_feed list_success_stories list_tutorials mcq_home mcq_standing mcq_models mcq_index mcq_subject list_courses get_course companions".split(" "));
+const FRESH = 120e3;
+async function forGuest(env: Env, req: Request, fn: string, args: unknown, later: (p: Promise<unknown>) => void): Promise<Response> {
+  const store = await caches.open("guest"), key = `${new URL(req.url).origin}/_guest/${fn}/${await sha256(JSON.stringify(args))}`;
+  const old = await store.match(key).catch(() => undefined), at = Number(old?.headers.get("x-at") ?? 0);
+  const give = async () => json(await old!.json(), 200, { "x-tsc-from": "cache" });
+  if (old && Date.now() - at < FRESH) return give();
+  let r: Response;
+  try { r = reply(await core(env, req).rpc(null, fn, args as Record<string, unknown>)); } catch (e) { r = oops(e); }
+  if (old && r.status === 503) return give();
+  if (r.status === 200) {
+    const keep = new Response(r.clone().body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=172800", "x-at": String(Date.now()) } });
+    later(store.put(key, keep).catch(() => {}));
+  }
+  return r;
+}
+
+export const onRequest: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
   const url = new URL(request.url);
   try {
     // Mail apps post here themselves (one-click unsubscribe); a person first sees a page with a button.
@@ -227,8 +245,9 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     const fn = url.pathname.match(/^\/api\/rpc\/([a-z_]{3,60})$/)?.[1];
     if (fn && request.method === "POST") {
       const args = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-      const done = await core(env, request).rpc(await session(request), fn, args);
-      return reply(done);
+      const me = await session(request);
+      if (!me && GUEST.has(fn)) return await forGuest(env, request, fn, args, waitUntil);
+      return reply(await core(env, request).rpc(me, fn, args));
     }
     if (url.pathname === "/api/live") {
       if (request.headers.get("upgrade") !== "websocket" || foreign(request)) return json({ code: "TS403", message: "forbidden" }, 403);

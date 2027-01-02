@@ -420,10 +420,12 @@ export class Core extends DurableObject<Env> {
     return { ...this.tx(null, checkState), error, read: this.checkedBy.read };
   }
   /** After questions were added by hand (scripts/core/ocean.mjs): exams out of them, and what it read. */
-  exams() {
+  async exams() {
+    if (this.used() > 0.3) throw new Error(`${this.today.read} rows read today: make the exams tomorrow`);
     const was = this.read, n = () => this.db.val<number>("SELECT count(*) FROM mcq_tests")!, before = n();
     this.tx(null, buildExams);
-    return { before, now: n(), read: this.read - was };
+    await this.ctx.storage.put("reads", this.today);
+    return { version: 2, before, now: n(), read: this.read - was };
   }
   private async wakeForMail() {
     const due = this.tx(null, mailDue);
